@@ -1790,6 +1790,7 @@
     <string name="emoji_packs_in_use_explainer">Доступні у ваших реакціях і під час введення :</string>
     <string name="emoji_packs_not_in_use">Не використовуються</string>
     <string name="emoji_packs_not_in_use_explainer">Ваші набори та набори, які ви щойно вимкнули</string>
+    <string name="emoji_pack_use">Використати</string>
     <string name="emoji_pack_yours">Ваш</string>
     <string name="emoji_packs_discover">Огляд</string>
     <string name="emoji_packs_discover_explainer">Додайте набір, і він з’явиться серед ваших вище</string>
@@ -6941,8 +6942,8 @@
     <string name="emoji_list_not_loaded_description">Ваш список емодзі ще не надійшов із ваших relay, і якщо додати набір зараз, список може бути замінено. Спробуйте ще раз, коли relay підключаться.</string>
     <string name="mute_set_subscriptions_not_loaded_description">Ваші підписки ще не надійшли з ваших relay, і якщо змінити їх зараз, їх може бути замінено. Спробуйте ще раз, коли relay підключаться.</string>
     <string name="emoji_from_pack">З набору %1$s</string>
-    <string name="emoji_pack_add">Додати набір</string>
-    <string name="emoji_pack_added">Додано</string>
+    <string name="emoji_pack_add">Використати набір</string>
+    <string name="emoji_pack_added">Використовуються</string>
     <string name="search_emojis_header">Емодзі</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">Показати всі емодзі (%1$d)</item>

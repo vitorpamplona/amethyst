@@ -3176,6 +3176,7 @@
     <string name="emoji_packs_in_use_explainer">Bereit in deinen Reaktionen und beim Tippen von :</string>
     <string name="emoji_packs_not_in_use">Nicht in Verwendung</string>
     <string name="emoji_packs_not_in_use_explainer">Deine Packs und Packs, die du gerade ausgeschaltet hast</string>
+    <string name="emoji_pack_use">Nutzen</string>
     <string name="emoji_pack_yours">Deins</string>
     <string name="emoji_packs_discover">Entdecken</string>
     <string name="emoji_packs_discover_explainer">Füge ein Pack hinzu, dann landet es oben bei deinen</string>
@@ -9698,8 +9699,8 @@
     <string name="emoji_list_not_loaded_title">Emoji-Liste noch nicht geladen</string>
     <string name="emoji_list_not_loaded_description">Deine Emoji-Liste ist noch nicht von deinen Relays angekommen, und wenn du jetzt ein Paket hinzufügst, könnte sie ersetzt werden. Versuch es erneut, sobald deine Relays verbunden sind.</string>
     <string name="emoji_from_pack">Aus %1$s</string>
-    <string name="emoji_pack_add">Paket hinzufügen</string>
-    <string name="emoji_pack_added">Hinzugefügt</string>
+    <string name="emoji_pack_add">Pack nutzen</string>
+    <string name="emoji_pack_added">In Verwendung</string>
     <string name="search_emojis_header">Emojis</string>
     <string name="app_notification_conversation_for_account">%1$s · %2$s</string>
     <string name="award_badge_action">Verleihen</string>

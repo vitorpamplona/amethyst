@@ -1728,6 +1728,7 @@
     <string name="emoji_packs_in_use_explainer">Tayari kwenye maoni yako na unapoandika :</string>
     <string name="emoji_packs_not_in_use">Hazitumiki</string>
     <string name="emoji_packs_not_in_use_explainer">Vifurushi vyako, na vile ulivyozima sasa hivi</string>
+    <string name="emoji_pack_use">Tumia</string>
     <string name="emoji_pack_yours">Chako</string>
     <string name="emoji_packs_discover">Gundua</string>
     <string name="emoji_packs_discover_explainer">Ongeza kifurushi nacho kitajiunga na vyako hapo juu</string>
@@ -6515,8 +6516,8 @@
     <string name="emoji_list_not_loaded_description">Orodha yako ya emoji haijafika kutoka kwenye relay zako, na kuongeza pakiti sasa kunaweza kuibadilisha. Jaribu tena relay zako zikiunganishwa.</string>
     <string name="mute_set_subscriptions_not_loaded_description">Usajili wako haujafika kutoka kwenye relay zako, na kuubadilisha sasa kunaweza kuufuta. Jaribu tena relay zako zikiunganishwa.</string>
     <string name="emoji_from_pack">Kutoka %1$s</string>
-    <string name="emoji_pack_add">Ongeza pakiti</string>
-    <string name="emoji_pack_added">Imeongezwa</string>
+    <string name="emoji_pack_add">Tumia kifurushi</string>
+    <string name="emoji_pack_added">Zinatumika</string>
     <string name="search_emojis_header">Emoji</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">Onyesha emoji %1$d</item>

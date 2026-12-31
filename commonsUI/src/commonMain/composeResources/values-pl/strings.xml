@@ -3266,6 +3266,7 @@
     <string name="emoji_packs_in_use_explainer">Gotowe w Twoich reakcjach i po wpisaniu :</string>
     <string name="emoji_packs_not_in_use">Nieużywane</string>
     <string name="emoji_packs_not_in_use_explainer">Twoje pakiety i pakiety, które właśnie wyłączyłeś</string>
+    <string name="emoji_pack_use">Użyj</string>
     <string name="emoji_pack_yours">Twój</string>
     <string name="emoji_packs_discover">Odkrywaj</string>
     <string name="emoji_packs_discover_explainer">Dodaj pakiet, a dołączy do Twoich powyżej</string>
@@ -9125,8 +9126,8 @@
     <string name="emoji_list_not_loaded_title">Lista emotikonów nie została jeszcze wczytana</string>
     <string name="emoji_list_not_loaded_description">Twoja lista emotikonów nie dotarła jeszcze z Twoich transmiterów, a dodanie pakietu teraz mogłoby ją zastąpić. Spróbuj ponownie, gdy transmitery się połączą.</string>
     <string name="emoji_from_pack">Z %1$s</string>
-    <string name="emoji_pack_add">Dodaj pakiet</string>
-    <string name="emoji_pack_added">Dodano</string>
+    <string name="emoji_pack_add">Użyj pakietu</string>
+    <string name="emoji_pack_added">W użyciu</string>
     <string name="search_emojis_header">Emotikony</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">Pokaż %1$d emotikon</item>

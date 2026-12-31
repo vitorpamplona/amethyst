@@ -1713,6 +1713,7 @@
     <string name="emoji_packs_in_use_explainer">リアクションと「:」入力ですぐに使えます</string>
     <string name="emoji_packs_not_in_use">未使用</string>
     <string name="emoji_packs_not_in_use_explainer">あなたのパックと、いまオフにしたパック</string>
+    <string name="emoji_pack_use">使う</string>
     <string name="emoji_pack_yours">自分</string>
     <string name="emoji_packs_discover">見つける</string>
     <string name="emoji_packs_discover_explainer">追加したパックは上のあなたのパックに加わります</string>
@@ -4639,8 +4640,8 @@
     <string name="emoji_list_not_loaded_title">絵文字リストがまだ読み込まれていません</string>
     <string name="emoji_list_not_loaded_description">絵文字リストがまだ relay から届いていないため、今パックを追加すると置き換えてしまう可能性があります。relay に接続してから再試行してください。</string>
     <string name="emoji_from_pack">%1$s より</string>
-    <string name="emoji_pack_add">パックを追加</string>
-    <string name="emoji_pack_added">追加済み</string>
+    <string name="emoji_pack_add">パックを使う</string>
+    <string name="emoji_pack_added">使用中</string>
     <string name="search_emojis_header">絵文字</string>
     <plurals name="search_emojis_show_all">
         <item quantity="other">%1$d 個の絵文字をすべて表示</item>

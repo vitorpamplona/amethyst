@@ -1734,6 +1734,7 @@
     <string name="emoji_packs_in_use_explainer">Valmiina reaktioissasi ja kun kirjoitat :</string>
     <string name="emoji_packs_not_in_use">Ei käytössä</string>
     <string name="emoji_packs_not_in_use_explainer">Omat pakettisi ja juuri poistamasi paketit</string>
+    <string name="emoji_pack_use">Käytä</string>
     <string name="emoji_pack_yours">Oma</string>
     <string name="emoji_packs_discover">Löydä</string>
     <string name="emoji_packs_discover_explainer">Lisää paketti, niin se liittyy omiisi ylhäällä</string>
@@ -6510,8 +6511,8 @@
     <string name="emoji_list_not_loaded_description">Emojilistasi ei ole saapunut relayiltasi, ja paketin lisääminen nyt voisi korvata sen. Yritä uudelleen, kun relaysi ovat yhdistäneet.</string>
     <string name="mute_set_subscriptions_not_loaded_description">Tilauksesi eivät ole saapuneet relayiltasi, ja niiden muuttaminen nyt voisi korvata ne. Yritä uudelleen, kun relaysi ovat yhdistäneet.</string>
     <string name="emoji_from_pack">Paketista %1$s</string>
-    <string name="emoji_pack_add">Lisää paketti</string>
-    <string name="emoji_pack_added">Lisätty</string>
+    <string name="emoji_pack_add">Käytä pakettia</string>
+    <string name="emoji_pack_added">Käytössä</string>
     <string name="search_emojis_header">Emojit</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">Näytä %1$d emoji</item>

@@ -2202,6 +2202,7 @@
     <string name="emoji_packs_in_use_explainer">可在你的回应中以及输入 : 时使用</string>
     <string name="emoji_packs_not_in_use">未使用</string>
     <string name="emoji_packs_not_in_use_explainer">你的表情包，以及你刚关闭的表情包</string>
+    <string name="emoji_pack_use">使用</string>
     <string name="emoji_pack_yours">你的</string>
     <string name="emoji_packs_discover">发现</string>
     <string name="emoji_packs_discover_explainer">添加表情包后，它会加入上方你的表情包</string>
@@ -5104,8 +5105,8 @@
     <string name="emoji_list_not_loaded_title">表情列表尚未加载</string>
     <string name="emoji_list_not_loaded_description">您的表情列表尚未从中继送达，现在添加表情包可能会覆盖它。请在中继连接后重试。</string>
     <string name="emoji_from_pack">来自 %1$s</string>
-    <string name="emoji_pack_add">添加表情包</string>
-    <string name="emoji_pack_added">已添加</string>
+    <string name="emoji_pack_add">使用表情包</string>
+    <string name="emoji_pack_added">使用中</string>
     <string name="search_emojis_header">表情</string>
     <plurals name="search_emojis_show_all">
         <item quantity="other">显示全部 %1$d 个表情</item>

@@ -1749,6 +1749,7 @@
     <string name="emoji_packs_in_use_explainer">آماده در واکنش\u200cهای شما و هنگام تایپ :</string>
     <string name="emoji_packs_not_in_use">بدون استفاده</string>
     <string name="emoji_packs_not_in_use_explainer">بسته\u200cهای شما و بسته\u200cهایی که همین حالا خاموش کردید</string>
+    <string name="emoji_pack_use">استفاده</string>
     <string name="emoji_pack_yours">مال شما</string>
     <string name="emoji_packs_discover">کشف کنید</string>
     <string name="emoji_packs_discover_explainer">یک بسته اضافه کنید تا به بسته\u200cهای شما در بالا بپیوندد</string>
@@ -6555,8 +6556,8 @@
     <string name="emoji_list_not_loaded_description">فهرست ایموجی شما هنوز از رله\u200Cهایتان نرسیده و افزودن بسته در این لحظه ممکن است جایگزین آن شود. پس از اتصال رله\u200Cها دوباره تلاش کنید.</string>
     <string name="mute_set_subscriptions_not_loaded_description">اشتراک\u200Cهای شما هنوز از رله\u200Cهایتان نرسیده و تغییر آن\u200Cها در این لحظه ممکن است جایگزینشان شود. پس از اتصال رله\u200Cها دوباره تلاش کنید.</string>
     <string name="emoji_from_pack">از %1$s</string>
-    <string name="emoji_pack_add">افزودن بسته</string>
-    <string name="emoji_pack_added">افزوده شد</string>
+    <string name="emoji_pack_add">استفاده از بسته</string>
+    <string name="emoji_pack_added">در حال استفاده</string>
     <string name="search_emojis_header">ایموجی\u200Cها</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">نمایش %1$d ایموجی</item>

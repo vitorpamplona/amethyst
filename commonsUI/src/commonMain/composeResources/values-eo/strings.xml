@@ -1749,6 +1749,7 @@
     <string name="emoji_packs_in_use_explainer">Pretaj en viaj reagoj kaj kiam vi tajpas :</string>
     <string name="emoji_packs_not_in_use">Ne uzataj</string>
     <string name="emoji_packs_not_in_use_explainer">Viaj pakoj, kaj pakoj, kiujn vi ĵus malŝaltis</string>
+    <string name="emoji_pack_use">Uzi</string>
     <string name="emoji_pack_yours">Via</string>
     <string name="emoji_packs_discover">Malkovri</string>
     <string name="emoji_packs_discover_explainer">Aldonu pakon, kaj ĝi aliĝos al viaj supre</string>
@@ -6556,8 +6557,8 @@
     <string name="emoji_list_not_loaded_description">Via emoĝia listo ankoraŭ ne alvenis el viaj relay-oj, kaj aldoni pakaĵon nun povus anstataŭigi ĝin. Reprovu, kiam viaj relay-oj konektiĝos.</string>
     <string name="mute_set_subscriptions_not_loaded_description">Viaj abonoj ankoraŭ ne alvenis el viaj relay-oj, kaj ŝanĝi ilin nun povus anstataŭigi ilin. Reprovu, kiam viaj relay-oj konektiĝos.</string>
     <string name="emoji_from_pack">El %1$s</string>
-    <string name="emoji_pack_add">Aldoni pakaĵon</string>
-    <string name="emoji_pack_added">Aldonita</string>
+    <string name="emoji_pack_add">Uzi pakon</string>
+    <string name="emoji_pack_added">Uzataj</string>
     <string name="search_emojis_header">Emoĝioj</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">Montri %1$d emoĝion</item>

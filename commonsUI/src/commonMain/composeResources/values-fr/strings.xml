@@ -1853,6 +1853,7 @@
     <string name="emoji_packs_in_use_explainer">Prêts dans vos réactions et quand vous tapez :</string>
     <string name="emoji_packs_not_in_use">Non utilisés</string>
     <string name="emoji_packs_not_in_use_explainer">Vos packs, et ceux que vous venez de désactiver</string>
+    <string name="emoji_pack_use">Utiliser</string>
     <string name="emoji_pack_yours">À vous</string>
     <string name="emoji_packs_discover">Découvrir</string>
     <string name="emoji_packs_discover_explainer">Ajoutez un pack et il rejoint les vôtres plus haut</string>
@@ -4794,8 +4795,8 @@
     <string name="emoji_list_not_loaded_title">Liste d'emojis pas encore chargée</string>
     <string name="emoji_list_not_loaded_description">Votre liste d'emojis n'est pas encore arrivée de vos relais, et ajouter un pack maintenant pourrait la remplacer. Réessayez une fois vos relais connectés.</string>
     <string name="emoji_from_pack">De %1$s</string>
-    <string name="emoji_pack_add">Ajouter le pack</string>
-    <string name="emoji_pack_added">Ajouté</string>
+    <string name="emoji_pack_add">Utiliser le pack</string>
+    <string name="emoji_pack_added">Utilisés</string>
     <string name="search_emojis_header">Emojis</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">Afficher %1$d emoji</item>

@@ -3272,6 +3272,7 @@
     <string name="emoji_packs_in_use_explainer">Připravené v reakcích a při psaní :</string>
     <string name="emoji_packs_not_in_use">Nepoužívané</string>
     <string name="emoji_packs_not_in_use_explainer">Vaše balíčky a balíčky, které jste právě vypnuli</string>
+    <string name="emoji_pack_use">Použít</string>
     <string name="emoji_pack_yours">Vaše</string>
     <string name="emoji_packs_discover">Objevit</string>
     <string name="emoji_packs_discover_explainer">Přidaný balíček se zařadí k vašim nahoře</string>
@@ -10400,8 +10401,8 @@
     <string name="emoji_list_not_loaded_title">Seznam emoji ještě není načtený</string>
     <string name="emoji_list_not_loaded_description">Váš seznam emoji z vašich relé ještě nedorazil a přidání balíčku by ho teď mohlo nahradit. Zkuste to znovu, až se relé připojí.</string>
     <string name="emoji_from_pack">Z balíčku %1$s</string>
-    <string name="emoji_pack_add">Přidat balíček</string>
-    <string name="emoji_pack_added">Přidáno</string>
+    <string name="emoji_pack_add">Použít balíček</string>
+    <string name="emoji_pack_added">Používané</string>
     <string name="search_emojis_header">Emoji</string>
     <string name="app_notification_conversation_for_account">%1$s · %2$s</string>
     <string name="award_badge_action">Udělit</string>

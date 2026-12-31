@@ -90,11 +90,11 @@ import com.vitorpamplona.amethyst.commons.relays.ui.draggableRelayItem
 import com.vitorpamplona.amethyst.commons.relays.ui.relayDragHandle
 import com.vitorpamplona.amethyst.commons.relays.ui.rememberRelayDragState
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.add
 import com.vitorpamplona.amethyst.commons.resources.edit_emoji_pack
 import com.vitorpamplona.amethyst.commons.resources.emoji_import_done
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_actions_dialog_title
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_emoji_count
+import com.vitorpamplona.amethyst.commons.resources.emoji_pack_use
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_yours
 import com.vitorpamplona.amethyst.commons.resources.emoji_packs_discover
 import com.vitorpamplona.amethyst.commons.resources.emoji_packs_discover_empty
@@ -593,7 +593,7 @@ private fun EmojiPackCard(
                     // Only a pack that is not in use asks for a tap; the section says the rest are.
                     if (!inUse) {
                         Spacer(Modifier.width(8.dp))
-                        AddPackChip { onToggle(packNote, true) }
+                        UsePackChip { onToggle(packNote, true) }
                     }
                     EmojiPackOptionsButton(
                         onRemove = if (inUse) ({ onToggle(packNote, false) }) else null,
@@ -606,9 +606,9 @@ private fun EmojiPackCard(
     }
 }
 
-/** "+ Add": the card's one call to action, sized to sit beside the title instead of under it. */
+/** "+ Use": the card's one call to action, sized to sit beside the title instead of under it. */
 @Composable
-private fun AddPackChip(onClick: () -> Unit) {
+private fun UsePackChip(onClick: () -> Unit) {
     FilledTonalButton(
         onClick = onClick,
         contentPadding = PaddingValues(start = 10.dp, end = 14.dp),
@@ -616,7 +616,7 @@ private fun AddPackChip(onClick: () -> Unit) {
     ) {
         Icon(MaterialSymbols.Add, contentDescription = null, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(4.dp))
-        Text(stringRes(Res.string.add), style = MaterialTheme.typography.labelLarge)
+        Text(stringRes(Res.string.emoji_pack_use), style = MaterialTheme.typography.labelLarge)
     }
 }
 

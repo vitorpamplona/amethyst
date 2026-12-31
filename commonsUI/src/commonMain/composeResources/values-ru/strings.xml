@@ -1795,6 +1795,7 @@
     <string name="emoji_packs_in_use_explainer">Доступны в ваших реакциях и при вводе :</string>
     <string name="emoji_packs_not_in_use">Не используются</string>
     <string name="emoji_packs_not_in_use_explainer">Ваши наборы и наборы, которые вы только что отключили</string>
+    <string name="emoji_pack_use">Использовать</string>
     <string name="emoji_pack_yours">Ваш</string>
     <string name="emoji_packs_discover">Обзор</string>
     <string name="emoji_packs_discover_explainer">Добавьте набор, и он появится среди ваших выше</string>
@@ -4925,8 +4926,8 @@
     <string name="emoji_list_not_loaded_title">Список эмодзи ещё не загружен</string>
     <string name="emoji_list_not_loaded_description">Ваш список эмодзи ещё не пришёл с relay, и добавление набора сейчас может его заменить. Попробуйте снова, когда relay подключатся.</string>
     <string name="emoji_from_pack">Из %1$s</string>
-    <string name="emoji_pack_add">Добавить набор</string>
-    <string name="emoji_pack_added">Добавлено</string>
+    <string name="emoji_pack_add">Использовать набор</string>
+    <string name="emoji_pack_added">Используются</string>
     <string name="search_emojis_header">Эмодзи</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">Показать %1$d эмодзи</item>

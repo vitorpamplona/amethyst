@@ -1689,6 +1689,7 @@
     <string name="emoji_packs_in_use_explainer">พร้อมใช้ในรีแอคชันและเมื่อพิมพ์ :</string>
     <string name="emoji_packs_not_in_use">ไม่ได้ใช้งาน</string>
     <string name="emoji_packs_not_in_use_explainer">แพ็กของคุณ และแพ็กที่คุณเพิ่งปิด</string>
+    <string name="emoji_pack_use">ใช้</string>
     <string name="emoji_pack_yours">ของคุณ</string>
     <string name="emoji_packs_discover">ค้นพบ</string>
     <string name="emoji_packs_discover_explainer">เพิ่มแพ็กแล้วแพ็กจะไปอยู่กับของคุณด้านบน</string>
@@ -6363,8 +6364,8 @@
     <string name="emoji_list_not_loaded_description">รายการอีโมจิของคุณยังมาไม่ถึงจากรีเลย์ และการเพิ่มแพ็กตอนนี้อาจทับรายการเดิม ลองอีกครั้งเมื่อรีเลย์เชื่อมต่อแล้ว</string>
     <string name="mute_set_subscriptions_not_loaded_description">รายการสมัครรับของคุณยังมาไม่ถึงจากรีเลย์ และการเปลี่ยนตอนนี้อาจทับรายการเดิม ลองอีกครั้งเมื่อรีเลย์เชื่อมต่อแล้ว</string>
     <string name="emoji_from_pack">จาก %1$s</string>
-    <string name="emoji_pack_add">เพิ่มแพ็ก</string>
-    <string name="emoji_pack_added">เพิ่มแล้ว</string>
+    <string name="emoji_pack_add">ใช้แพ็ก</string>
+    <string name="emoji_pack_added">ใช้งานอยู่</string>
     <string name="search_emojis_header">อีโมจิ</string>
     <plurals name="search_emojis_show_all">
         <item quantity="other">แสดงอีโมจิทั้ง %1$d ตัว</item>

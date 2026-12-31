@@ -1698,6 +1698,7 @@
     <string name="emoji_packs_in_use_explainer">Sẵn sàng trong phản ứng của bạn và khi bạn gõ :</string>
     <string name="emoji_packs_not_in_use">Chưa dùng</string>
     <string name="emoji_packs_not_in_use_explainer">Gói của bạn, và các gói bạn vừa tắt</string>
+    <string name="emoji_pack_use">Dùng</string>
     <string name="emoji_pack_yours">Của bạn</string>
     <string name="emoji_packs_discover">Khám phá</string>
     <string name="emoji_packs_discover_explainer">Thêm một gói và nó sẽ vào nhóm của bạn ở trên</string>
@@ -6429,8 +6430,8 @@
     <string name="emoji_list_not_loaded_description">Danh sách emoji của bạn chưa về từ các relay, và thêm một gói lúc này có thể ghi đè lên nó. Hãy thử lại khi các relay của bạn đã kết nối.</string>
     <string name="mute_set_subscriptions_not_loaded_description">Các mục đăng ký của bạn chưa về từ các relay, và thay đổi lúc này có thể ghi đè lên chúng. Hãy thử lại khi các relay của bạn đã kết nối.</string>
     <string name="emoji_from_pack">Từ %1$s</string>
-    <string name="emoji_pack_add">Thêm gói</string>
-    <string name="emoji_pack_added">Đã thêm</string>
+    <string name="emoji_pack_add">Dùng gói</string>
+    <string name="emoji_pack_added">Đang dùng</string>
     <string name="search_emojis_header">Emoji</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">Hiện tất cả %1$d emoji</item>

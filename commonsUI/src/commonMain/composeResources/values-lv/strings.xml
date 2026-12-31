@@ -1769,6 +1769,7 @@
     <string name="emoji_packs_in_use_explainer">Gatavas tavās reakcijās un, rakstot :</string>
     <string name="emoji_packs_not_in_use">Netiek lietotas</string>
     <string name="emoji_packs_not_in_use_explainer">Tavas pakas un pakas, kuras tikko izslēdzi</string>
+    <string name="emoji_pack_use">Lietot</string>
     <string name="emoji_pack_yours">Tava</string>
     <string name="emoji_packs_discover">Atklāt</string>
     <string name="emoji_packs_discover_explainer">Pievieno paku, un tā pievienosies tavējām augšā</string>
@@ -6703,8 +6704,8 @@
     <string name="emoji_list_not_loaded_description">Jūsu emocijzīmju saraksts no relay vēl nav saņemts, un pakotnes pievienošana tagad varētu to aizstāt. Mēģiniet vēlreiz, kad relay būs savienoti.</string>
     <string name="mute_set_subscriptions_not_loaded_description">Jūsu abonementi no relay vēl nav saņemti, un izmaiņas tagad varētu tos aizstāt. Mēģiniet vēlreiz, kad relay būs savienoti.</string>
     <string name="emoji_from_pack">No %1$s</string>
-    <string name="emoji_pack_add">Pievienot pakotni</string>
-    <string name="emoji_pack_added">Pievienota</string>
+    <string name="emoji_pack_add">Lietot paku</string>
+    <string name="emoji_pack_added">Lietošanā</string>
     <string name="search_emojis_header">Emocijzīmes</string>
     <plurals name="search_emojis_show_all">
         <item quantity="zero">Rādīt visas %1$d emocijzīmes</item>

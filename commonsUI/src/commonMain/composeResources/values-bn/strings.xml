@@ -1735,6 +1735,7 @@
     <string name="emoji_packs_in_use_explainer">আপনার রিঅ্যাকশনে এবং : টাইপ করলেই তৈরি</string>
     <string name="emoji_packs_not_in_use">ব্যবহারে নেই</string>
     <string name="emoji_packs_not_in_use_explainer">আপনার প্যাক, আর যেগুলো এইমাত্র বন্ধ করেছেন</string>
+    <string name="emoji_pack_use">ব্যবহার করুন</string>
     <string name="emoji_pack_yours">আপনার</string>
     <string name="emoji_packs_discover">আবিষ্কার করুন</string>
     <string name="emoji_packs_discover_explainer">একটি প্যাক যোগ করলে তা উপরে আপনার প্যাকে যুক্ত হবে</string>
@@ -6527,8 +6528,8 @@
     <string name="emoji_list_not_loaded_description">আপনার ইমোজি তালিকা এখনও আপনার relay থেকে আসেনি, এখন একটি প্যাক যোগ করলে তালিকাটি প্রতিস্থাপিত হতে পারে। relay সংযুক্ত হলে আবার চেষ্টা করুন।</string>
     <string name="mute_set_subscriptions_not_loaded_description">আপনার সাবস্ক্রিপশন এখনও আপনার relay থেকে আসেনি, এখন বদলালে সেগুলো প্রতিস্থাপিত হতে পারে। relay সংযুক্ত হলে আবার চেষ্টা করুন।</string>
     <string name="emoji_from_pack">%1$s থেকে</string>
-    <string name="emoji_pack_add">প্যাক যোগ করুন</string>
-    <string name="emoji_pack_added">যোগ করা হয়েছে</string>
+    <string name="emoji_pack_add">প্যাক ব্যবহার করুন</string>
+    <string name="emoji_pack_added">ব্যবহারে আছে</string>
     <string name="search_emojis_header">ইমোজি</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">সব %1$dটি ইমোজি দেখান</item>

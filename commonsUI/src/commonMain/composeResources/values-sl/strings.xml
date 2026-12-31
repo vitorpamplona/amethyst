@@ -3292,6 +3292,7 @@
     <string name="emoji_packs_in_use_explainer">Na voljo v vaših odzivih in ko vtipkate :</string>
     <string name="emoji_packs_not_in_use">Niso v uporabi</string>
     <string name="emoji_packs_not_in_use_explainer">Vaši paketi in paketi, ki ste jih pravkar izklopili</string>
+    <string name="emoji_pack_use">Uporabi</string>
     <string name="emoji_pack_yours">Vaš</string>
     <string name="emoji_packs_discover">Odkrijte</string>
     <string name="emoji_packs_discover_explainer">Dodajte paket in pridružil se bo vašim zgoraj</string>
@@ -9531,8 +9532,8 @@
     <string name="emoji_list_not_loaded_title">Seznam emojijev še ni naložen</string>
     <string name="emoji_list_not_loaded_description">Tvoj seznam emojijev še ni prispel s tvojih relejev, dodajanje paketa zdaj pa bi ga lahko nadomestilo. Poskusi znova, ko se releji povežejo.</string>
     <string name="emoji_from_pack">Iz paketa %1$s</string>
-    <string name="emoji_pack_add">Dodaj paket</string>
-    <string name="emoji_pack_added">Dodano</string>
+    <string name="emoji_pack_add">Uporabi paket</string>
+    <string name="emoji_pack_added">V uporabi</string>
     <string name="search_emojis_header">Emojiji</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">Prikaži %1$d emoji</item>

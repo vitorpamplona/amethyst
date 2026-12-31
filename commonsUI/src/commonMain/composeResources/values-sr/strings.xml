@@ -1758,6 +1758,7 @@
     <string name="emoji_packs_in_use_explainer">Spremni u vašim reakcijama i kada otkucate :</string>
     <string name="emoji_packs_not_in_use">Nisu u upotrebi</string>
     <string name="emoji_packs_not_in_use_explainer">Vaši paketi i paketi koje ste upravo isključili</string>
+    <string name="emoji_pack_use">Koristi</string>
     <string name="emoji_pack_yours">Vaš</string>
     <string name="emoji_packs_discover">Otkrijte</string>
     <string name="emoji_packs_discover_explainer">Dodajte paket i on će se pridružiti vašima gore</string>
@@ -6696,8 +6697,8 @@
     <string name="emoji_list_not_loaded_description">Vaša lista emojija još nije stigla sa vaših relay-a, pa bi dodavanje paketa sada moglo da je zameni. Pokušajte ponovo kada se relay-i povežu.</string>
     <string name="mute_set_subscriptions_not_loaded_description">Vaše pretplate još nisu stigle sa vaših relay-a, pa bi njihova izmena sada mogla da ih zameni. Pokušajte ponovo kada se relay-i povežu.</string>
     <string name="emoji_from_pack">Iz: %1$s</string>
-    <string name="emoji_pack_add">Dodaj paket</string>
-    <string name="emoji_pack_added">Dodato</string>
+    <string name="emoji_pack_add">Koristi paket</string>
+    <string name="emoji_pack_added">U upotrebi</string>
     <string name="search_emojis_header">Emojiji</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">Prikaži sve (%1$d emoji)</item>

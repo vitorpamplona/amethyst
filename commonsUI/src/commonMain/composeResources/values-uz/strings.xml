@@ -1733,6 +1733,7 @@
     <string name="emoji_packs_in_use_explainer">Reaksiyalaringizda va : yozganingizda tayyor</string>
     <string name="emoji_packs_not_in_use">Foydalanilmayapti</string>
     <string name="emoji_packs_not_in_use_explainer">To'plamlaringiz va hozirgina o'chirganlaringiz</string>
+    <string name="emoji_pack_use">Foydalanish</string>
     <string name="emoji_pack_yours">Sizniki</string>
     <string name="emoji_packs_discover">Kashf eting</string>
     <string name="emoji_packs_discover_explainer">To'plam qo'shing, u yuqoridagi to'plamlaringizga qo'shiladi</string>
@@ -6518,8 +6519,8 @@
     <string name="emoji_list_not_loaded_description">Emoji ro'yxatingiz relaylaringizdan hali kelmagan, hozir to'plam qo'shish uni almashtirib yuborishi mumkin. Relaylaringiz ulangandan keyin qayta urinib ko'ring.</string>
     <string name="mute_set_subscriptions_not_loaded_description">Obunalaringiz relaylaringizdan hali kelmagan, hozir ularni o'zgartirish ularni almashtirib yuborishi mumkin. Relaylaringiz ulangandan keyin qayta urinib ko'ring.</string>
     <string name="emoji_from_pack">%1$s to'plamidan</string>
-    <string name="emoji_pack_add">To'plamni qo'shish</string>
-    <string name="emoji_pack_added">Qo'shildi</string>
+    <string name="emoji_pack_add">To'plamdan foydalanish</string>
+    <string name="emoji_pack_added">Foydalanilmoqda</string>
     <string name="search_emojis_header">Emojilar</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">%1$d ta emojini ko'rsatish</item>

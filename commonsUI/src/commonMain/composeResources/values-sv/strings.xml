@@ -3176,6 +3176,7 @@
     <string name="emoji_packs_in_use_explainer">Redo i dina reaktioner och när du skriver :</string>
     <string name="emoji_packs_not_in_use">Används inte</string>
     <string name="emoji_packs_not_in_use_explainer">Dina paket och paket du nyss stängde av</string>
+    <string name="emoji_pack_use">Använd</string>
     <string name="emoji_pack_yours">Ditt</string>
     <string name="emoji_packs_discover">Upptäck</string>
     <string name="emoji_packs_discover_explainer">Lägg till ett paket så hamnar det bland dina ovanför</string>
@@ -9696,8 +9697,8 @@
     <string name="emoji_list_not_loaded_title">Emoji-listan har inte laddats än</string>
     <string name="emoji_list_not_loaded_description">Din emoji-lista har inte kommit från dina reläer än, och om du lägger till ett paket nu kan den ersättas. Försök igen när dina reläer har anslutit.</string>
     <string name="emoji_from_pack">Från %1$s</string>
-    <string name="emoji_pack_add">Lägg till paket</string>
-    <string name="emoji_pack_added">Tillagt</string>
+    <string name="emoji_pack_add">Använd paket</string>
+    <string name="emoji_pack_added">Används</string>
     <string name="search_emojis_header">Emojier</string>
     <string name="app_notification_conversation_for_account">%1$s · %2$s</string>
     <string name="award_badge_action">Dela ut</string>

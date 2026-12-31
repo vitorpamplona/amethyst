@@ -3192,6 +3192,7 @@
     <string name="emoji_packs_in_use_explainer">आपकी प्रतिक्रियाओं में और : टाइप करते ही तैयार</string>
     <string name="emoji_packs_not_in_use">उपयोग में नहीं</string>
     <string name="emoji_packs_not_in_use_explainer">आपके पैक, और जो आपने अभी बंद किए</string>
+    <string name="emoji_pack_use">उपयोग करें</string>
     <string name="emoji_pack_yours">आपका</string>
     <string name="emoji_packs_discover">खोजें</string>
     <string name="emoji_packs_discover_explainer">पैक जोड़ें और वह ऊपर आपके पैक में शामिल हो जाएगा</string>
@@ -8785,8 +8786,8 @@
     <string name="emoji_list_not_loaded_title">भावचिह्न सूची का आवहन अभी नहीं हुआ</string>
     <string name="emoji_list_not_loaded_description">आपकी भावचिह्न सूची आपके पुनःप्रसारकों से अभी नहीं आई तथा अभी पोटली जोडने से वह प्रतिस्थापित हो सकती है। आपके पुनःप्रसारकों के संयोजित होने पर पुनःप्रयास करें।</string>
     <string name="emoji_from_pack">%1$s से</string>
-    <string name="emoji_pack_add">पोटली जोडें</string>
-    <string name="emoji_pack_added">जोडी गई</string>
+    <string name="emoji_pack_add">पैक उपयोग करें</string>
+    <string name="emoji_pack_added">उपयोग में</string>
     <string name="search_emojis_header">भावचिह्न</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">%1$d भावचिह्न दिखाएँ</item>
