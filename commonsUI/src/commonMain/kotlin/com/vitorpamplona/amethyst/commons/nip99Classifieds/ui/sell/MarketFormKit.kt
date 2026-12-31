@@ -92,6 +92,7 @@ import com.vitorpamplona.amethyst.commons.resources.classifieds_category_office
 import com.vitorpamplona.amethyst.commons.resources.classifieds_category_other
 import com.vitorpamplona.amethyst.commons.resources.classifieds_category_pets
 import com.vitorpamplona.amethyst.commons.resources.classifieds_category_sports
+import com.vitorpamplona.amethyst.commons.resources.market_countries_done
 import com.vitorpamplona.amethyst.commons.resources.market_currency
 import com.vitorpamplona.amethyst.commons.resources.market_currency_missing
 import com.vitorpamplona.amethyst.commons.resources.market_frequency_day
@@ -421,13 +422,16 @@ fun CountryPickerDialog(
         title = stringRes(Res.string.market_shipping_countries),
         onDismiss = onDismiss,
         header = {
-            FormTextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = stringRes(Res.string.market_shipping_search_country),
-                leadingIcon = MaterialSymbols.Search,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-            )
+            Row(Modifier.padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                FormTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = stringRes(Res.string.market_shipping_search_country),
+                    leadingIcon = MaterialSymbols.Search,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onDismiss) { Text(stringRes(Res.string.market_countries_done)) }
+            }
         },
     ) {
         items(shown, key = { it.code }) { country ->

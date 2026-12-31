@@ -64,12 +64,11 @@ class MyShopViewModel(
     val collections: StateFlow<List<ProductCollectionEvent>> = own(ProductCollectionEvent.KIND)
     val shippingOptions: StateFlow<List<ShippingOptionEvent>> = own(ShippingOptionEvent.KIND)
 
-    private val profile: StateFlow<List<MetadataEvent>> = own(MetadataEvent.KIND)
-
     /** Null while the profile isn't known, and then it can't be written either. */
     val paymentPreference: StateFlow<PaymentPreference?> =
-        profile
-            .map { found -> found.firstOrNull()?.paymentPreference() }
+        account.userMetadata
+            .getUserMetadataFlow()
+            .map { account.userMetadata.getUserMetadataEvent()?.paymentPreference() }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** True until the relays answered, or none did. */
