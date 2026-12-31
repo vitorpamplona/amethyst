@@ -107,6 +107,8 @@ data class OrderPaymentRecord(
     val startedAt: Long,
     /** A receipt with [proof] was about to be sent: the seller may have it. */
     val receiptTried: Boolean = false,
+    /** The wallet the buyer picked, to ask the same one again. Null when the payment order chose. */
+    val payer: String? = null,
 ) {
     val key: OrderKey? get() = OrderKey.parse(order)
 
@@ -115,6 +117,9 @@ data class OrderPaymentRecord(
     fun toProof() = PaymentProofTag(medium, reference, proof)
 
     val isLightning: Boolean get() = PaymentMedium.of(medium) == PaymentMedium.LIGHTNING
+
+    /** Ecash that left the wallet and that no receipt carried: the wallet can have it back. */
+    val canGoBack: Boolean get() = state == OrderPaymentState.PAID && PaymentMedium.of(medium) == PaymentMedium.ECASH && proof != null && !receiptTried
 
     /** Without the proof, which may be spendable money. */
     override fun toString(): String = "OrderPaymentRecord($medium, $amountInSats sats, $state)"

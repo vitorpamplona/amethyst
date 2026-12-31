@@ -113,6 +113,7 @@ import com.vitorpamplona.amethyst.commons.resources.quick_action_delete
 import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.ui.components.FormCard
 import com.vitorpamplona.amethyst.commons.ui.components.FormCheckboxRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormRadioRow
 import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
 import com.vitorpamplona.amethyst.commons.ui.components.FormSpinnerField
 import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
@@ -406,6 +407,9 @@ fun CountryPickerDialog(
     selected: List<String>,
     onToggle: (String) -> Unit,
     onDismiss: () -> Unit,
+    title: StringResource = Res.string.market_shipping_countries,
+    /** One country is picked, not several. */
+    isSingle: Boolean = false,
 ) {
     var query by remember { mutableStateOf("") }
     val countries = remember { availableCountries() }
@@ -419,7 +423,7 @@ fun CountryPickerDialog(
                 .sortedBy { it.code !in first }
         }
     M3LazyActionDialog(
-        title = stringRes(Res.string.market_shipping_countries),
+        title = stringRes(title),
         onDismiss = onDismiss,
         header = {
             Row(Modifier.padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -435,12 +439,21 @@ fun CountryPickerDialog(
         },
     ) {
         items(shown, key = { it.code }) { country ->
-            FormCheckboxRow(
-                title = country.displayName,
-                subtitle = country.code,
-                checked = country.code in selected,
-                onCheckedChange = { onToggle(country.code) },
-            )
+            if (isSingle) {
+                FormRadioRow(
+                    title = country.displayName,
+                    subtitle = country.code,
+                    selected = country.code in selected,
+                    onClick = { onToggle(country.code) },
+                )
+            } else {
+                FormCheckboxRow(
+                    title = country.displayName,
+                    subtitle = country.code,
+                    checked = country.code in selected,
+                    onCheckedChange = { onToggle(country.code) },
+                )
+            }
         }
     }
 }

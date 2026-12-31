@@ -757,7 +757,10 @@ object OrderCommands {
 
         override fun canPayInvoices() = AmyNwcStore(dataDir).find(name) != null
 
-        override suspend fun payInvoice(bolt11: String): InvoiceOutcome {
+        override suspend fun payInvoice(
+            bolt11: String,
+            payer: String?,
+        ): InvoiceOutcome {
             val result = service.pay(NwcCommands.entry(dataDir, name).uri, bolt11)
             return when {
                 result is NwcResult.Ok -> InvoiceOutcome.Paid(result.value.preimage)
