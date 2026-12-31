@@ -24,17 +24,21 @@ import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.browse.MarketRelayChoice
 import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.OrderAddress
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.PaymentMedium
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.PaymentProofTag
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -124,8 +128,10 @@ data class OrderPaymentRecord(
 
     val isLightning: Boolean get() = PaymentMedium.of(medium) == PaymentMedium.LIGHTNING
 
+    val isEcash: Boolean get() = PaymentMedium.of(medium) == PaymentMedium.ECASH
+
     /** Ecash that left the wallet and that no receipt carried: the wallet can have it back. */
-    val canGoBack: Boolean get() = state == OrderPaymentState.PAID && PaymentMedium.of(medium) == PaymentMedium.ECASH && proof != null && !receiptTried
+    val canGoBack: Boolean get() = state == OrderPaymentState.PAID && isEcash && proof != null && !receiptTried
 
     /** Without the proof, which may be spendable money. */
     override fun toString(): String = "OrderPaymentRecord($medium, $amountInSats sats, $state)"
@@ -174,35 +180,87 @@ data class MarketDeviceState(
 
 /**
  * [MarketDeviceState] with changes that are on disk when they return: a payment has to be written
- * down before it is made. One per account, so [paying] is the one lock on its order payments.
+ * down before it is made. [paying] is the one lock on the account's order payments in this process.
  */
 class MarketDeviceStore(
     private val state: MutableStateFlow<MarketDeviceState> = MutableStateFlow(MarketDeviceState()),
     /** False for an account that is never saved: what is written here is gone when the app closes. */
     val outlivesSession: Boolean = true,
+    /** Whose state this is: every store of one account in this process pays one at a time. */
+    account: HexKey? = null,
     private val persist: suspend () -> Unit = {},
 ) {
-    private val writing = Mutex()
+    private val gate = MarketDeviceGate.of(state, account)
 
-    /** Ecash taken back while the app is open: a failed chat bubble may still hold its receipt. Guarded by [writing]. */
-    private var returned = emptySet<String>()
-    val paying = Mutex()
+    /** Something in memory that a failed write left out of the disk. Guarded by the gate's `writing`. */
+    private var isUnwritten = false
+    val paying: Mutex get() = gate.paying
+
+    /** The order a payment, a receipt or a check is under way for, in any store of the account. */
+    val running: StateFlow<OrderKey?> = gate.running.asStateFlow()
 
     val flow: StateFlow<MarketDeviceState> = state.asStateFlow()
 
-    suspend fun update(change: (MarketDeviceState) -> MarketDeviceState) =
-        writing.withLock {
-            val before = state.value
-            val after = change(before)
-            if (after == before) return@withLock
-            state.value = after
-            try {
-                persist()
-            } catch (e: Throwable) {
-                state.value = before
-                throw e
+    /** Makes [change], on disk when it returns. When it can't be written it is not made, and this throws. */
+    suspend fun update(change: (MarketDeviceState) -> MarketDeviceState) = write(isFact = false, change)
+
+    /**
+     * Makes a [change] that happened whatever the disk says. When it can't be written it stays in memory,
+     * goes out with the next write, and this only logs. Never for money that is lost with the memory.
+     */
+    suspend fun note(change: (MarketDeviceState) -> MarketDeviceState) =
+        try {
+            write(isFact = true, change)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: UserNoticeException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("MarketDeviceState", "A change to an order payment is only in memory", e)
+        }
+
+    private suspend fun write(
+        isFact: Boolean,
+        change: (MarketDeviceState) -> MarketDeviceState,
+    ) = gate.writing.withLock {
+        val before = state.value
+        val after = change(before)
+        if (after == before && !isUnwritten) return@withLock
+        state.value = after
+        try {
+            persist()
+            isUnwritten = false
+        } catch (e: Throwable) {
+            if (isFact && e is Exception && e !is CancellationException) isUnwritten = true else state.value = before
+            throw e
+        }
+    }
+
+    /**
+     * Runs [block], the only one at work on the account's order payments, to its end: a cancelled screen
+     * must not leave money unaccounted for. It sees what another store of the account did for [key].
+     */
+    suspend fun <T> payingFor(
+        key: OrderKey,
+        block: suspend () -> T,
+    ): T =
+        gate.paying.withLock {
+            withContext(NonCancellable) {
+                gate.running.value = key
+                try {
+                    catchUp(key)
+                    block()
+                } finally {
+                    gate.last[key] = MarketDeviceGate.Seen(state, paymentOf(key))
+                    gate.running.value = null
+                }
             }
         }
+
+    private suspend fun catchUp(key: OrderKey) {
+        val seen = gate.last[key]?.takeIf { it.by !== state } ?: return
+        if (seen.record != paymentOf(key)) replaceUnsettled(key, seen.record)
+    }
 
     /** Whether the buyer still has to hear that saved payments were lost. [toldOfLoss] once they did. */
     val lossIsUntold: Boolean get() = state.value.paymentsLostAt != null && !state.value.toldOfLoss
@@ -227,13 +285,17 @@ class MarketDeviceStore(
     fun paymentOf(key: OrderKey): OrderPaymentRecord? = state.value.payments.lastOrNull { it.order == key.toValue() }
 
     /** Puts [record] in the place of the order's last unsettled one, or after the settled ones. */
-    suspend fun save(record: OrderPaymentRecord) =
-        update { now ->
-            val others = now.payments.filterNot { it.order == record.order && !it.isSettled && it.reference == record.reference }
-            // Old settled ones make room; an unsettled one never does.
-            val drop = others.filter { it.isSettled }.dropLast(MAX_SETTLED).toSet()
-            now.copy(payments = others.filterNot { it in drop } + record)
-        }
+    suspend fun save(record: OrderPaymentRecord) = update { it.with(record) }
+
+    /** [save] for what already happened: see [note]. */
+    suspend fun noteOf(record: OrderPaymentRecord) = note { it.with(record) }
+
+    private fun MarketDeviceState.with(record: OrderPaymentRecord): MarketDeviceState {
+        val others = payments.filterNot { it.order == record.order && !it.isSettled && it.reference == record.reference }
+        // Old settled ones make room; an unsettled one never does.
+        val drop = others.filter { it.isSettled }.dropLast(MAX_SETTLED).toSet()
+        return copy(payments = others.filterNot { it in drop } + record)
+    }
 
     /** The payment [record] is of, as it is here now. */
     private fun MarketDeviceState.same(record: OrderPaymentRecord) = payments.lastOrNull { it.order == record.order && it.reference == record.reference && it.proof == record.proof }
@@ -245,15 +307,17 @@ class MarketDeviceStore(
 
     /**
      * A receipt with [paid]'s proof goes out now: from here on the seller may have it, and ecash can't be
-     * taken back.
+     * taken back. So for ecash this has to be on disk, or the receipt waits; nothing is lost by that.
      * @throws UserNoticeException when it was, or is being, taken back.
      */
-    suspend fun startReceipt(paid: OrderPaymentRecord) =
-        update { now ->
+    suspend fun startReceipt(paid: OrderPaymentRecord) {
+        val change = { now: MarketDeviceState ->
             val held = now.same(paid)
-            if (held?.returning == true || paid.proof in returned) throw UserNoticeException(MarketNotice.EcashGoingBack)
+            if (held?.returning == true || paid.proof in gate.returned) throw UserNoticeException(MarketNotice.EcashGoingBack)
             if (held == null || held.receiptTried) now else now.replace(held, held.copy(receiptTried = true))
         }
+        if (paid.isEcash) update(change) else note(change)
+    }
 
     /**
      * The ecash of [paid] goes back into the wallet from now on, and to nobody else.
@@ -268,12 +332,23 @@ class MarketDeviceStore(
 
     /** It is back: a receipt that was written with it must never go out. */
     suspend fun endReturn(paid: OrderPaymentRecord) =
-        update { now ->
-            paid.proof?.let { returned = returned + it }
+        note { now ->
+            paid.proof?.let { gate.returned += it }
             now.copy(payments = now.payments.filterNot { it === now.same(paid) })
         }
 
-    suspend fun forgetUnsettled(key: OrderKey) = update { now -> now.copy(payments = now.payments.filterNot { it.order == key.toValue() && !it.isSettled }) }
+    suspend fun forgetUnsettled(key: OrderKey) = update { it.withoutUnsettled(key) }
+
+    /** [forgetUnsettled] when nothing was paid for sure: see [note]. */
+    suspend fun noteUnpaid(key: OrderKey) = note { it.withoutUnsettled(key) }
+
+    /** [record], which already happened, instead of what was open for the order: see [note]. */
+    suspend fun replaceUnsettled(
+        key: OrderKey,
+        record: OrderPaymentRecord?,
+    ) = note { now -> now.withoutUnsettled(key).let { if (record == null || record in it.payments) it else it.with(record) } }
+
+    private fun MarketDeviceState.withoutUnsettled(key: OrderKey) = copy(payments = payments.filterNot { it.order == key.toValue() && !it.isSettled })
 
     companion object {
         private const val MAX_SETTLED = 200

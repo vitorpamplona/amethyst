@@ -13930,6 +13930,7 @@
     <string name="market_notice_not_confirmed">No relay has confirmed this message, so the other person may not have it. Check your connection and try again. It won't count twice.</string>
     <string name="market_payment_not_kept_title">This payment won't be remembered</string>
     <string name="market_notice_payment_not_kept">This account isn't saved on this device. If the app closes before the seller hears about the payment, nothing here will show that you paid.</string>
+    <string name="market_notice_ecash_not_saved">This device couldn't save the payment, so nothing was paid and the eCash is still in your wallet. Free up some storage, then try again.</string>
     <string name="market_notice_ecash_going_back">The eCash for this order is going back to your wallet, so it can't pay the seller. Put it back in your wallet, then pay again.</string>
     <string name="market_stand_versions">This order came in different versions</string>
     <string name="market_stand_seller_versions_help">The buyer sent them under the same order number. Check which one was paid for, then choose the one to follow.</string>

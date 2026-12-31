@@ -40,10 +40,7 @@ import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.PaymentOptionTag
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 
 /** Which wallet pays a Lightning invoice. */
 sealed interface PayWith {
@@ -212,6 +209,12 @@ class OrderPayments(
     /** False for an account that isn't saved: every payment needs the buyer's yes to that, `withoutRecord`. */
     val keepsRecords: Boolean get() = store.outlivesSession
 
+    /**
+     * The order a payment, a receipt or a check is under way for now, whichever screen began it. Until it
+     * ends its record says nothing about how it went, and [giveUp] refuses.
+     */
+    val running: StateFlow<OrderKey?> get() = store.running
+
     /** The last payment made for the order, settled or not. */
     fun paymentOf(key: OrderKey): OrderPaymentRecord? = store.paymentOf(key)
 
@@ -244,7 +247,7 @@ class OrderPayments(
         payWith: PayWith = PayWith.PaymentOrder,
         withoutRecord: Boolean = false,
     ): OrderPaymentOutcome =
-        paying {
+        paying(key) {
             unsettled(key, option.bolt11())?.let { return@paying it }
             paidBefore(key) { it.requestId == request.id || it.reference.equals(option.bolt11(), ignoreCase = true) }?.let { return@paying it }
 
@@ -269,7 +272,7 @@ class OrderPayments(
         payWith: PayWith = PayWith.PaymentOrder,
         withoutRecord: Boolean = false,
     ): OrderPaymentOutcome =
-        paying {
+        paying(key) {
             unsettled(key, null)?.let { return@paying it }
             paidBefore(key) { true }?.let { return@paying it }
             if (!walletChecked && mayBePaidUnrecorded(key)) return@paying OrderPaymentOutcome.NotPaid(MarketNotice.SavedPaymentsLost)
@@ -286,7 +289,7 @@ class OrderPayments(
         walletChecked: Boolean = false,
         withoutRecord: Boolean = false,
     ): OrderPaymentOutcome =
-        paying {
+        paying(key) {
             unsettled(key, null)?.let { return@paying it }
             paidBefore(key) { true }?.let { return@paying it }
             if (!walletChecked && mayBePaidUnrecorded(key)) return@paying OrderPaymentOutcome.NotPaid(MarketNotice.SavedPaymentsLost)
@@ -313,7 +316,7 @@ class OrderPayments(
 
     /** Asks the wallet that may have made an unclear Lightning payment what became of it. No other wallet is asked. */
     suspend fun checkAgain(key: OrderKey): OrderPaymentOutcome? =
-        paying {
+        paying(key) {
             val record = store.paymentOf(key)?.takeIf { it.isUnclear && it.isLightning } ?: return@paying null
             val outcome =
                 try {
@@ -327,14 +330,23 @@ class OrderPayments(
             if (outcome == null) OrderPaymentOutcome.Unclear(record, record.unclearNotice()) else settle(record, outcome)
         }
 
-    /** The buyer looked in their wallet: the unclear payment did not go through. */
-    suspend fun giveUp(key: OrderKey) {
-        paying { if (store.paymentOf(key)?.state != OrderPaymentState.PAID) store.forgetUnsettled(key) }
+    /**
+     * The buyer looked in their wallet: the unclear payment did not go through. False, and nothing is
+     * forgotten, while it still runs or when it turned into something else since: they couldn't know yet.
+     */
+    suspend fun giveUp(key: OrderKey): Boolean {
+        val seen = store.paymentOf(key) ?: return false
+        if (store.running.value == key) return false
+        return paying(key) {
+            val isWhatTheyMean = store.paymentOf(key) == seen && !seen.isSettled && seen.state != OrderPaymentState.PAID
+            if (isWhatTheyMean) store.forgetUnsettled(key)
+            isWhatTheyMean
+        }
     }
 
     /** Another wallet was opened with [payment]. Until the buyer says how it went, nothing else pays the order. */
     suspend fun startedElsewhere(payment: PaymentElsewhere) {
-        paying { if (store.paymentOf(payment.key)?.isSettled != false) store.save(payment.record(OrderPaymentState.ELSEWHERE, null)) }
+        paying(payment.key) { if (store.paymentOf(payment.key)?.isSettled != false) store.save(payment.record(OrderPaymentState.ELSEWHERE, null)) }
     }
 
     /** The payment waiting in another wallet, to ask the buyer about after a restart. */
@@ -349,7 +361,7 @@ class OrderPayments(
         payment: PaymentElsewhere,
         proof: String? = null,
     ): OrderPaymentOutcome =
-        paying {
+        paying(payment.key) {
             val evidence = proof?.trim()?.ifEmpty { null }
             if (evidence != null && payment.medium == PaymentMedium.LIGHTNING.code) {
                 val hash = LnInvoiceUtil.parseInvoice(payment.reference)?.paymentHash
@@ -358,14 +370,14 @@ class OrderPayments(
             val before = store.paymentOf(payment.key)
             if (before?.state == OrderPaymentState.PAID) return@paying finish(payment.key, before, null)
             val record = payment.record(OrderPaymentState.PAID, evidence)
-            store.forgetUnsettled(payment.key)
-            store.save(record)
+            // The money is with the seller. Forgotten and then not written down, it would be asked for again.
+            store.replaceUnsettled(payment.key, record)
             finish(payment.key, record, null)
         }
 
     /** Sends the receipt of a payment, again if the seller says they didn't get it. Pays nothing. */
     suspend fun sendReceipt(key: OrderKey): OrderPaymentOutcome? =
-        paying {
+        paying(key) {
             val record = store.paymentOf(key)?.takeIf { it.state == OrderPaymentState.PAID || it.state == OrderPaymentState.RECEIPT_SENT } ?: return@paying null
             finish(key, record, null)
         }
@@ -376,7 +388,7 @@ class OrderPayments(
      * @throws UserNoticeException when the seller may have it already, or the wallet can't take it.
      */
     suspend fun takeBack(key: OrderKey): Boolean =
-        paying {
+        paying(key) {
             val record = store.paymentOf(key)?.takeIf { it.state == OrderPaymentState.PAID && it.medium == PaymentMedium.ECASH.code } ?: return@paying false
             val token = record.proof ?: return@paying false
             // On disk first: after a crash halfway it goes on going back, and is never sent to the seller spent.
@@ -388,8 +400,11 @@ class OrderPayments(
             true
         }
 
-    // One payment at a time, and to its end: a cancelled screen must not leave money unaccounted for.
-    private suspend fun <T> paying(block: suspend () -> T): T = store.paying.withLock { withContext(NonCancellable) { block() } }
+    // One payment of the account at a time, and to its end.
+    private suspend fun <T> paying(
+        key: OrderKey,
+        block: suspend () -> T,
+    ): T = store.payingFor(key, block)
 
     /** What an earlier payment of the order that isn't over answers instead of paying again; null when the way is clear. */
     private suspend fun unsettled(
@@ -536,7 +551,9 @@ class OrderPayments(
                 // A wallet that answers something else than the secret still paid: say so without a proof.
                 val preimage = outcome.preimage?.takeIf { hash != null && isPreimageOf(it, hash) }
                 val paid = paying.copy(state = OrderPaymentState.PAID, proof = preimage)
-                recordPaid(paid)
+                // The money is gone whatever the disk says, and a failed write must not stop the receipt. On disk
+                // it is then still being paid, which nothing pays again.
+                store.noteOf(paid)
                 finish(key, paid, outcome.notice?.let { InvoicePaymentNotice.PaidWithNotice(it) })
             }
 
@@ -558,9 +575,9 @@ class OrderPayments(
     private suspend fun notPaid(record: OrderPaymentRecord) {
         val key = requireNotNull(record.key)
         if (record.openedElsewhere) {
-            store.save(record.copy(state = OrderPaymentState.ELSEWHERE, payer = null, openedElsewhere = false))
+            store.noteOf(record.copy(state = OrderPaymentState.ELSEWHERE, payer = null, openedElsewhere = false))
         } else {
-            store.forgetUnsettled(key)
+            store.noteUnpaid(key)
         }
     }
 
@@ -580,12 +597,16 @@ class OrderPayments(
         store.save(paying)
 
         var kept: OrderPaymentRecord? = null
+        var isUnsaved = false
         val failure =
             try {
                 wallet.takeEcash(mint, amount) { token ->
+                    // Only the disk may keep it: with the write failed the wallet has to, so this throws.
                     val paid = paying.copy(state = OrderPaymentState.PAID, proof = token)
+                    isUnsaved = true
+                    store.save(paid)
+                    isUnsaved = false
                     kept = paid
-                    recordPaid(paid)
                 }
                 null
             } catch (e: CancellationException) {
@@ -595,31 +616,22 @@ class OrderPayments(
                 e
             }
 
-        // With the token in hand it is the seller's to redeem, whatever the wallet failed at afterwards.
+        // With the token on disk it is the seller's to redeem, whatever the wallet failed at afterwards.
         kept?.let { return finish(key, it, null) }
         if (failure is UserNoticeException) {
-            store.forgetUnsettled(key)
-            return OrderPaymentOutcome.NotPaid(failure.notice)
+            store.noteUnpaid(key)
+            return OrderPaymentOutcome.NotPaid(if (isUnsaved) MarketNotice.EcashNotSaved else failure.notice)
         }
         return unclear(paying, MarketNotice.EcashUnclear)
     }
-
-    /** The money is gone whatever the disk says: a failed write must not stop the receipt. */
-    private suspend fun recordPaid(record: OrderPaymentRecord) =
-        try {
-            store.save(record)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "Could not write down a payment that went through", e)
-        }
 
     private suspend fun unclear(
         record: OrderPaymentRecord,
         notice: UserNotice,
     ): OrderPaymentOutcome {
         val unclear = record.copy(state = OrderPaymentState.UNCLEAR)
-        store.save(unclear)
+        // A failed write leaves it as being paid, which blocks the order just the same.
+        store.noteOf(unclear)
         return OrderPaymentOutcome.Unclear(unclear, notice)
     }
 
@@ -634,7 +646,7 @@ class OrderPayments(
         val sent =
             try {
                 val starting: suspend () -> Unit = {
-                    startReceipt(paid)
+                    store.startReceipt(paid)
                     started = true
                 }
                 // A receipt whose send failed is already in the book: the same message goes out again.
@@ -649,7 +661,7 @@ class OrderPayments(
         if (sent?.isAccepted != true) return OrderPaymentOutcome.Paid(paid.copy(receiptTried = paid.receiptTried || started), receiptSent = false, MarketNotice.ReceiptNotSent)
         if (paid.isSettled) return OrderPaymentOutcome.Paid(paid, receiptSent = true, notice)
         val done = paid.copy(state = OrderPaymentState.RECEIPT_SENT, receiptTried = true)
-        recordPaid(done)
+        store.noteOf(done)
         return OrderPaymentOutcome.Paid(done, receiptSent = true, notice)
     }
 
@@ -660,18 +672,6 @@ class OrderPayments(
             ?.receipts
             ?.firstOrNull { receipt -> receipt.paymentProofs().any { it.identity() == identity } }
     }
-
-    private suspend fun startReceipt(paid: OrderPaymentRecord) =
-        try {
-            store.startReceipt(paid)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: UserNoticeException) {
-            throw e
-        } catch (e: Exception) {
-            // The money is gone: a failed write must not stop the receipt.
-            Log.w(TAG, "Could not write down that a receipt goes out", e)
-        }
 
     /** Ecash whose token was not kept never reached the seller, unless its receipt says it did; any other payment may have. */
     fun isEcashLost(record: OrderPaymentRecord): Boolean = record.isUnclear && record.medium == PaymentMedium.ECASH.code && record.key?.let { book[it] }?.hasPaymentClaim != true
