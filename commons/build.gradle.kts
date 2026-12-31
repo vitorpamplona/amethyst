@@ -340,6 +340,12 @@ tasks.withType<Test>().configureEach {
         jvmArgs("-Djava.awt.headless=true")
         // Opt-in gate for PopularNoteIngestBenchmark: `-PingestBench=1`.
         (project.findProperty("ingestBench") as? String)?.let { systemProperty("ingestBench", it) }
+        // The marketplace's heavy stress runs, on a folder of recorded events: `-PmarketStress=/path/to/jsonl`.
+        (project.findProperty("marketStress") as? String)?.let {
+            systemProperty("marketStress", it)
+            maxHeapSize = "2g"
+            testLogging.showStandardStreams = true
+        }
         // ~550 test classes in one JVM made this suite the critical path of a pre-push run after
         // any :commons edit (165 s). Two forks: 116-129 s, peaking at 1.2 GB for both, green on
         // every run. The tests bind port 0, so forks don't collide on ports. They do share
