@@ -269,7 +269,10 @@ val LocalNavBackdrop = staticCompositionLocalOf { false }
  * software. So there it paints only while its transition runs.
  */
 @Composable
-fun CappedScreenContent(content: @Composable () -> Unit) {
+fun CappedScreenContent(
+    maxWidth: Dp = FeedContentMaxWidth,
+    content: @Composable () -> Unit,
+) {
     val color = MaterialTheme.colorScheme.background
     val paints = if (LocalNavBackdrop.current) navTransitionRunning() else AlwaysPaint
     Box(
@@ -277,12 +280,12 @@ fun CappedScreenContent(content: @Composable () -> Unit) {
             Modifier
                 .fillMaxSize()
                 .drawBehind { if (paints()) drawRect(color) }
-                .gutterWheelScrollsColumn(FeedContentMaxWidth),
+                .gutterWheelScrollsColumn(maxWidth),
         contentAlignment = Alignment.TopCenter,
     ) {
         Box(
             Modifier
-                .widthIn(max = FeedContentMaxWidth)
+                .widthIn(max = maxWidth)
                 .fillMaxSize(),
         ) {
             content()

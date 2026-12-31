@@ -80,7 +80,7 @@ fun MaybeCappedScreen(
 ) {
     // A composer's dialog is already sized to it.
     if (capWidth && !isComposerDialog()) {
-        CappedScreenContent(content)
+        CappedScreenContent(content = content)
     } else {
         content()
     }

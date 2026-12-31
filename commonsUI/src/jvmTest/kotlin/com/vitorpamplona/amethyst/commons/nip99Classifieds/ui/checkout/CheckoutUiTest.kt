@@ -1,0 +1,200 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.checkout
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.vitorpamplona.amethyst.commons.model.AddressableNote
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.model.payments.PayerFailure
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.DraftListingCard
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.WriteToSeller
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.pay.PayOrderContent
+import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
+import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.theme.AmethystPreviewTheme
+import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
+import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
+import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.Rule
+import org.junit.rules.ExternalResource
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class CheckoutUiTest {
+    @get:Rule(order = 0)
+    val mainDispatcher =
+        object : ExternalResource() {
+            override fun before() = Dispatchers.setMain(Dispatchers.Unconfined)
+
+            override fun after() = Dispatchers.resetMain()
+        }
+
+    @get:Rule(order = 1)
+    val compose = createComposeRule()
+
+    private val kit = CheckoutUiKit()
+    private val routes = mutableListOf<Route>()
+    private val nav = mockk<INav>(relaxed = true) { every { nav(capture(routes)) } returns Unit }
+
+    private fun show(content: @Composable (AccountViewModel) -> Unit) {
+        compose.setContent { AmethystPreviewTheme(dark = false) { content(mockAccountViewModel()) } }
+        compose.waitForIdle()
+    }
+
+    private fun noteOf(listing: ClassifiedsEvent): AddressableNote {
+        LocalCache.justConsume(listing, null, true)
+        return LocalCache.getOrCreateAddressableNote(listing.address())
+    }
+
+    @Test
+    fun aVariationIsChosenFromTheBarAndOrdered() {
+        val note = noteOf(kit.shirt)
+        val page = kit.page(kit.shirt)
+        show { ProductBottomBar(page, note, it, nav) }
+        compose.onNodeWithText("Choose options").performClick()
+        compose.onNodeWithText("Buy").assertDoesNotExist()
+        compose.onNodeWithText("Black").performClick()
+        compose.onNodeWithText("Sold out: M").assertIsDisplayed()
+        compose.onNodeWithText("L").performClick()
+        compose.onNodeWithContentDescription("One more").performClick()
+        compose.onNodeWithContentDescription("One more").assertIsNotEnabled()
+        // One in the dialog, one in the bar behind it.
+        compose.onAllNodesWithText("Buy")[1].performClick()
+        assertEquals(listOf<Route>(Route.Checkout(kit.shirts[2].address().toValue(), 2)), routes)
+    }
+
+    @Test
+    fun theFormSaysWhatIsMissingOnlyAfterTheFirstTry() {
+        val checkout = kit.checkout(kit.mug)
+        show { CheckoutScreen(checkout, it, nav) }
+        checkout.setDelivery(
+            checkout.state.value.delivery
+                .copy(country = "PT"),
+        )
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodesWithText("Needed to send your order").fetchSemanticsNodes().size)
+        compose.onNodeWithText("Place order").performClick()
+        assertEquals(3, compose.onAllNodesWithText("Needed to send your order").fetchSemanticsNodes().size)
+        compose.onNodeWithText("Fill in what is marked above.").assertIsDisplayed()
+        assertTrue(kit.sent.isEmpty())
+
+        checkout.selectShipping(kit.mailOption)
+        checkout.setDelivery(
+            checkout.state.value.delivery
+                .copy(name = "Ann", line1 = "Rua 1", city = "Lisboa"),
+        )
+        compose.waitForIdle()
+        compose.onNodeWithText("Place order").performClick()
+        compose.waitForIdle()
+        assertEquals(1, kit.sent.size)
+        compose.onNodeWithText("Order sent").assertIsDisplayed()
+        compose.onNodeWithText("See the order").performClick()
+        assertEquals(
+            Route.MarketOrder(
+                checkout.state.value.order!!
+                    .toValue(),
+            ),
+            routes.single(),
+        )
+    }
+
+    @Test
+    fun anotherTotalIsReadBeforeItIsPaid() {
+        kit.askForPayment(ordered = 42_000, asked = 45_000)
+        val payment = kit.payment()
+        show {
+            val state by payment.state.collectAsState()
+            Column { PayOrderContent(state, payment, it, nav, {}) }
+        }
+        compose.onNodeWithText("You ordered for 42,000 sats. The seller now asks for 45,000 sats.").assertExists()
+        compose.onNodeWithText("Pay 45,000 sats").assertIsNotEnabled()
+        payment.acceptChanges(true)
+        compose.waitForIdle()
+        compose.onNodeWithText("Pay 45,000 sats").assertIsEnabled()
+        assertTrue(kit.paid.isEmpty())
+    }
+
+    @Test
+    fun anUnclearPaymentShowsNoWayToPayAgain() {
+        kit.askForPayment()
+        kit.answer = InvoiceOutcome.Unclear(PayerFailure.Unexpected("timeout"))
+        val payment = kit.payment()
+        payment.pay()
+        show {
+            val state by payment.state.collectAsState()
+            Column { PayOrderContent(state, payment, it, nav, {}) }
+        }
+        compose.onNodeWithText("We don't know if it was paid").assertExists()
+        compose.onNodeWithText("Pay 42,000 sats").assertDoesNotExist()
+        compose.onNodeWithText("Check again").assertExists()
+    }
+
+    @Test
+    fun aSoldListingIsNotAskedAfter() {
+        val note = noteOf(kit.listing("gone", "Old chair", arrayOf("price", "10", "USD"), arrayOf("status", "sold")))
+        show { WriteToSeller(note, it, nav) }
+        compose.onNodeWithText("I have a question about this product.", substring = true).assertExists()
+        compose.onNodeWithText("still available", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun theOwnListingHasNoBar() {
+        val note = noteOf(kit.mug)
+        show { ProductBottomBar(kit.page(kit.mug, me = kit.merchant.pubKey), note, it, nav) }
+        compose.onNodeWithText("Buy").assertDoesNotExist()
+        verify(exactly = 0) { nav.nav(any<Route>()) }
+    }
+
+    @Test
+    fun theDraftShowsItsProductUntilItIsTakenOut() {
+        val address = noteOf(kit.mug).address
+        var draft by mutableStateOf("nostr:" + NAddress.create(address.kind, address.pubKeyHex, address.dTag, emptyList()) + "\n\nIs it blue?")
+        show { DraftListingCard(draft, it, { text -> draft = text }) }
+        compose.onNodeWithText("Stoneware mug, hand thrown").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Remove the product from the message").performClick()
+        compose.onNodeWithText("Stoneware mug, hand thrown").assertDoesNotExist()
+        assertEquals("Is it blue?", draft)
+    }
+}
