@@ -383,6 +383,32 @@ sealed class Route {
 
     @Serializable object Products : Route()
 
+    /** The user's own shop: their listings, collections, shipping options and how they are paid. */
+    @Serializable object MyShop : Route()
+
+    /** The orders the user's shop received. */
+    @Serializable object ShopOrders : Route()
+
+    /** The listing form opened on the user's own listing, or with [duplicate] on a copy of it. */
+    @Serializable data class EditProduct(
+        val kind: Int,
+        val pubKeyHex: HexKey,
+        val dTag: String,
+        val duplicate: Boolean = false,
+    ) : Route() {
+        constructor(address: Address, duplicate: Boolean = false) : this(address.kind, address.pubKeyHex, address.dTag, duplicate)
+    }
+
+    /** The editor of the user's own product collection [dTag], or a new one. */
+    @Serializable data class EditProductCollection(
+        val dTag: String? = null,
+    ) : Route()
+
+    /** The editor of the user's own shipping option [dTag], or a new one. */
+    @Serializable data class EditShippingOption(
+        val dTag: String? = null,
+    ) : Route()
+
     /**
      * The short-video feed. [attachments] and [message] are set by the "New Short" share target: the content
      * URIs of the shared files and the text Android sent alongside them, which pre-load the media
