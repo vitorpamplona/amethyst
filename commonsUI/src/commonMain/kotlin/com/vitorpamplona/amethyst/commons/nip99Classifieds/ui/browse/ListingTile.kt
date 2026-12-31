@@ -104,7 +104,7 @@ fun MarketTileCard(
                 modifier = Modifier.padding(horizontal = 6.dp),
             )
         }
-        OtherSellers(tile.note, tile.copies, accountViewModel, nav)
+        OtherSellers(tile.note, tile.alike, accountViewModel, nav)
     }
 }
 
@@ -112,11 +112,11 @@ fun MarketTileCard(
 @Composable
 private fun OtherSellers(
     note: Note,
-    copies: List<Note>,
+    alike: List<Note>,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    val sellers = remember(note, copies) { MarketTile(note, copies).otherSellers }
+    val sellers = remember(note, alike) { MarketTile(note, alike).otherSellers }
     if (sellers == 0) return
     var isOpen by remember { mutableStateOf(false) }
     TextButton(onClick = { isOpen = true }) {
@@ -129,7 +129,7 @@ private fun OtherSellers(
                 Text(stringRes(Res.string.market_same_product_help), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             LazyVerticalGrid(columns = ListingGridCells, modifier = Modifier.padding(12.dp).heightIn(max = 520.dp)) {
-                items(listOf(note) + copies, key = { it.idHex }) { ListingTile(it, accountViewModel, nav) }
+                items(listOf(note) + alike.filter { it != note }, key = { it.idHex }) { ListingTile(it, accountViewModel, nav) }
             }
         }
     }

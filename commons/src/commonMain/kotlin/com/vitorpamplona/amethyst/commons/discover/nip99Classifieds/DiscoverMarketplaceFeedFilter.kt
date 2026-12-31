@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.arrangeCatalog
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.browse.marketTrustNow
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.isCatalogListing
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 
@@ -92,5 +93,5 @@ open class DiscoverMarketplaceFeedFilter(
         return super.updateListWith(forSale, newItems)
     }
 
-    override fun sort(items: Set<Note>): List<Note> = arrangeCatalog(items, LocalCache::getAddressableNoteIfExists, account::trustRankOf)
+    override fun sort(items: Set<Note>): List<Note> = arrangeCatalog(items, LocalCache::getAddressableNoteIfExists, account.marketTrustNow().isTrusted)
 }

@@ -76,6 +76,22 @@ class ProductsFeedFilterTest {
     }
 
     @Test
+    fun olderListingsThatFitTheFilterStayBeyondTheCap() {
+        val shown = (1..filter.limit()).map { list("new-$it", 1_750_000_000L + it) }.reversed()
+        val rare = list("rare", 1_600_000_002L)
+        val shirt = list("shirt", 1_600_000_000L)
+        val blue = list("rare-blue", 1_600_000_001L, arrayOf("type", "variation", "physical"), arrayOf("a", "30402:${seller.pubKey}:shirt"))
+        val other = list("other", 1_600_000_003L)
+        val page = setOf(rare, shirt, blue, other)
+
+        assertEquals(shown, filter.updateListWith(shown, page))
+        filter.isWanted = { it.dTag().startsWith("rare") }
+        // With the product a variation belongs to, which is held by nothing else.
+        assertEquals(shown + listOf(rare, blue, shirt), filter.updateListWith(shown, page))
+        assertEquals(shown + listOf(rare, blue, shirt), filter.loadTop().filter { it.author?.pubkeyHex == seller.pubKey })
+    }
+
+    @Test
     fun aListingHiddenWhileOnScreenLeaves() {
         val chair = list("chair", 1_700_000_001L)
         val table = list("table", 1_700_000_002L)

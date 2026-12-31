@@ -67,9 +67,9 @@ class ListingCatalogTest {
 
     private fun arrange(
         vararg notes: Note,
-        ranks: Map<HexKey, Int> = emptyMap(),
+        trusted: Set<HexKey> = emptySet(),
         parentNote: (Address) -> Note? = cache::getAddressableNoteIfExists,
-    ) = arrangeCatalog(notes.toSet(), parentNote) { ranks[it] }
+    ) = arrangeCatalog(notes.toSet(), parentNote) { it in trusted }
 
     private fun ds(notes: List<Note>) = notes.map { (it.event as ClassifiedsEvent).dTag() }
 
@@ -100,40 +100,58 @@ class ListingCatalogTest {
     }
 
     @Test
-    fun copiesSideBySideKeepTheMostTrustedSeller() {
-        val original = listing("mug-1", title = "Ceramic mug", at = 10)
-        val copy = listing("mug-2", pubKey = copycat, title = "ceramic mug ", at = 11)
-        val other = listing("lamp", at = 12)
-        assertEquals(listOf("lamp", "mug-1"), ds(arrange(original, copy, other, ranks = mapOf(seller to 80, copycat to 3))))
-        assertEquals(listOf("lamp", "mug-1"), ds(arrange(original, copy, other, ranks = mapOf(seller to 80))))
-        // Nobody ranked: nothing to choose by.
-        assertEquals(listOf("lamp", "mug-2", "mug-1"), ds(arrange(original, copy, other)))
+    fun aVariationOfAVariationOfAProductNotLoadedIsOneTile() {
+        // "large" varies "blue", which varies a "shirt" nobody has.
+        val blue = variation("blue", at = 2)
+        val large = variation("large", parent = "blue", at = 3)
+        for (items in listOf(listOf(blue, large), listOf(large, blue))) {
+            val groups = productGroups(items, cache::getAddressableNoteIfExists)
+            assertEquals(listOf(blue), groups.map { it.tile })
+            assertEquals(listOf<Note>(large), groups.single().variations)
+        }
+        // Another colour is newer, so it stands for the shirt, and nothing is listed twice.
+        val red = variation("red", at = 9)
+        val group = productGroups(listOf(blue, large, red), cache::getAddressableNoteIfExists).single()
+        assertEquals(red, group.tile)
+        assertEquals(setOf<Note>(blue, large), group.variations.toSet())
     }
 
     @Test
-    fun oneSellersOwnRepeatsStayAndDistantCopiesGo() {
-        val ranks = mapOf(seller to 80, copycat to 3)
-        val mug = listing("mug-1", title = "Mug", at = 10)
-        assertEquals(2, arrange(mug, listing("mug-2", title = "Mug", at = 11), ranks = ranks).size)
-        val apart = arrange(mug, listing("lamp", at = 11), listing("mug-3", pubKey = copycat, title = "Mug", at = 12), ranks = ranks)
-        assertEquals(listOf("lamp", "mug-1"), ds(apart))
+    fun variationsOfOneAnotherAreOneTile() {
+        val a = variation("a", parent = "b", at = 2)
+        val b = variation("b", parent = "a", at = 3)
+        val self = variation("self", parent = "self")
+        val tail = variation("tail", parent = "a")
+        val groups = productGroups(listOf(tail, a, b, self), cache::getAddressableNoteIfExists)
+        assertEquals(2, groups.size)
+        assertEquals(setOf<Note>(tail, a, b, self), groups.flatMapTo(HashSet()) { it.variations + it.tile })
+        assertEquals(4, groups.sumOf { it.variations.size + 1 })
+    }
+
+    private val mugPhoto = arrayOf("image", "https://example.com/mug.jpg")
+
+    @Test
+    fun copiesFoldOnlyBehindATrustedSeller() {
+        val original = listing("mug-1", mugPhoto, title = "Ceramic mug", at = 10)
+        val lamp = listing("lamp", at = 12)
+        val copy = listing("mug-2", mugPhoto, pubKey = copycat, title = "ceramic mug ", at = 13)
+        assertEquals(listOf("lamp", "mug-1"), ds(arrange(original, lamp, copy, trusted = setOf(seller))))
+        // Nobody trusted: nothing to choose by, least of all the date.
+        assertEquals(listOf("mug-2", "lamp", "mug-1"), ds(arrange(original, lamp, copy)))
+        // Both trusted: both are theirs to sell.
+        assertEquals(listOf("mug-2", "lamp", "mug-1"), ds(arrange(original, lamp, copy, trusted = setOf(seller, copycat))))
+        // Another picture may be another mug.
+        val alike = listing("mug-3", arrayOf("image", "https://example.com/mine.jpg"), pubKey = copycat, title = "Ceramic mug", at = 14)
+        assertEquals(listOf("mug-3", "mug-1"), ds(arrange(original, alike, trusted = setOf(seller))))
     }
 
     @Test
-    fun theSamePictureFromManyStrangersIsOneTileThatKeepsTheOthers() {
-        fun chair(
-            n: Int,
-            picture: String = "https://example.com/chair.jpg",
-        ) = listing("chair-$n", arrayOf("image", picture), pubKey = n.toString().repeat(64), title = "Chair", at = n.toLong())
-
-        val burst = listOf(chair(1), chair(2), chair(3), chair(4, "https://example.com/mine.jpg"))
-        val groups = copiesAside(burst) { null }.associate { (it.shown.event as ClassifiedsEvent).dTag() to ds(it.copies) }
-        // The fourth has a picture of its own: it may be another chair.
-        assertEquals(mapOf("chair-3" to listOf("chair-1", "chair-2"), "chair-4" to emptyList()), groups)
-
-        val ranked = copiesAside(burst) { if (it == "1".repeat(64)) 50 else null }.single()
-        assertEquals("chair-1", (ranked.shown.event as ClassifiedsEvent).dTag())
-        assertEquals(3, ranked.copies.size)
+    fun oneSellersRepeatsAreOneTile() {
+        val first = listing("mug-1", mugPhoto, title = "Mug", at = 10)
+        val again = listing("mug-2", mugPhoto, title = "Mug", at = 11)
+        assertEquals(listOf("mug-2"), ds(arrange(first, again)))
+        assertEquals(listOf("mug-2"), ds(arrange(first, again, trusted = setOf(seller))))
+        assertEquals(emptyList(), copiesOf(first, listOf(first, again)))
     }
 
     @Test

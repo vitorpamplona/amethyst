@@ -226,12 +226,61 @@ class MarketViewTest {
         assertEquals(22, view().tiles.size)
     }
 
+    private fun widget(
+        d: String,
+        by: String,
+        at: Long = 1,
+        picture: String = "https://example.com/w.jpg",
+        text: String = "",
+    ) = put(ClassifiedsEvent(nextId(), by, at, arrayOf(arrayOf("d", d), arrayOf("title", "Journey Widget"), arrayOf("price", "1", "USD"), arrayOf("image", picture).takeIf { picture.isNotEmpty() } ?: arrayOf("alt", "")), text, "22".repeat(64)))
+
     @Test
-    fun copiesFromStrangersAreCountedOnOneTile() {
-        repeat(5) { n -> put(ClassifiedsEvent(nextId(), n.toString().repeat(64), n.toLong(), arrayOf(arrayOf("d", "w$n"), arrayOf("title", "Journey Widget"), arrayOf("price", "1", "USD"), arrayOf("image", "https://example.com/w.jpg")), "", "22".repeat(64))) }
-        val tile = view().tiles.single()
-        assertEquals(4, tile.otherSellers)
-        assertEquals("4".repeat(64), tile.note.event?.pubKey)
+    fun strangersCopiesAllShowAndSayHowManyOthersThereAre() {
+        repeat(5) { n -> widget("w$n", by = n.toString().repeat(64), at = n.toLong()) }
+        // One of them being ranked is not being trusted, and neither is being the newest.
+        val tiles = view(context = context(ranks = mapOf("1".repeat(64) to 3))).tiles
+        assertEquals(5, tiles.size)
+        assertEquals(listOf(4, 4, 4, 4, 4), tiles.map { it.otherSellers })
+    }
+
+    @Test
+    fun copiesFoldBehindASellerTheReaderTrusts() {
+        // The copycat posts later, and with a higher rank that nobody asked about.
+        val real = widget("real", by = friend, at = 1)
+        widget("copy", by = stranger, at = 9)
+        val tile = view(context = context(ranks = mapOf(stranger to 90), trusted = setOf(friend))).tiles.single()
+        assertEquals(real, tile.note)
+        assertEquals(1, tile.otherSellers)
+    }
+
+    @Test
+    fun aTrustedSellersOwnTileIsNeverFolded() {
+        val mine = widget("mine", by = seller, at = 1)
+        val theirs = widget("theirs", by = friend, at = 5)
+        widget("copy", by = stranger, at = 9)
+        val tiles = view(context = context(ranks = mapOf(seller to 40, friend to 80), trusted = setOf(seller, friend))).tiles
+        assertEquals(setOf<Note>(mine, theirs), tiles.mapTo(HashSet()) { it.note })
+        assertEquals(listOf(2, 2), tiles.map { it.otherSellers })
+    }
+
+    @Test
+    fun theSameTitleAndPriceIsNotEnoughToFold() {
+        widget("real", by = friend)
+        widget("other-photo", by = stranger, picture = "https://example.com/other.jpg")
+        widget("no-photo", by = seller, picture = "", text = "Hand made")
+        assertEquals(listOf(0, 0, 0), view(context = context(trusted = setOf(friend))).tiles.map { it.otherSellers })
+    }
+
+    @Test
+    fun oneSellersRepeatsAreOneTile() {
+        widget("w1", by = stranger, at = 1)
+        widget("w2", by = stranger, at = 2)
+        widget("w3", by = stranger, at = 3, picture = "https://example.com/other.jpg")
+        widget("f1", by = friend, picture = "https://example.com/f.jpg")
+        widget("f2", by = friend, picture = "https://example.com/f.jpg")
+        val tiles = view(context = context(trusted = setOf(friend))).tiles
+        assertEquals(3, tiles.size)
+        assertEquals(listOf(0, 0, 0), tiles.map { it.otherSellers })
     }
 
     @Test

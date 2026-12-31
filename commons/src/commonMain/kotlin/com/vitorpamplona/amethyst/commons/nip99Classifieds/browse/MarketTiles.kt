@@ -38,13 +38,13 @@ import com.vitorpamplona.quartz.utils.compareToValue
 @Immutable
 data class MarketTile(
     val note: Note,
-    /** Other sellers' listings with the same title, price and picture, which this tile stands for. */
-    val copies: List<Note> = emptyList(),
+    /** Every listing with the same title, price, and picture or text, whoever sells it. */
+    val alike: List<Note> = emptyList(),
     /** Set only while a country is being filtered for. */
     val shipping: ShippingAnswer? = null,
 ) {
     /** How many other sellers list the same thing. */
-    val otherSellers: Int get() = copies.mapNotNullTo(HashSet()) { copy -> copy.event?.pubKey?.takeIf { it != note.event?.pubKey } }.size
+    val otherSellers: Int get() = alike.mapNotNullTo(HashSet()) { copy -> copy.event?.pubKey?.takeIf { it != note.event?.pubKey } }.size
 }
 
 /** What the marketplace needs to know beyond the listings. */
@@ -74,8 +74,8 @@ class MarketView(
         val EMPTY = MarketView(MarketFilters(), emptyList())
 
         /**
-         * [items] as the marketplace shows them: one tile per product, filtered, other sellers'
-         * copies folded into one tile, in the order asked for. The first of [keepFirst] stay where
+         * [items] as the marketplace shows them: one tile per product, filtered, copies
+         * folded behind the sellers the reader trusts, in the order asked for. The first of [keepFirst] stay where
          * they are: the shopper has already scrolled past them.
          */
         fun of(
@@ -116,7 +116,7 @@ class MarketView(
                     group.tile
                 }
 
-            val tiles = copiesAside(matching, context.rankOf).map { MarketTile(it.shown, it.copies, shipping[it.shown]) }
+            val tiles = copiesAside(matching, context.isTrusted).map { MarketTile(it.shown, it.alike, shipping[it.shown]) }
             return MarketView(
                 filters = filters,
                 tiles = keepingFirst(tiles.sortedAs(filters, context), keepFirst),
