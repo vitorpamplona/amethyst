@@ -13627,6 +13627,7 @@
     <string name="market_variation_product_pictures">Use the product’s pictures</string>
     <string name="market_variation_of_product">This is one option of a product. Changes here affect only this option.</string>
     <string name="market_variations_not_loaded">This product’s options have not loaded, so they stay as they are.</string>
+    <string name="market_uneven_fact">Your options don’t agree on %1$s: %2$s. An earlier edit may not have finished. To make them all the same, change %1$s under Specifications and publish.</string>
     <string name="market_group_shipping">Shipping</string>
     <string name="market_group_shipping_help">Where you ship to and what it costs</string>
     <string name="market_shipping_none_yet">You have no shipping options yet. Create one, then use it for all your products.</string>

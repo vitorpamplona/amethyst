@@ -118,6 +118,8 @@ data class ListingForm(
     val parent: Address? = null,
     /** A product with options whose variations are not on this device: it stays one. */
     val hasUnseenVariations: Boolean = false,
+    /** Facts of the product that its published variations don't agree on ([VariantMatrix.unevenFacts]). */
+    private val unevenFacts: List<VariantOption> = emptyList(),
     /** The category's tag as the listing writes it, when that is an old localized label. */
     val oldCategoryTag: String? = null,
     /** The published price while no buyer's app can read it ([PublishedPrice]): it can't be saved as it is. */
@@ -200,6 +202,9 @@ data class ListingForm(
         }
 
     fun specTags() = specs.filter { it.isComplete() }.map { SpecTag(it.name.trim(), it.value.trim()) }
+
+    /** What the variations say of a fact they don't agree on, until the seller changes it: that makes them agree. */
+    fun unevenSpecs(): List<VariantOption> = unevenFacts.filter { fact -> specTags().any { it.key.equals(fact.name, ignoreCase = true) && it.value == fact.values.first() } }
 
     fun weightMeasure() = PriceInput.decimal(weight)?.let { Measure(it, weightUnit) }
 
@@ -305,6 +310,8 @@ data class ListingForm(
             val size = listing.tags.measure(ClassifiedTemplates.DIMENSIONS)
             val sides = size?.sides()
             val (options, rows) = VariantMatrix.read(listing, variations)
+            val uneven = if (variations.isEmpty()) emptyList() else VariantMatrix.unevenFacts(listing, options, rows)
+            val unevenNames = uneven.map { it.name.lowercase() }
             return ListingForm(
                 dTag = listing.dTag(),
                 title = listing.title().orEmpty(),
@@ -334,8 +341,13 @@ data class ListingForm(
                 collections = listing.collections().map { it.normalized() }.distinct(),
                 // The same picture twice shows once, and stays as it is written until the pictures change.
                 pictures = listing.imageMetas().distinctBy { it.url },
-                options = options,
-                variants = rows,
+                options = options - uneven.toSet(),
+                variants = if (uneven.isEmpty()) rows else rows.map { row -> row.copy(choices = row.choices.filter { it.key.lowercase() !in unevenNames }) },
+                unevenFacts =
+                    uneven.map { fact ->
+                        val own = listing.specs().first { it.key.equals(fact.name, ignoreCase = true) }
+                        VariantOption(own.key.trim(), (listOf(own.value.trim()) + fact.values).distinctBy { it.lowercase() })
+                    },
                 parent = listing.parentProduct()?.normalized(),
                 hasUnseenVariations = listing.productType()?.type == ProductType.VARIABLE && rows.isEmpty() && options.isEmpty(),
                 oldCategoryTag = categoryTag?.takeIf { category != null && !it.equals(category.tag, ignoreCase = true) },

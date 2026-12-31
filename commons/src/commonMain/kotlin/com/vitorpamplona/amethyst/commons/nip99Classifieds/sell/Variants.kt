@@ -265,6 +265,23 @@ object VariantMatrix {
         return options to rows
     }
 
+    /**
+     * The options of [rows] that [parent] names as a fact of its own, and that no two rows need to
+     * be told apart: a fact ("Material") the seller was changing when some of the variations failed.
+     * The events of another app whose product happens to name one of its options look the same, so
+     * the seller is told instead of anything being changed for them.
+     */
+    fun unevenFacts(
+        parent: ClassifiedsEvent,
+        options: List<VariantOption>,
+        rows: List<VariantRow>,
+    ): List<VariantOption> {
+        fun told(without: List<VariantOption>) = rows.distinctBy { row -> row.choices.filter { choice -> without.none { it.name.same(choice.key) } }.map { it.value.lowercase() } }.size
+        return options.fold(emptyList()) { uneven, option ->
+            if (parent.spec(option.name) != null && told(uneven + option) == told(emptyList())) uneven + option else uneven
+        }
+    }
+
     private fun ClassifiedsEvent.spec(key: String): SpecTag? = specs().firstOrNull { it.key.equals(key, ignoreCase = true) }
 
     // A draft is one private event, so its unpublished variations travel inside it. Never published.
