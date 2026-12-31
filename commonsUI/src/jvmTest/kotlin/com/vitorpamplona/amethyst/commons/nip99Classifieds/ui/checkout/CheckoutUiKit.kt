@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.checkout
 
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.Nip17DmSender
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.Nip17SendPort
+import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntryNorm
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.CheckoutSource
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.CheckoutViewModel
@@ -46,10 +47,12 @@ import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip17Dm.NIP17Factory
 import com.vitorpamplona.quartz.nip19Bech32.bech32.Bech32
+import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
@@ -68,12 +71,17 @@ class CheckoutUiKit {
     val buyer = NostrSignerInternal(KeyPair())
     val sent = ArrayList<NIP17Factory.Result>()
     val paid = ArrayList<String>()
+
+    /** Whether a relay says it has what it is sent. */
+    var takes = true
     var answer: InvoiceOutcome = InvoiceOutcome.Paid(PREIMAGE.toHexKey())
     var seller = SellerInfo(merchant.pubKey, statesPreference = true, hasMessageRelays = true)
 
     private val port =
         object : Nip17SendPort {
             override val signer: NostrSigner = buyer
+
+            override suspend fun isAccepted(result: NIP17Factory.Result) = takes
 
             override suspend fun deliver(result: NIP17Factory.Result) {
                 sent += result
@@ -89,6 +97,7 @@ class CheckoutUiKit {
                 payer: String?,
                 onTry: suspend (payer: String) -> Unit,
             ): InvoiceOutcome {
+                onTry(payer ?: SAVINGS.id)
                 paid += bolt11
                 return answer
             }
@@ -213,17 +222,21 @@ class CheckoutUiKit {
     }
 
     /** What a crash in the middle of an ecash payment leaves: with a [token], or without. */
-    fun leaveEcash(token: String?) {
+    fun leaveEcash(
+        token: String?,
+        isReturning: Boolean = false,
+    ) {
         val state = if (token == null) OrderPaymentState.PAYING else OrderPaymentState.PAID
-        disk.value = MarketDeviceState(payments = listOf(OrderPaymentRecord(key.toValue(), null, PaymentMedium.ECASH.code, "https://mint.example", 42_000, state, token, TimeUtils.now())))
+        disk.value = MarketDeviceState(payments = listOf(OrderPaymentRecord(key.toValue(), null, PaymentMedium.ECASH.code, "https://mint.example", 42_000, state, token, TimeUtils.now(), returning = isReturning)))
     }
 
-    fun payment(payers: List<PaymentSource> = listOf(PaymentSource.Cashu)) = PayOrderViewModel(key, null, null, book, payments, { payers }, Dispatchers.Unconfined)
+    fun payment(payers: List<PaymentSource> = listOf(SAVINGS)) = PayOrderViewModel(key, null, null, book, payments, actions, { payers }, Dispatchers.Unconfined)
 
     val mailOption = Address(ShippingOptionEvent.KIND, merchant.pubKey, "mail")
 
     companion object {
         private val USD = arrayOf("price", "18.50", "USD")
+        val SAVINGS = PaymentSource.Nwc(NwcWalletEntryNorm("second", "Savings", Nip47WalletConnect.Nip47URINorm("b".repeat(64), NormalizedRelayUrl("wss://nwc.example/"), secret = "c".repeat(64))))
         private val PREIMAGE = ByteArray(32) { (it + 1).toByte() }
 
         /** Valid but for its signature of zeros. */

@@ -56,6 +56,12 @@ sealed interface PayOrderStage {
     /** A wallet was asked and has not answered. */
     data object Paying : PayOrderStage
 
+    /** Something that moves no money to the seller is under way. */
+    data object Working : PayOrderStage
+
+    /** No relay has the order, as far as we know: it has to go out before money does. */
+    data object NotPlaced : PayOrderStage
+
     /** A request that can be paid. */
     data class Choose(
         val check: PaymentRequestCheck,
@@ -79,9 +85,11 @@ sealed interface PayOrderStage {
         val record: OrderPaymentRecord,
         /** Ecash that may have left the wallet and never reached the seller: the wallet's seed brings it back. */
         val isEcashLost: Boolean = false,
+        /** The one wallet here that may have paid it. Null when none was asked, or it isn't connected any more. */
+        val payer: PaymentSource? = null,
     ) : PayOrderStage
 
-    /** Paid, and the seller was not told. */
+    /** Paid, and the seller was not told. Ecash on its way back ([OrderPaymentRecord.returning]) is not for them any more. */
     data class ReceiptNotSent(
         val record: OrderPaymentRecord,
     ) : PayOrderStage
@@ -89,6 +97,8 @@ sealed interface PayOrderStage {
     /** Paid, or said to be, and the seller knows. */
     data class Paid(
         val amountInSats: Long?,
+        /** The receipt is here to be sent once more, for a seller who says it never came. */
+        val canSendAgain: Boolean = false,
     ) : PayOrderStage
 
     data class Blocked(
@@ -125,6 +135,9 @@ data class PayOrderState(
     val acceptsChanges: Boolean = false,
     /** The buyer looked in their wallet for an earlier payment. Asked apart: [acceptsChanges] says nothing about it. */
     val walletChecked: Boolean = false,
+    /** Nothing here remembers a payment after the app closes: the buyer has to agree to that. */
+    val isForgotten: Boolean = false,
+    val acceptsForgetting: Boolean = false,
     /** A request that came after the one shown. It takes its place only when the buyer opens it. */
     val newer: PaymentRequestCheck? = null,
     /** How the last try ended, until the next one. */
@@ -171,8 +184,8 @@ data class PayOrderState(
     val canPay: Boolean
         get() =
             when (stage) {
-                is PayOrderStage.Choose -> option != null && (changes.isEmpty() || acceptsChanges) && (!asksWalletCheck || walletChecked)
-                is PayOrderStage.ChooseDirect -> !asksWalletCheck || walletChecked
+                is PayOrderStage.Choose -> option != null && (changes.isEmpty() || acceptsChanges) && (!asksWalletCheck || walletChecked) && (!isForgotten || acceptsForgetting)
+                is PayOrderStage.ChooseDirect -> (!asksWalletCheck || walletChecked) && (!isForgotten || acceptsForgetting)
                 else -> false
             }
 
@@ -199,6 +212,7 @@ class PayOrderViewModel(
     private val direct: DirectPayment?,
     private val book: OrderBook,
     private val payments: OrderPayments,
+    private val actions: OrderActions,
     private val payers: () -> List<PaymentSource>,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val now: () -> Long = TimeUtils::now,
@@ -206,11 +220,17 @@ class PayOrderViewModel(
     /** What the buyer picked and what this screen is doing; the rest is read from the order and the disk. */
     private data class Form(
         val isBusy: Boolean = false,
+        /** Whether what it is busy with is a payment. */
+        val isPaying: Boolean = false,
+        /** A direct payment was refused because no relay has the order. */
+        val isNotPlaced: Boolean = false,
         val option: PaymentOptionTag? = null,
         val payWith: PayWith? = null,
         val accepted: Accepted? = null,
         /** The offer the buyer looked in their wallet for. */
         val walletCheckedFor: PayOffer? = null,
+        /** The offer the buyer pays although nothing will remember it. */
+        val forgettingFor: PayOffer? = null,
         val pin: Pin? = null,
         val notice: UserNotice? = null,
         /** A change makes the time be read again: an invoice ends without any message. */
@@ -253,7 +273,7 @@ class PayOrderViewModel(
         form.update { if (it.isBusy) it else it.opening(Pin(newer.id)) }
     }
 
-    private fun Form.opening(pin: Pin?) = copy(option = null, accepted = null, walletCheckedFor = null, notice = null, pin = pin, at = now())
+    private fun Form.opening(pin: Pin?) = copy(option = null, accepted = null, walletCheckedFor = null, forgettingFor = null, notice = null, pin = pin, at = now())
 
     fun selectOption(option: PaymentOptionTag) = form.update { it.copy(option = option, notice = null) }
 
@@ -271,6 +291,12 @@ class PayOrderViewModel(
         form.update { it.copy(walletCheckedFor = if (isDone) offer else null) }
     }
 
+    /** The buyer knows that this payment is forgotten when the app closes. */
+    fun acceptForgetting(accepts: Boolean) {
+        val offer = _state.value.offer
+        form.update { it.copy(forgettingFor = if (accepts) offer else null) }
+    }
+
     /** Pays [seen], the offer that was on screen when the buyer tapped, and refuses anything else. */
     fun pay(seen: PayOffer? = _state.value.offer) {
         val state = read(form.value)
@@ -278,16 +304,16 @@ class PayOrderViewModel(
         if (seen == null || offer == null) return refresh()
         if (offer != seen) return form.update { it.copy(notice = MarketNotice.PaymentChanged, at = now()) }
         if (!state.canPay) return
-        run {
+        run(isPaying = true) {
             when (val stage = state.stage) {
                 is PayOrderStage.Choose -> {
-                    payments.pay(key, stage.check.request, requireNotNull(state.option), stage.check.warnings, state.payWith)
+                    payments.pay(key, stage.check.request, requireNotNull(state.option), stage.check.warnings, state.payWith, state.acceptsForgetting)
                 }
 
                 is PayOrderStage.ChooseDirect -> {
                     when (val direct = stage.direct) {
-                        is DirectPayment.ToLightningAddress -> payments.payDirectly(key, direct.address, state.walletChecked, state.payWith)
-                        is DirectPayment.WithEcash -> payments.payDirectlyWithEcash(key, direct.mints, state.walletChecked)
+                        is DirectPayment.ToLightningAddress -> payments.payDirectly(key, direct.address, state.walletChecked, state.payWith, state.acceptsForgetting)
+                        is DirectPayment.WithEcash -> payments.payDirectlyWithEcash(key, direct.mints, state.walletChecked, state.acceptsForgetting)
                     }
                 }
 
@@ -298,7 +324,26 @@ class PayOrderViewModel(
         }
     }
 
-    /** Asks the wallet what became of an unclear payment. The same invoice: it can't be paid twice. */
+    /** Sends the order that no relay had, the same one. It pays nothing. */
+    fun sendOrderAgain() =
+        run {
+            val isPlaced =
+                try {
+                    actions.isPlaced(key)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: UserNoticeException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w("PayOrder", "Could not send the order again", e)
+                    false
+                }
+            if (!isPlaced) throw UserNoticeException(MarketNotice.NotConfirmedByRelay)
+            form.update { it.copy(isNotPlaced = false) }
+            null
+        }
+
+    /** Asks the wallet that may have paid what became of it, and no other. It may not know: then it stays unclear. */
     fun checkAgain() = run { payments.checkAgain(key) }
 
     fun sendReceipt() = run { payments.sendReceipt(key) }
@@ -323,10 +368,13 @@ class PayOrderViewModel(
             null
         }
 
-    private fun run(action: suspend () -> OrderPaymentOutcome?) {
+    private fun run(
+        isPaying: Boolean = false,
+        action: suspend () -> OrderPaymentOutcome?,
+    ) {
         val before = form.value
         // Of two quick taps one wins.
-        if (before.isBusy || !form.compareAndSet(before, before.copy(isBusy = true, notice = null))) return
+        if (before.isBusy || !form.compareAndSet(before, before.copy(isBusy = true, isPaying = isPaying, notice = null))) return
         viewModelScope.launch(dispatcher) {
             var notice: UserNotice? = null
             try {
@@ -361,6 +409,7 @@ class PayOrderViewModel(
             }
 
             is OrderPaymentOutcome.NotPaid -> {
+                if (outcome.notice == MarketNotice.NotConfirmedByRelay) form.update { it.copy(isNotPlaced = true) }
                 outcome.notice
             }
 
@@ -376,8 +425,12 @@ class PayOrderViewModel(
 
     private fun read(form: Form): PayOrderState {
         val order = book[key]
-        val stage = if (form.isBusy) PayOrderStage.Paying else stageOf(order, form.pin)
         val payers = payers()
+        val stage =
+            when {
+                form.isBusy -> if (form.isPaying) PayOrderStage.Paying else PayOrderStage.Working
+                else -> stageOf(order, form, payers)
+            }
         val option =
             (stage as? PayOrderStage.Choose)?.check?.let { check ->
                 val payable = check.options.filter { it.isPayable }.map { it.option }
@@ -399,18 +452,21 @@ class PayOrderViewModel(
         return seen.copy(
             acceptsChanges = form.accepted?.let { it.offer == offer && it.warnings.containsAll(seen.changes) } == true,
             walletChecked = form.walletCheckedFor == offer,
+            isForgotten = !payments.keepsRecords,
+            acceptsForgetting = form.forgettingFor == offer,
         )
     }
 
     private fun stageOf(
         order: MarketOrder?,
-        pin: Pin?,
+        form: Form,
+        payers: List<PaymentSource>,
     ): PayOrderStage {
         val record = payments.paymentOf(key)
-        val request = order?.let { it.requests.firstOrNull { request -> request.id == pin?.requestId } }
+        val request = order?.let { it.requests.firstOrNull { request -> request.id == form.pin?.requestId } }
         when (record?.state) {
             OrderPaymentState.PAYING, OrderPaymentState.UNCLEAR -> {
-                return PayOrderStage.Unclear(record, payments.isEcashLost(record))
+                return PayOrderStage.Unclear(record, payments.isEcashLost(record), payers.firstOrNull { it.id == record.payer })
             }
 
             OrderPaymentState.ELSEWHERE -> {
@@ -423,7 +479,7 @@ class PayOrderViewModel(
 
             // A request that came after a payment is another one: the check warns about the first.
             OrderPaymentState.RECEIPT_SENT -> {
-                if (request == null || record.requestId == request.id || order.isAnswered(request)) return PayOrderStage.Paid(record.amountInSats)
+                if (request == null || record.requestId == request.id || order.isAnswered(request)) return PayOrderStage.Paid(record.amountInSats, canSendAgain = order?.isConfirmed != true)
             }
 
             null -> {}
@@ -433,6 +489,7 @@ class PayOrderViewModel(
             val total = order.proposedSats?.takeIf { it > 0 }
             return when {
                 order.isConfirmed || order.hasPaymentClaim -> PayOrderStage.Paid(order.receipts.firstOrNull()?.amountInSats())
+                form.isNotPlaced && order.timeline.none { it.message.pubKey == key.merchant } -> PayOrderStage.NotPlaced
                 direct != null && total != null && !order.isClosed -> PayOrderStage.ChooseDirect(direct, total, payments.mayBePaidUnrecorded(key))
                 else -> PayOrderStage.NothingToPay
             }
@@ -478,6 +535,6 @@ class PayOrderViewModel(
         override fun <T : ViewModel> create(
             modelClass: KClass<T>,
             extras: CreationExtras,
-        ): T = PayOrderViewModel(key, requestId, direct, account.orderBook, payments, account.invoicePayments::payers) as T
+        ): T = PayOrderViewModel(key, requestId, direct, account.orderBook, payments, account.orderActions, account.invoicePayments::payers) as T
     }
 }

@@ -123,6 +123,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_items
 import com.vitorpamplona.amethyst.commons.resources.market_message
 import com.vitorpamplona.amethyst.commons.resources.market_my_orders
 import com.vitorpamplona.amethyst.commons.resources.market_not_delivered_yet
+import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_going_back
 import com.vitorpamplona.amethyst.commons.resources.market_notice_receipt_not_sent
 import com.vitorpamplona.amethyst.commons.resources.market_open_conversation
 import com.vitorpamplona.amethyst.commons.resources.market_order
@@ -133,6 +134,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_order_not_here
 import com.vitorpamplona.amethyst.commons.resources.market_order_not_here_help
 import com.vitorpamplona.amethyst.commons.resources.market_order_not_yours
 import com.vitorpamplona.amethyst.commons.resources.market_order_without_items
+import com.vitorpamplona.amethyst.commons.resources.market_pay_going_back
 import com.vitorpamplona.amethyst.commons.resources.market_payment_open
 import com.vitorpamplona.amethyst.commons.resources.market_payment_open_title
 import com.vitorpamplona.amethyst.commons.resources.market_problem_draft
@@ -557,6 +559,12 @@ private fun UnsettledPayment(
     onOpenPayment: () -> Unit,
 ) {
     when (payment?.state) {
+        OrderPaymentState.PAID if (payment.returning) -> {
+            ProblemCard(stringRes(Res.string.market_pay_going_back), stringRes(Res.string.market_notice_ecash_going_back)) {
+                TextButton(onClick = onOpenPayment) { Text(stringRes(Res.string.market_see_payment)) }
+            }
+        }
+
         OrderPaymentState.PAID -> {
             ProblemCard(stringRes(Res.string.market_receipt_not_sent_title), stringRes(Res.string.market_notice_receipt_not_sent)) {
                 // Ecash the seller never got can also go back.

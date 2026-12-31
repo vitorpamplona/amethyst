@@ -38,6 +38,7 @@ import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.payments.PayerFailure
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.DeliveryDetails
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MarketDeviceState
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.PayOrderViewModel
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.DraftListingCard
@@ -172,6 +173,62 @@ class CheckoutUiTest {
         compose.onNodeWithText("We don't know if it was paid").assertExists()
         compose.onNodeWithText("Pay 42,000 sats").assertDoesNotExist()
         compose.onNodeWithText("Check again").assertExists()
+        // No other wallet is asked, so the buyer has to know which one may have paid.
+        compose.onNodeWithText("Savings", substring = true).assertExists()
+    }
+
+    @Test
+    fun anOrderNoRelayHasIsSentAgainAndNotPaid() {
+        kit.takes = false
+        val checkout = kit.checkout(kit.mug)
+        show { CheckoutScreen(checkout, it, nav) }
+        checkout.setDelivery(DeliveryDetails(name = "Ann", line1 = "1 Main St", city = "Miami", country = "US"))
+        checkout.selectShipping(kit.mailOption)
+        checkout.submit()
+        compose.waitForIdle()
+        compose.onNodeWithText("No relay has confirmed this message", substring = true).assertExists()
+        compose.onNodeWithText("Order sent").assertDoesNotExist()
+        compose.onNodeWithText("Pay now").assertDoesNotExist()
+        compose.onNodeWithText("Place order").assertDoesNotExist()
+        kit.takes = true
+        compose.onNodeWithText("Send again").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Order sent").assertExists()
+        assertEquals(
+            1,
+            kit.sent
+                .map { it.msg.id }
+                .distinct()
+                .size,
+        )
+    }
+
+    @Test
+    fun ecashOnItsWayBackIsNotSentToTheSeller() {
+        kit.askForPayment()
+        kit.leaveEcash("cashuBtoken", isReturning = true)
+        showPayment(kit.payment())
+        compose.onNodeWithText("Send the receipt").assertDoesNotExist()
+        compose.onNodeWithText("Pay 42,000 sats").assertDoesNotExist()
+        compose.onNodeWithText("Put it back in my wallet").performClick()
+        compose.waitForIdle()
+        assertTrue(
+            kit.disk.value.payments
+                .isEmpty(),
+        )
+    }
+
+    @Test
+    fun aReceiptTheSellerDidNotGetGoesAgain() {
+        kit.askForPayment()
+        val payment = kit.payment()
+        payment.pay()
+        showPayment(payment)
+        assertEquals(1, kit.sent.size)
+        compose.onNodeWithText("Send the receipt again").performClick()
+        compose.waitForIdle()
+        assertEquals(2, kit.sent.size)
+        assertEquals(1, kit.paid.size)
     }
 
     private fun showPayment(payment: PayOrderViewModel) =

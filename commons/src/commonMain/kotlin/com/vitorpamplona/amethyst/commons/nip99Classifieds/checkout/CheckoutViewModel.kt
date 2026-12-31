@@ -129,6 +129,9 @@ data class CheckoutState(
     /** Whether to show the address fields. An address is only needed for something that is sent. */
     val showsAddress: Boolean get() = shipping.need != DeliveryNeed.NONE && quote.shippingChoice?.isPickup != true
 
+    /** An order that may have gone out can only go again as it is. */
+    val canChange: Boolean get() = step == CheckoutStep.FILLING && order == null
+
     val canSubmit: Boolean get() = missing.isEmpty() && seller != null && !isLoadingListing && step == CheckoutStep.FILLING
 
     /** The payment that can be made along with the order: only when the whole total is known. */
@@ -352,7 +355,7 @@ class CheckoutViewModel(
 
     /** Changes the form while it is one: an order on its way no longer changes. */
     private fun edit(change: (CheckoutState) -> CheckoutState) {
-        _state.update { if (it.step == CheckoutStep.FILLING && it.order == null) change(it).quoted() else it }
+        _state.update { if (it.canChange) change(it).quoted() else it }
         askForRates()
     }
 
