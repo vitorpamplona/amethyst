@@ -64,6 +64,8 @@ class AccountCheckoutSource(
     private val timeoutMs: Long = 8_000,
     /** How long a page waits to know how the seller sells. */
     private val sellerTimeoutMs: Long = 5_000,
+    /** Relays the caller found the listing on, or was told to read. */
+    private val alsoAsk: Set<NormalizedRelayUrl> = emptySet(),
 ) : CheckoutSource {
     override suspend fun seller(product: ClassifiedsEvent): SellerInfo {
         val pubkey = product.pubKey
@@ -210,7 +212,7 @@ class AccountCheckoutSource(
                         .getUserIfExists(author)
                         ?.outboxRelays()
                         .isNullOrEmpty()
-                (relaysOf(author) + seenOn).mapTo(HashSet()) { it to false } + if (isKnown) emptySet() else account.indexRelays().map { it to true }
+                (relaysOf(author) + seenOn + alsoAsk).mapTo(HashSet()) { it to false } + if (isKnown) emptySet() else account.indexRelays().map { it to true }
             },
             ask = { (relay, isForTheList) ->
                 val events = if (isForTheList) fetch(listOf(relay), relayList) else fetch(listOf(relay), *filters)

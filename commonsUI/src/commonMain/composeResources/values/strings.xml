@@ -14208,6 +14208,8 @@
     <string name="market_checkout_shipping_choose">Choose how to get it</string>
     <string name="market_checkout_shipping_loading">Looking for shipping options…</string>
     <string name="market_checkout_shipping_not_loaded">The seller's shipping cost didn't load, so the total leaves it out. The seller may add it to the payment request.</string>
+    <string name="market_listing_changed_title">The listing changed</string>
+    <string name="market_notice_listing_changed">The seller changed the product or its shipping. Check it and the total before you send the order.</string>
     <string name="market_checkout_not_shipped_there">The seller doesn't ship to %1$s.</string>
     <string name="market_checkout_not_shipped">The seller has no way to ship this order: it is outside their limits.</string>
     <string name="market_checkout_shipping_unchecked">The seller has to confirm this option for you.</string>

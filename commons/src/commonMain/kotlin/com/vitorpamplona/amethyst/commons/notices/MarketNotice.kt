@@ -56,6 +56,9 @@ sealed interface MarketNotice : UserNotice {
     /** The bitcoin price moved since the buyer saw the total: they have to look at the new one. */
     data object TotalChanged : MarketNotice
 
+    /** The seller published another version of what is being ordered, and it changes the order. Nothing was sent. */
+    data object ListingChanged : MarketNotice
+
     /** The merchant's own invoice can't be sent: it is wrong, or not for this amount. */
     data class InvoiceDoesNotFit(
         val problems: Set<PaymentProblem>,

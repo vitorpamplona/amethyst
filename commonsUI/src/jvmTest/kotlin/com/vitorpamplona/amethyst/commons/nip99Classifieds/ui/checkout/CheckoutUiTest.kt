@@ -141,6 +141,15 @@ class CheckoutUiTest {
     }
 
     @Test
+    fun aListingThatChangesWhileTheFormIsOpenIsSaid() {
+        val checkout = kit.checkout(kit.mug)
+        show { CheckoutScreen(checkout, it, nav) }
+        checkout.follow(kit.mug.let { ClassifiedsEvent("1".repeat(64), it.pubKey, it.createdAt + 1, it.tags.map { tag -> if (tag[0] == "price") arrayOf("price", "25", "USD") else tag }.toTypedArray(), "", it.sig) })
+        compose.waitForIdle()
+        compose.onNodeWithText("The seller changed the product or its shipping.", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun theFormSaysWhatIsMissingOnlyAfterTheFirstTry() {
         val checkout = kit.checkout(kit.mug)
         show { CheckoutScreen(checkout, it, nav) }

@@ -51,6 +51,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -184,6 +185,7 @@ import com.vitorpamplona.amethyst.commons.util.deviceCountry
 import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.utils.toPlainStringValue
 import kotlinx.coroutines.delay
@@ -217,7 +219,22 @@ fun CheckoutScreen(
             key = "Checkout" + address.toValue(),
             factory = CheckoutViewModel.Factory(accountViewModel.account, product, accountViewModel.exchangeRates, accountViewModel.host.lnurlTransport, quantity, sellsDigitalGoods),
         )
+    LaunchedEffect(checkout, product) { checkout.follow(product) }
+    val state by checkout.state.collectAsStateWithLifecycle()
+    if (state.canChange) state.dependsOn.forEach { key(it) { FollowVersions(it, checkout, accountViewModel) } }
     CheckoutScreen(checkout, accountViewModel, nav)
+}
+
+/** Hands [checkout] what the seller publishes at [address] while the form is open. */
+@Composable
+private fun FollowVersions(
+    address: Address,
+    checkout: CheckoutViewModel,
+    accountViewModel: AccountViewModel,
+) {
+    val note = remember(address) { accountViewModel.getOrCreateAddressableNote(address) }
+    val event by observeNoteEvent<Event>(note, accountViewModel)
+    LaunchedEffect(checkout, event) { event?.let(checkout::follow) }
 }
 
 @Composable
@@ -262,7 +279,7 @@ fun CheckoutScreen(
     val isPlaced = state.step == CheckoutStep.PLACED || state.step == CheckoutStep.PAYING || state.step == CheckoutStep.PAID_OR_NOT
     val place = {
         showsErrors = true
-        checkout.submit()
+        checkout.submit(seen = state.quote)
     }
 
     Scaffold(topBar = { TopBarWithBackButton(stringRes(Res.string.market_checkout), nav) }) { pad ->

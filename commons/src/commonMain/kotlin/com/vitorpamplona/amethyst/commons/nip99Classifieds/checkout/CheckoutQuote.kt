@@ -92,6 +92,14 @@ data class CheckoutQuote(
     /** Every total is bitcoin already: nothing was converted. */
     val isInBitcoin: Boolean get() = totals.all { it.isBitcoin }
 
+    /** What this costs is not what [before] said. Nothing priced yet is no total to compare with. */
+    fun isAnotherTotalThan(before: CheckoutQuote): Boolean =
+        if (totalInSats != null && before.totalInSats != null) {
+            totalInSats != before.totalInSats
+        } else {
+            before.totals.isNotEmpty() && totals != before.totals
+        }
+
     val hasLineProblems: Boolean get() = lines.any { it.problems.isNotEmpty() }
 
     companion object {

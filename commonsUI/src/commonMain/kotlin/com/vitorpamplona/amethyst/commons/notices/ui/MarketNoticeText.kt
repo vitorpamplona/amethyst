@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.notices.ui
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderMessageSummary
 import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.market_listing_changed_title
 import com.vitorpamplona.amethyst.commons.resources.market_no_invoice_title
 import com.vitorpamplona.amethyst.commons.resources.market_not_confirmed_title
 import com.vitorpamplona.amethyst.commons.resources.market_nothing_changed
@@ -38,6 +39,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_unreadab
 import com.vitorpamplona.amethyst.commons.resources.market_notice_invoice_expired
 import com.vitorpamplona.amethyst.commons.resources.market_notice_invoice_other_amount
 import com.vitorpamplona.amethyst.commons.resources.market_notice_invoice_unusable
+import com.vitorpamplona.amethyst.commons.resources.market_notice_listing_changed
 import com.vitorpamplona.amethyst.commons.resources.market_notice_messages_off
 import com.vitorpamplona.amethyst.commons.resources.market_notice_not_confirmed
 import com.vitorpamplona.amethyst.commons.resources.market_notice_not_possible_now
@@ -97,6 +99,7 @@ internal fun MarketNotice.marketText(): NoticeText =
         MarketNotice.OrderNotFound -> notice(Res.string.market_order_error_title, Res.string.market_notice_order_not_found)
         MarketNotice.PaymentChanged -> notice(Res.string.market_order_error_title, Res.string.market_notice_payment_changed)
         MarketNotice.NotPossibleNow -> notice(Res.string.market_order_error_title, Res.string.market_notice_not_possible_now)
+        MarketNotice.ListingChanged -> notice(Res.string.market_listing_changed_title, Res.string.market_notice_listing_changed)
         MarketNotice.TotalChanged -> notice(Res.string.market_total_changed_title, Res.string.market_notice_total_changed)
         is MarketNotice.InvoiceDoesNotFit -> notice(Res.string.market_payment_error_title, invoiceProblem(problems))
         MarketNotice.ReceiptNotSent -> notice(Res.string.market_receipt_not_sent_title, Res.string.market_notice_receipt_not_sent)

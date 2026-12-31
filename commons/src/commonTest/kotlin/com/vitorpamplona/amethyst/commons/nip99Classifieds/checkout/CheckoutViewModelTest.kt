@@ -51,6 +51,7 @@ import com.vitorpamplona.quartz.nip17Dm.NIP17Factory
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderCreationEvent
+import com.vitorpamplona.quartz.nip99Classifieds.shipping.ShippingOptionEvent
 import com.vitorpamplona.quartz.utils.BigDecimal
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -134,6 +135,7 @@ class CheckoutViewModelTest {
         var seller = SellerInfo(ShopTestKit.SELLER, hasMessageRelays = true)
         var variations = emptyList<ClassifiedsEvent>()
         var shipping = ShippingCatalog()
+        var onRate: () -> Unit = {}
         var rate: ExchangeRateLookup = ExchangeRateLookup.Found(ExchangeRate("USD", BigDecimal("100000"), "test", T0))
 
         fun open(
@@ -150,7 +152,7 @@ class CheckoutViewModelTest {
 
                     override suspend fun shippingFor(products: List<ClassifiedsEvent>) = shipping
                 }
-            return CheckoutViewModel(listing, buyer.pubKey, source, { rate }, book, actions, payments, store, UnconfinedTestDispatcher(scope.testScheduler), quantity, sellsDigitalGoods) { T0 }
+            return CheckoutViewModel(listing, buyer.pubKey, source, { rate.also { onRate() } }, book, actions, payments, store, UnconfinedTestDispatcher(scope.testScheduler), quantity, sellsDigitalGoods) { T0 }
         }
 
         fun orders() = book.orders.value.values
@@ -445,5 +447,155 @@ class CheckoutViewModelTest {
             advanceTimeBy(120_000)
             model.reload()
             assertEquals(setup.creation().amountInSats(), model.state.value.quote.totalInSats)
+        }
+
+    /** The same event, published again later with [change] made to its tags. */
+    private fun ClassifiedsEvent.again(
+        vararg change: Array<String>,
+        at: Long = createdAt + 1,
+    ) = ClassifiedsEvent("1".repeat(64), pubKey, at, (tags.filterNot { old -> change.any { it[0] == old[0] } } + change).toTypedArray(), content, sig)
+
+    private fun ShippingOptionEvent.again(vararg change: Array<String>) = ShippingOptionEvent("1".repeat(64), pubKey, createdAt + 1, (tags.filterNot { old -> change.any { it[0] == old[0] } } + change).toTypedArray(), content, sig)
+
+    @Test
+    fun aNewPriceIsShownAndNeedsAnotherPress() =
+        runTest {
+            val setup = Setup()
+            val model = setup.open(this, ebook)
+            val seen = model.state.value.quote
+            model.follow(ebook.again(tag("price", "20", "USD")))
+            assertEquals(20_000, model.state.value.quote.totalInSats)
+            assertEquals(MarketNotice.ListingChanged, model.state.value.notice)
+
+            model.submit(seen = seen)
+            assertTrue(setup.orders().isEmpty(), "that press was on the old total")
+            model.submit(seen = model.state.value.quote)
+            assertEquals(20_000, setup.creation().amountInSats())
+        }
+
+    @Test
+    fun aPriceThatChangesAfterThePressStopsTheOrder() =
+        runTest {
+            val setup = Setup()
+            setup.rate = ExchangeRateLookup.Found(ExchangeRate("USD", BigDecimal("100000"), "test", T0 - 3_600))
+            val model = setup.open(this, ebook)
+            // The rate is old, so it is asked for again: the new version arrives meanwhile.
+            setup.onRate = { model.follow(ebook.again(tag("price", "20", "USD"))) }
+            model.submit()
+            assertTrue(setup.orders().isEmpty())
+            assertEquals(CheckoutStep.FILLING, model.state.value.step)
+            assertEquals(MarketNotice.ListingChanged, model.state.value.notice)
+            assertEquals(20_000, model.state.value.quote.totalInSats)
+        }
+
+    @Test
+    fun whatIsSoldOrOffSaleCanNoLongerBeOrdered() =
+        runTest {
+            listOf(tag("status", "sold"), tag("status", "inactive"), tag("stock", "0")).forEach { change ->
+                val setup = Setup()
+                val model = setup.open(this, ebook)
+                assertTrue(model.state.value.canSubmit)
+                model.follow(ebook.again(change))
+                assertFalse(model.state.value.canSubmit, change.joinToString())
+                model.submit()
+                assertTrue(setup.orders().isEmpty())
+            }
+        }
+
+    @Test
+    fun lessStockThanTheBuyerWantsIsSaid() =
+        runTest {
+            val model = Setup().open(this, ebook, quantity = 3)
+            model.follow(ebook.again(tag("stock", "2")))
+            assertTrue(CheckoutMissing.LINE in model.state.value.missing)
+            model.setQuantity(2)
+            assertTrue(model.state.value.canSubmit)
+        }
+
+    @Test
+    fun anotherShippingOptionIsLookedUpAndANewCostCounts() =
+        runTest {
+            val setup = Setup()
+            setup.shipping = catalog(option("post"))
+            val mug = shipped("mug", by("post"))
+            val model = setup.open(this, mug)
+            model.setDelivery(home)
+            assertEquals(15_000, model.state.value.quote.totalInSats)
+            model.follow(option("post").again(tag("price", "6", "USD")))
+            assertEquals(16_000, model.state.value.quote.totalInSats)
+            assertEquals(MarketNotice.ListingChanged, model.state.value.notice)
+
+            setup.shipping = ShippingCatalog()
+            model.follow(mug.again(by("fast")))
+            assertFalse(model.state.value.canSubmit, "what the new option costs isn't known yet")
+            setup.shipping = catalog(option("fast", price = tag("price", "9", "USD")))
+            advanceTimeBy(10_000)
+            assertEquals(19_000, model.state.value.quote.totalInSats)
+            assertTrue(model.state.value.canSubmit)
+        }
+
+    @Test
+    fun aVariationThatChangesIsFollowedInItsFamily() =
+        runTest {
+            val setup = Setup()
+            val red = product("red", tag("type", "variation", "digital"), price = tag("price", "7", "USD"))
+            setup.variations = listOf(red)
+            val family = product("shirt", tag("type", "variable", "digital"), price = null)
+            val model = setup.open(this, family)
+            model.selectVariation(red)
+            assertEquals(7_000, model.state.value.quote.totalInSats)
+            model.follow(red.again(tag("price", "8", "USD")))
+            assertEquals(8_000, model.state.value.quote.totalInSats)
+            assertEquals(
+                "8",
+                model.state.value.variations
+                    .single()
+                    .price()
+                    ?.amount,
+            )
+            model.follow(family.again(tag("status", "sold")))
+            assertFalse(model.state.value.canSubmit)
+        }
+
+    @Test
+    fun anOlderVersionOrTheSameTotalChangesNothing() =
+        runTest {
+            val model = Setup().open(this, ebook)
+            model.follow(ebook.again(tag("price", "20", "USD"), at = 0))
+            model.follow(ebook.again(tag("summary", "Now with pictures")))
+            assertEquals(10_000, model.state.value.quote.totalInSats)
+            assertNull(model.state.value.notice)
+        }
+
+    @Test
+    fun anOrderThatWentOutKeepsWhatWasOrdered() =
+        runTest {
+            val setup = Setup()
+            setup.queued = true
+            val model = setup.open(this, ebook)
+            model.submit()
+            model.follow(ebook.again(tag("price", "20", "USD"), tag("status", "sold")))
+            assertEquals(10_000, model.state.value.quote.totalInSats)
+            setup.queued = false
+            model.submit()
+            assertEquals(CheckoutStep.PLACED, model.state.value.step)
+            model.follow(ebook.again(tag("price", "30", "USD"), at = 9))
+            assertEquals(10_000, model.state.value.quote.totalInSats)
+            assertEquals(10_000, setup.creation().amountInSats())
+        }
+
+    @Test
+    fun anOldRateDoesNotStopTheSameOrderFromGoingAgain() =
+        runTest {
+            val setup = Setup()
+            setup.queued = true
+            setup.rate = ExchangeRateLookup.Found(ExchangeRate("USD", BigDecimal("100000"), "test", T0 - 3_600))
+            val model = setup.open(this, ebook)
+            model.submit()
+            setup.queued = false
+            setup.rate = ExchangeRateLookup.Found(ExchangeRate("USD", BigDecimal("50000"), "test", T0))
+            model.submit()
+            assertEquals(CheckoutStep.PLACED, model.state.value.step)
+            assertEquals(10_000, setup.creation().amountInSats())
         }
 }
