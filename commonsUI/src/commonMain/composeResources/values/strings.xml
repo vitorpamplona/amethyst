@@ -13618,6 +13618,7 @@
     <string name="market_shipping_name_example">Standard, Europe</string>
     <string name="market_shipping_price_help">Use 0 for free shipping</string>
     <string name="market_shipping_countries">Ships to</string>
+    <string name="market_countries_done">Done</string>
     <string name="market_shipping_search_country">Search countries</string>
     <string name="market_add_countries">Add countries</string>
     <string name="market_pickup_place">Pickup place</string>
