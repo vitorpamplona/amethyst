@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ListingStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.shownImages
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ListingPhoto
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ListingPrice
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ListingStatusBadge
@@ -80,7 +81,7 @@ fun RenderClassifiedsThumb(
     val card by observeNoteAndMap(baseNote, accountViewModel) {
         val noteEvent = it.event as? ClassifiedsEvent
         ClassifiedsThumb(
-            image = noteEvent?.image(),
+            image = noteEvent?.shownImages()?.firstOrNull(),
             title = noteEvent?.title()?.trim(),
             price = noteEvent?.price(),
             status = noteEvent?.listingStatus(),

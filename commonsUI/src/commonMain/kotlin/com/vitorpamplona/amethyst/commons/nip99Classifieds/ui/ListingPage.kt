@@ -66,6 +66,7 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.locationText
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.messageToSeller
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.normalized
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.shownImageMetas
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.summaryBesideDescription
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.browse.SameProductElsewhere
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.browse.SaveListingButton
@@ -111,7 +112,7 @@ private val OptionalTextFieldSaver: Saver<TextFieldValue?, Any> =
 
 /** A listing's pictures as the gallery opens them. */
 fun ClassifiedsEvent.galleryImages(note: Note): ImmutableList<MediaUrlImage> =
-    imageMetas()
+    shownImageMetas()
         .map {
             MediaUrlImage(
                 url = it.url,

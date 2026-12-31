@@ -44,6 +44,7 @@ import com.vitorpamplona.amethyst.commons.feeds.FeedState
 import com.vitorpamplona.amethyst.commons.model.MediaAspectRatioCache
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.toImmutableListOfLists
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.isPublicPicture
 import com.vitorpamplona.amethyst.commons.richtext.CachedRichTextParser
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlVideo
@@ -71,6 +72,7 @@ import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
 import com.vitorpamplona.quartz.nip92IMeta.imetas
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.MimeTypeTag
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.UrlTag
+import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -391,6 +393,11 @@ private class WarmTargets {
         videos[url] = mimeType ?: videos[url]
     }
 
+    /** Drops the images whose address [isWanted] refuses. */
+    fun keepImages(isWanted: (url: String) -> Boolean) {
+        images.keys.retainAll { isWanted(it) }
+    }
+
     fun feedVideos(): List<FeedVideo> = videos.map { (url, mime) -> FeedVideo(url, mime) }
 
     fun image(url: String) {
@@ -518,6 +525,7 @@ private fun Note.collectWarmTargets(): WarmTargets? {
     } else {
         targets.harvestContentUrls(ev.content)
     }
+    if (ev is ClassifiedsEvent) targets.keepImages(::isPublicPicture)
 
     return targets
 }

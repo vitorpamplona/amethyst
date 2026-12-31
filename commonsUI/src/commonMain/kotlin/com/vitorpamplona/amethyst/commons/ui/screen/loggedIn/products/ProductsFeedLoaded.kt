@@ -163,13 +163,15 @@ private fun Marketplace(
  * kept until the reader scrolls.
  */
 @Composable
-private fun StartAtTop(
+internal fun StartAtTop(
     filters: MarketFilters,
     view: MarketView,
     state: LazyGridState,
 ) {
     var shown by remember(state) { mutableStateOf(filters) }
-    var staysAtTop by remember(state) { mutableStateOf(!state.canScrollBackward) }
+    // Where the grid opens. Not canScrollBackward: until the grid is measured it says no, also of one
+    // the reader left far down and has come back to.
+    var staysAtTop by remember(state) { mutableStateOf(state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0) }
     LaunchedEffect(state) {
         snapshotFlow { state.isScrollInProgress }.drop(1).collect { isScrolling -> staysAtTop = !isScrolling && !state.canScrollBackward }
     }

@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.copiesAside
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.isInCatalog
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.isListable
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.productGroups
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.shownImages
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.compareToValue
@@ -201,7 +202,7 @@ private fun List<Row>.recommended(context: MarketContext): List<Row> {
         val count = seen[listing.pubKey] ?: 0
         seen[listing.pubKey] = count + 1
         val trust = if (context.isTrusted(listing.pubKey)) 1 + (context.rankOf(listing.pubKey) ?: 0) / 25 else 0
-        Standing(row, !listing.image().isNullOrBlank(), trust, listing.listingKind() == ListingKind.DIGITAL, count / PER_SELLER)
+        Standing(row, listing.shownImages().any { it.isNotBlank() }, trust, listing.listingKind() == ListingKind.DIGITAL, count / PER_SELLER)
     }.sortedWith(
         // Stable, so the newest stay first inside each step.
         compareByDescending<Standing> { it.hasPhoto }
