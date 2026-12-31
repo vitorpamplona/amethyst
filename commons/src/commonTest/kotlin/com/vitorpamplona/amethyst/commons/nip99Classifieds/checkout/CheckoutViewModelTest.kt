@@ -29,7 +29,6 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ShopTestKit.
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ShopTestKit.shipped
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ShopTestKit.tag
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.DeliveryDetails
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.EcashSent
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MarketDeviceState
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MarketDeviceStore
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderActions
@@ -102,10 +101,18 @@ class CheckoutViewModelTest {
                     sats: Long,
                 ) = OrderTestKit.invoice(sats)
 
-                override suspend fun takeEcash(
+                override suspend fun ecashMint(
                     mints: List<String>,
                     sats: Long,
-                ) = EcashSent(mints.first(), "cashuBtoken")
+                ) = error("no ecash here")
+
+                override suspend fun takeEcash(
+                    mint: String,
+                    sats: Long,
+                    keep: suspend (String) -> Unit,
+                ) = error("no ecash here")
+
+                override suspend fun returnEcash(token: String) = error("no ecash here")
             }
         val payments = OrderPayments(book, actions, store, wallet) { T0 }
         var seller = SellerInfo(ShopTestKit.SELLER, hasMessageRelays = true)

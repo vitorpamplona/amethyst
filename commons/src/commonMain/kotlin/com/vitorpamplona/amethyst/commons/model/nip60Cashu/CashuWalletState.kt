@@ -1816,12 +1816,13 @@ class CashuWalletState(
      * Mint a cashuB token for [amountSats] from proofs held at [mintUrl].
      * Heals stale proofs first (NUT-07 + NIP-09) so the swap doesn't trip
      * "proofs already spent" on a ghost entry. Caller surfaces errors via
-     * [describeMintError].
+     * [describeMintError]. [onToken]: see [CashuWalletOps.sendAsToken].
      */
     suspend fun sendAsToken(
         mintUrl: String,
         amountSats: Long,
         memo: String? = null,
+        onToken: suspend (String) -> Unit = {},
     ): SendTokenCompleted {
         check(started) { NOT_STARTED_MESSAGE }
         if (amountSats <= 0) throw IllegalArgumentException("Amount must be positive")
@@ -1835,7 +1836,7 @@ class CashuWalletState(
             if (balance < amountSats) {
                 throw IllegalStateException("Mint $mintUrl has only $balance sat")
             }
-            ops.sendAsToken(mintUrl, amountSats, available, memo)
+            ops.sendAsToken(mintUrl, amountSats, available, memo, onToken)
         }
     }
 

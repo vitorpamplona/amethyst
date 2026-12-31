@@ -610,7 +610,7 @@ suspend fun AccountSettingsSource.toAccountSettings(): AccountSettings =
                         ?: clinkDebitsResolved.firstOrNull()?.id,
                 ),
             paymentOrder = MutableStateFlow(secrets.paymentOrder?.let { PaymentOrderCodec.decode(it) }),
-            marketState = MutableStateFlow(secrets.marketState?.let { MarketDeviceState.decode(it) } ?: MarketDeviceState()),
+            marketState = MutableStateFlow(MarketDeviceState.restore(secrets.marketState)),
             hideDeleteRequestDialog = hideDeleteRequestDialog,
             hideBlockAlertDialog = hideBlockAlertDialog,
             hideNIP17WarningDialog = hideNIP17WarningDialog,

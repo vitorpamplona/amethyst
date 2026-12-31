@@ -118,6 +118,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.serialization.Serializable
+import kotlin.concurrent.Volatile
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -378,6 +379,10 @@ class AccountSettings(
     PublicChatListRepository,
     SubscribedMuteSetsRepository,
     OwnedMuteSetsRepository {
+    /** The last save could not write the encrypted part. A payment must not start then. */
+    @Volatile
+    var secretsNotSaved: Boolean = false
+
     /**
      * Whether a cashu wallet is configured: what [defaultPaymentSource] and every picker of a
      * payment source read, as a flow so the Wallet tab's default marker recomputes when the

@@ -85,6 +85,9 @@ internal object AccountSecretKeys {
     val localSignerSecret = stringPreferencesKey("localSignerSecret")
     val marketState = stringPreferencesKey("marketState")
 
+    /** Where a [marketState] that couldn't be read stays, as it was stored. */
+    fun marketStateAside(name: String) = stringPreferencesKey("marketState.damaged.$name")
+
     /** Records that the one-off copy out of the legacy file has run for this account. */
     val migrated = stringPreferencesKey("migrated.accountSecrets")
 

@@ -26,6 +26,7 @@ import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.OrderAddress
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.PaymentMedium
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.PaymentProofTag
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -103,6 +104,8 @@ data class OrderPaymentRecord(
     /** The preimage, the transaction id or the ecash itself. */
     val proof: String? = null,
     val startedAt: Long,
+    /** A receipt with [proof] was about to be sent: the seller may have it. */
+    val receiptTried: Boolean = false,
 ) {
     val key: OrderKey? get() = OrderKey.parse(order)
 
@@ -123,11 +126,24 @@ data class MarketDeviceState(
     /** Kept only when the buyer asked for it. */
     val delivery: DeliveryDetails? = null,
     val payments: List<OrderPaymentRecord> = emptyList(),
+    /** When a saved state that couldn't be read was replaced by this one: payments made before are not in it. */
+    val paymentsLostAt: Long? = null,
+    /** Whether the buyer has seen that. */
+    val toldOfLoss: Boolean = false,
 ) {
     fun encode(): String = JSON.encodeToString(serializer(), this)
 
     companion object {
         private val JSON = Json { ignoreUnknownKeys = true }
+
+        /**
+         * What was saved: a fresh state for null, nothing saved, and one that says its payments are lost
+         * for a [text] that can't be read. The caller keeps that text aside.
+         */
+        fun restore(
+            text: String?,
+            now: Long = TimeUtils.now(),
+        ): MarketDeviceState = if (text == null) MarketDeviceState() else decode(text) ?: MarketDeviceState(paymentsLostAt = now)
 
         fun decode(text: String): MarketDeviceState? =
             try {
@@ -166,6 +182,11 @@ class MarketDeviceStore(
                 throw e
             }
         }
+
+    /** Whether the buyer still has to hear that saved payments were lost. [toldOfLoss] once they did. */
+    val lossIsUntold: Boolean get() = state.value.paymentsLostAt != null && !state.value.toldOfLoss
+
+    suspend fun toldOfLoss() = update { it.copy(toldOfLoss = true) }
 
     suspend fun saveDelivery(details: DeliveryDetails?) = update { it.copy(delivery = details) }
 
