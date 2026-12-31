@@ -22,6 +22,8 @@ package com.vitorpamplona.amethyst.commons.nip99Classifieds.orders
 
 import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.browse.MarketRelayChoice
+import com.vitorpamplona.amethyst.commons.notices.MarketNotice
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.OrderAddress
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.PaymentMedium
@@ -107,8 +109,12 @@ data class OrderPaymentRecord(
     val startedAt: Long,
     /** A receipt with [proof] was about to be sent: the seller may have it. */
     val receiptTried: Boolean = false,
-    /** The wallet the buyer picked, to ask the same one again. Null when the payment order chose. */
+    /** The one wallet that was asked and may have paid: [OrderPayments.checkAgain] asks no other. Null when none was yet. */
     val payer: String? = null,
+    /** The invoice was opened in another wallet before one here was asked: that one may have paid it too. */
+    val openedElsewhere: Boolean = false,
+    /** The ecash is on its way back into the wallet: the seller must not get it any more. */
+    val returning: Boolean = false,
 ) {
     val key: OrderKey? get() = OrderKey.parse(order)
 
@@ -172,9 +178,14 @@ data class MarketDeviceState(
  */
 class MarketDeviceStore(
     private val state: MutableStateFlow<MarketDeviceState> = MutableStateFlow(MarketDeviceState()),
+    /** False for an account that is never saved: what is written here is gone when the app closes. */
+    val outlivesSession: Boolean = true,
     private val persist: suspend () -> Unit = {},
 ) {
     private val writing = Mutex()
+
+    /** Ecash taken back while the app is open: a failed chat bubble may still hold its receipt. Guarded by [writing]. */
+    private var returned = emptySet<String>()
     val paying = Mutex()
 
     val flow: StateFlow<MarketDeviceState> = state.asStateFlow()
@@ -222,6 +233,44 @@ class MarketDeviceStore(
             // Old settled ones make room; an unsettled one never does.
             val drop = others.filter { it.isSettled }.dropLast(MAX_SETTLED).toSet()
             now.copy(payments = others.filterNot { it in drop } + record)
+        }
+
+    /** The payment [record] is of, as it is here now. */
+    private fun MarketDeviceState.same(record: OrderPaymentRecord) = payments.lastOrNull { it.order == record.order && it.reference == record.reference && it.proof == record.proof }
+
+    private fun MarketDeviceState.replace(
+        old: OrderPaymentRecord,
+        new: OrderPaymentRecord,
+    ) = copy(payments = payments.map { if (it === old) new else it })
+
+    /**
+     * A receipt with [paid]'s proof goes out now: from here on the seller may have it, and ecash can't be
+     * taken back.
+     * @throws UserNoticeException when it was, or is being, taken back.
+     */
+    suspend fun startReceipt(paid: OrderPaymentRecord) =
+        update { now ->
+            val held = now.same(paid)
+            if (held?.returning == true || paid.proof in returned) throw UserNoticeException(MarketNotice.EcashGoingBack)
+            if (held == null || held.receiptTried) now else now.replace(held, held.copy(receiptTried = true))
+        }
+
+    /**
+     * The ecash of [paid] goes back into the wallet from now on, and to nobody else.
+     * @throws UserNoticeException when the seller may have it.
+     */
+    suspend fun startReturn(paid: OrderPaymentRecord) =
+        update { now ->
+            val held = now.same(paid)
+            if (held?.canGoBack != true) throw UserNoticeException(MarketNotice.NotPossibleNow)
+            if (held.returning) now else now.replace(held, held.copy(returning = true))
+        }
+
+    /** It is back: a receipt that was written with it must never go out. */
+    suspend fun endReturn(paid: OrderPaymentRecord) =
+        update { now ->
+            paid.proof?.let { returned = returned + it }
+            now.copy(payments = now.payments.filterNot { it === now.same(paid) })
         }
 
     suspend fun forgetUnsettled(key: OrderKey) = update { now -> now.copy(payments = now.payments.filterNot { it.order == key.toValue() && !it.isSettled }) }

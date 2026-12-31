@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip17Dm.NIP17Factory
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
@@ -37,6 +38,8 @@ import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.ShippingStatus
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * A message that was handed to the relays. [message] is the unsigned rumor both sides read under the
@@ -46,6 +49,11 @@ class OrderSent(
     val key: OrderKey,
     val message: OrderMessageEvent,
     val wraps: List<GiftWrapEvent>,
+    /**
+     * Whether a relay said it has the other person's copy. False means it is only queued on this device,
+     * and lost if the app closes now: show it as not sent, and send it again with [OrderActions.resend].
+     */
+    val isAccepted: Boolean,
 )
 
 /**
@@ -78,7 +86,20 @@ class OrderActions(
         book.settle(mapOf(key to version))
     }
 
-    /** Sends the order. The same draft can't be placed twice. */
+    private val accepted = MutableStateFlow<Set<HexKey>>(emptySet())
+
+    /**
+     * Whether the merchant can have the order I placed: they answered it, or a relay took it. When neither
+     * is known, it is sent once more. Nothing is paid for an order that never left this device.
+     */
+    suspend fun isPlaced(key: OrderKey): Boolean {
+        val order = book[key] ?: return false
+        val creation = order.creation ?: return false
+        if (creation.id in accepted.value || order.timeline.any { it.message.pubKey == key.merchant }) return true
+        return resend(creation).isAccepted
+    }
+
+    /** Sends the order. The same draft can't be placed twice. It is placed only once [OrderSent.isAccepted]. */
     suspend fun place(draft: OrderDraft): OrderSent {
         if (draft.merchant == me) refuse(MarketNotice.OwnListing)
         val key = OrderKey(me, draft.merchant, draft.orderId)
@@ -151,27 +172,45 @@ class OrderActions(
         amountInSats: Long,
         proofs: List<PaymentProofTag>,
         message: String = "",
+        onSending: suspend () -> Unit = {},
     ): OrderSent {
         val order = book[key]?.takeIf { it.creation != null && it.myRole == OrderRole.BUYER } ?: refuse(MarketNotice.OrderNotFound)
-        return send(key, OrderTemplates.receipt(key, amountInSats, proofs, message, timeAfter(order)))
+        return send(key, OrderTemplates.receipt(key, amountInSats, proofs, message, timeAfter(order)), onSending)
     }
 
-    /** Sends a message of ours again, under the same id, after a send that failed. */
-    suspend fun resend(message: OrderMessageEvent): OrderSent {
+    /**
+     * Sends a message of ours again, under the same id, after a send that failed. [onSending] runs once it
+     * is signed, right before a relay can get it.
+     */
+    suspend fun resend(
+        message: OrderMessageEvent,
+        onSending: suspend () -> Unit = {},
+    ): OrderSent {
         val order = book.orderOf(message)?.takeIf { message.pubKey == me } ?: refuse(MarketNotice.OrderNotFound)
-        val sent = sender.sendOrder(message) ?: refuse(MarketNotice.MessagesOff)
-        return OrderSent(order.key, message, sent.wraps)
+        val sent = sender.sendOrder(message, onSending) ?: refuse(MarketNotice.MessagesOff)
+        return sentAs(order.key, message, sent)
+    }
+
+    private suspend fun sentAs(
+        key: OrderKey,
+        message: OrderMessageEvent,
+        sent: NIP17Factory.Result,
+    ): OrderSent {
+        val isAccepted = sender.isAccepted(sent)
+        if (isAccepted) accepted.update { it + message.id }
+        return OrderSent(key, message, sent.wraps, isAccepted)
     }
 
     private suspend fun <T : OrderMessageEvent> send(
         key: OrderKey,
         template: EventTemplate<T>,
+        onSending: suspend () -> Unit = {},
     ): OrderSent {
-        val sent = sender.sendOrder(template) ?: refuse(MarketNotice.MessagesOff)
+        val sent = sender.sendOrder(template, onSending) ?: refuse(MarketNotice.MessagesOff)
         val message = sent.msg as OrderMessageEvent
         // The app's port already showed it; amy's has no screen, and its next move reads the book too.
         book.add(message)
-        return OrderSent(key, message, sent.wraps)
+        return sentAs(key, message, sent)
     }
 
     /** What I answer is what I saw: a creation that turns up later, dated earlier, doesn't replace it. */

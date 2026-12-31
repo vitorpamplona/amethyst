@@ -71,11 +71,14 @@ class CheckoutViewModelTest {
         val buyer = NostrSignerInternal(KeyPair())
         val sent = ArrayList<NIP17Factory.Result>()
         var fails = false
+        var queued = false
         val port =
             object : Nip17SendPort {
                 override val signer: NostrSigner = buyer
 
                 override fun nip17Enabled() = true
+
+                override suspend fun isAccepted(result: NIP17Factory.Result) = !queued
 
                 override suspend fun deliver(result: NIP17Factory.Result) {
                     if (fails) throw IllegalStateException("offline")
@@ -94,10 +97,16 @@ class CheckoutViewModelTest {
                 override suspend fun payInvoice(
                     bolt11: String,
                     payer: String?,
+                    onTry: suspend (payer: String) -> Unit,
                 ): InvoiceOutcome {
                     paid += bolt11
                     return InvoiceOutcome.Paid(OrderTestKit.preimage().toHexKey())
                 }
+
+                override suspend fun checkInvoice(
+                    bolt11: String,
+                    payer: String,
+                ): InvoiceOutcome? = null
 
                 override suspend fun invoiceFor(
                     lightningAddress: String,
@@ -241,6 +250,30 @@ class CheckoutViewModelTest {
             model.submit()
             assertEquals(CheckoutStep.PLACED, model.state.value.step)
             assertEquals(1, setup.sent.size)
+        }
+
+    @Test
+    fun anOrderThatIsOnlyQueuedIsNotPlacedOrPaidAndStaysTheSame() =
+        runTest {
+            val setup = Setup()
+            setup.queued = true
+            val model = setup.open(this, ebook)
+            model.submit(payNow = true)
+            assertEquals(CheckoutStep.FILLING, model.state.value.step)
+            assertEquals(MarketNotice.NotConfirmedByRelay, model.state.value.notice)
+            assertEquals(0, setup.paid.size)
+            model.setQuantity(3)
+            setup.queued = false
+            model.submit()
+            assertEquals(CheckoutStep.PLACED, model.state.value.step)
+            assertEquals(
+                1,
+                setup.sent
+                    .map { it.msg.id }
+                    .distinct()
+                    .size,
+                "the queued one may still arrive: never a second order",
+            )
         }
 
     @Test

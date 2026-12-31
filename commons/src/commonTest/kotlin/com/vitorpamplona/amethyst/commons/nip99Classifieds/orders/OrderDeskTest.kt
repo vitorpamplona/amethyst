@@ -66,7 +66,10 @@ class OrderDeskTest {
     ) : Nip17SendPort {
         val sent = ArrayList<NIP17Factory.Result>()
         var fails = false
+        var takes = true
         var gate: CompletableDeferred<Unit>? = null
+
+        override suspend fun isAccepted(result: NIP17Factory.Result) = takes
 
         override fun showLocally(
             rumor: BaseDMGroupEvent,
@@ -105,7 +108,13 @@ class OrderDeskTest {
         override suspend fun payInvoice(
             bolt11: String,
             payer: String?,
+            onTry: suspend (payer: String) -> Unit,
         ): InvoiceOutcome = error("nothing may be paid here")
+
+        override suspend fun checkInvoice(
+            bolt11: String,
+            payer: String,
+        ): InvoiceOutcome? = error("nothing may be paid here")
 
         override suspend fun invoiceFor(
             lightningAddress: String,
@@ -148,6 +157,28 @@ class OrderDeskTest {
 
         fun order() = book[key]!!
     }
+
+    @Test
+    fun aMoveThatIsOnlyQueuedStaysAndGoesOutAsItIs() =
+        runTest {
+            val shop = Shop(this).also { it.port.takes = false }
+            shop.desk.cancel(shop.key, "sorry")
+            runCurrent()
+            val move = shop.desk.moveOf(shop.key)
+            assertEquals(MarketNotice.NotConfirmedByRelay, move?.failure)
+            assertNotNull(move?.unsent)
+            shop.port.takes = true
+            shop.desk.retry(shop.key)
+            runCurrent()
+            assertNull(shop.desk.moveOf(shop.key))
+            assertEquals(
+                1,
+                shop.port.sent
+                    .map { it.msg.id }
+                    .distinct()
+                    .size,
+            )
+        }
 
     @Test
     fun aSecondTapSendsNothing() =

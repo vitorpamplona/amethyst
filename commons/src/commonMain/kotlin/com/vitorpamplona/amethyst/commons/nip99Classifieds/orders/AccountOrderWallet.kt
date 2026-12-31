@@ -23,16 +23,24 @@ package com.vitorpamplona.amethyst.commons.nip99Classifieds.orders
 import com.vitorpamplona.amethyst.commons.cashu.ops.describeMintError
 import com.vitorpamplona.amethyst.commons.cashu.ops.normalizeMintUrl
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.NwcReply
 import com.vitorpamplona.amethyst.commons.model.payments.PayerFailure
+import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.amethyst.commons.notices.InvoicePaymentNotice
 import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
 import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
+import com.vitorpamplona.amethyst.commons.service.nwc.NwcTransport
+import com.vitorpamplona.amethyst.commons.service.nwc.NwcWalletService
+import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
+import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Request
+import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpException
 import com.vitorpamplona.quartz.nip60Cashu.token.CashuTokenB64Parser
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 
 /** The account's own payers, in the order the user set, and its ecash. */
 class AccountOrderWallet(
@@ -43,15 +51,51 @@ class AccountOrderWallet(
 
     override fun canPayInvoices() = account.invoicePayments.canPay()
 
+    /** One wallet at a time, so that [onTry] always names the one that may have paid. */
     override suspend fun payInvoice(
         bolt11: String,
         payer: String?,
+        onTry: suspend (payer: String) -> Unit,
     ): InvoiceOutcome {
-        if (payer == null) return account.invoicePayments.pay(bolt11)
-        // Turned off or removed since it was picked: no other wallet takes its place.
-        val source = account.invoicePayments.payers().firstOrNull { it.id == payer } ?: return InvoiceOutcome.Refused(null)
-        return account.invoicePayments.pay(bolt11, only = source)
+        var last: PayerFailure? = null
+        // One picked and turned off since: no other wallet takes its place.
+        for (source in account.invoicePayments.payers().filter { payer == null || it.id == payer }) {
+            onTry(source.id)
+            val outcome = account.invoicePayments.pay(bolt11, only = source)
+            if (outcome !is InvoiceOutcome.Refused) return outcome
+            last = outcome.failure ?: last
+        }
+        return InvoiceOutcome.Refused(last)
     }
+
+    override suspend fun checkInvoice(
+        bolt11: String,
+        payer: String,
+    ): InvoiceOutcome? {
+        val source = account.invoicePayments.payers().firstOrNull { it.id == payer } ?: return null
+        val again = suspend { account.invoicePayments.pay(bolt11, only = source) }
+        return when (source) {
+            is PaymentSource.Nwc -> NwcWalletService(nwc).outcomeOf(source.wallet.uri, bolt11, again)
+
+            // The same service refuses an invoice it paid or is paying.
+            is PaymentSource.ClinkDebit -> again().takeIf { it !is InvoiceOutcome.Refused }
+
+            // A melt can go to another mint, which is another payer.
+            is PaymentSource.Cashu -> null
+        }
+    }
+
+    private val nwc =
+        object : NwcTransport {
+            override suspend fun send(
+                wallet: Nip47WalletConnect.Nip47URINorm,
+                request: Request,
+            ): NwcReply {
+                val reply = CompletableDeferred<NwcReply>()
+                account.zaps.sendNwcRequestToWallet(wallet, request, onTimeout = { reply.complete(NwcReply.TimedOut) }) { reply.complete(NwcReply.Answered(it)) }
+                return reply.await()
+            }
+        }
 
     // No comment: the address's server is a third party, and the receipt names the order to the seller.
     override suspend fun invoiceFor(
@@ -104,8 +148,13 @@ class AccountOrderWallet(
         check(groups.isNotEmpty()) { "The saved ecash can't be read" }
         try {
             groups.forEach {
-                account.cashuWalletState.ops
-                    .redeemToken(cashuToken = token, proofs = it.proofs, mintUrl = it.mint)
+                try {
+                    account.cashuWalletState.ops
+                        .redeemToken(cashuToken = token, proofs = it.proofs, mintUrl = it.mint)
+                } catch (e: MintHttpException) {
+                    // Nobody else ever had it: an earlier try took it back and died before it could say so.
+                    if (e.code != TOKEN_ALREADY_SPENT) throw e
+                }
             }
         } catch (e: CancellationException) {
             throw e
@@ -115,4 +164,9 @@ class AccountOrderWallet(
     }
 
     private fun refuse(reason: MarketNotice.EcashRequestUnsupported.Reason): Nothing = throw UserNoticeException(MarketNotice.EcashRequestUnsupported(reason))
+
+    private companion object {
+        /** NUT error code: the proofs were used. */
+        const val TOKEN_ALREADY_SPENT = 11001
+    }
 }

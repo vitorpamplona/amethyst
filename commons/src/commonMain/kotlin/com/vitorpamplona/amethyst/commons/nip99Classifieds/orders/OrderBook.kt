@@ -180,17 +180,28 @@ class OrderBook(
         val held = conversations.remove(conversation) ?: return orders
         var next = orders
         held.keys.forEach { key ->
-            next[key]?.receipts?.forEach { receipt ->
-                identitiesOf(receipt).forEach { name ->
-                    val uses = proofUses[name] ?: return@forEach
-                    uses.remove(receipt.id)
-                    if (uses.isEmpty()) proofUses.remove(name)
-                }
-            }
+            next[key]?.receipts?.forEach(::forgetProofs)
             next = next.removing(key)
         }
         return next
     }
+
+    /** Drops a message of mine that never went out and never will. */
+    fun forget(message: OrderMessageEvent) =
+        lock.withLock {
+            val (conversation, held) = conversations.entries.firstOrNull { message.id in it.value.byId } ?: return@withLock
+            if (message.pubKey != me) return@withLock
+            held.byId.remove(message.id)
+            if (message is PaymentReceiptEvent) forgetProofs(message)
+            mutableOrders.value = reread(conversation, mutableOrders.value)
+        }
+
+    private fun forgetProofs(receipt: PaymentReceiptEvent) =
+        identitiesOf(receipt).forEach { name ->
+            val uses = proofUses[name] ?: return@forEach
+            uses.remove(receipt.id)
+            if (uses.isEmpty()) proofUses.remove(name)
+        }
 
     private fun identitiesOf(receipt: PaymentReceiptEvent) = receipt.paymentProofs().flatMap(OrderMoneyChecks::identitiesOf)
 

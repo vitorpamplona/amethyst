@@ -67,6 +67,8 @@ class PayOrderViewModelTest {
 
                 override fun nip17Enabled() = true
 
+                override suspend fun isAccepted(result: NIP17Factory.Result) = true
+
                 override suspend fun deliver(result: NIP17Factory.Result) {
                     if (isOffline) throw IllegalStateException("offline")
                 }
@@ -84,10 +86,17 @@ class PayOrderViewModelTest {
                 override suspend fun payInvoice(
                     bolt11: String,
                     payer: String?,
+                    onTry: suspend (payer: String) -> Unit,
                 ): InvoiceOutcome {
+                    onTry(payer ?: FIRST.id)
                     paid += bolt11 to payer
                     return answer()
                 }
+
+                override suspend fun checkInvoice(
+                    bolt11: String,
+                    payer: String,
+                ): InvoiceOutcome? = answer().also { paid += bolt11 to payer }
 
                 override suspend fun invoiceFor(
                     lightningAddress: String,

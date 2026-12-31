@@ -125,6 +125,11 @@ for who in buyer seller stranger; do
   "$who" init >>"$LOG_FILE" || { record_result "$who-init" fail; exit 1; }
   "$who" relay nip65 clear >>"$LOG_FILE"
   "$who" relay add "$RELAY_URL" >>"$LOG_FILE"
+  # Nothing is published before every relay list is known to name only this machine's relay.
+  if ! "$who" relay list | jq -e --arg url "$RELAY_URL" '[.. | strings | select(test("^wss?://"))] | length > 0 and all(startswith($url))' >/dev/null; then
+    record_result "$who-local-relays-only" fail "$("$who" relay list | head -c 400)"
+    exit 1
+  fi
   "$who" relay publish-lists >>"$LOG_FILE"
 done
 BUYER="$(buyer whoami | jq -r .hex)"
@@ -165,6 +170,7 @@ banner "3. paid, confirmed, shipped, completed"
 refused a-receipt-needs-a-reference bad_args buyer order receipt "$ORDER" --amount 42000 --medium lightning
 check receipt "$(buyer order receipt "$ORDER" --amount 42000 --medium lightning --reference "$INVOICE" --proof "$PREIMAGE")" ".order_id == \"$ORDER\""
 check seller-sees-the-proof "$(seller order show "$ORDER")" '.next_step == "verify_payment" and .receipts[0].verdict == "matches_my_invoice" and .status == null'
+refused yes-needs-what bad_args buyer order pay "$ORDER" --yes
 refused buyer-cannot-pay-twice not_payable buyer order pay "$ORDER"
 refused buyer-cannot-confirm not_possible buyer order status "$ORDER" confirmed
 check confirmed "$(seller order status "$ORDER" confirmed)" '.status == "confirmed"'

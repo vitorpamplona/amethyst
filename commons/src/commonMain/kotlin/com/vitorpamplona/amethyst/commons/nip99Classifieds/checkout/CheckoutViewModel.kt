@@ -248,14 +248,20 @@ class CheckoutViewModel(
 
     private suspend fun send(form: CheckoutState): OrderKey {
         val before = tried
-        val same = before?.let { form.toDraft(it.orderId) }?.takeIf { it == before }
+        val same = if (form.order != null) before else before?.let { form.toDraft(it.orderId) }?.takeIf { it == before }
         // A form changed after a failed try is another order: only the first one under an id counts.
         val draft = same ?: form.toDraft(newOrderId())
         tried = draft
         val key = OrderKey(requireNotNull(me), draft.merchant, draft.orderId)
         // The first try is already in the book when only its delivery failed: the same order goes again.
         val earlier = book[key]?.creation
-        if (earlier != null) actions.resend(earlier) else actions.place(draft)
+        val sent = if (earlier != null) actions.resend(earlier) else actions.place(draft)
+        // Only queued: the form stays, and trying again sends the same order.
+        if (!sent.isAccepted) {
+            // It may still go out, so from here the form can't become another order.
+            _state.update { it.copy(order = key) }
+            throw UserNoticeException(MarketNotice.NotConfirmedByRelay)
+        }
         return key
     }
 
