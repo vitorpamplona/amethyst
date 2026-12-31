@@ -23,11 +23,13 @@ package com.vitorpamplona.amethyst.commons.nip99Classifieds.browse
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vitorpamplona.amethyst.commons.feeds.sortedByDefaultFeedOrder
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.BookmarkListState
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.isCatalogListing
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ListedProduct
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.isInCatalog
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.isListable
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.normalized
@@ -61,18 +63,15 @@ class ProfileShop(
             notes: Collection<Note>,
             parentNote: (Address) -> Note?,
         ): ProfileShop {
-            val listings = productGroups(notes.filter { (it.event as? ClassifiedsEvent)?.isListable() == true }, parentNote).map { it.tile }
-            val gone = listings.filter { (it.event as? ClassifiedsEvent)?.let { listing -> !listing.isHidden() && listing.listingStatus()?.gone == true } == true }
+            val listings = productGroups(notes.mapNotNull { note -> ListedProduct.of(note)?.takeIf { it.event.isListable() } }, parentNote).map { it.product }.sortedWith(ListedProduct.NEWEST_FIRST)
             return ProfileShop(
-                forSale = listings.filter { it.isCatalogListing() }.newestFirst(),
-                collections = notes.filter { (it.event as? ProductCollectionEvent)?.products()?.isNotEmpty() == true }.newestFirst(),
-                sold = gone.newestFirst(),
+                forSale = listings.filter { it.event.isInCatalog() }.map { it.note },
+                collections = notes.filter { (it.event as? ProductCollectionEvent)?.products()?.isNotEmpty() == true }.sortedByDefaultFeedOrder(),
+                sold = listings.filter { !it.event.isHidden() && it.event.listingStatus()?.gone == true }.map { it.note },
             )
         }
     }
 }
-
-private fun List<Note>.newestFirst() = sortedWith(compareByDescending<Note> { it.createdAt() ?: 0L }.thenBy { it.idHex })
 
 class ProfileShopViewModel(
     seller: HexKey,
