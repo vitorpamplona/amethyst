@@ -153,6 +153,8 @@ object ShippingTemplates {
         if (changed { maxWeight }) limit(ShippingLimit.MAX_WEIGHT, details.maxWeight)
         if (changed { pricePerWeight }) {
             val rate = details.pricePerWeight
+            // Some options name no currency for theirs; one this app writes always does.
+            if (rate != null) require(rate.currency.isNotBlank()) { "a rate by weight needs a currency" }
             if (rate == null) remove(ShippingLimit.PER_WEIGHT.tagName) else addUnique(arrayOf(ShippingLimit.PER_WEIGHT.tagName, rate.price, rate.currency, rate.unit))
         }
     }
