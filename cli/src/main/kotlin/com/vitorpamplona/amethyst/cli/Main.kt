@@ -118,6 +118,7 @@ import com.vitorpamplona.amethyst.cli.commands.RelayMembershipCommands
 import com.vitorpamplona.amethyst.cli.commands.RelayProbeCommand
 import com.vitorpamplona.amethyst.cli.commands.ReleasesCommands
 import com.vitorpamplona.amethyst.cli.commands.ReportCommand
+import com.vitorpamplona.amethyst.cli.commands.ReviewCommands
 import com.vitorpamplona.amethyst.cli.commands.ScheduleCommands
 import com.vitorpamplona.amethyst.cli.commands.SearchCommand
 import com.vitorpamplona.amethyst.cli.commands.ServeCommand
@@ -898,6 +899,10 @@ private suspend fun dispatch(
             ClassifiedCommand.dispatch(dataDir, tail)
         }
 
+        "review" -> {
+            ReviewCommands.dispatch(dataDir, tail)
+        }
+
         "music" -> {
             MusicCommand.dispatch(dataDir, tail)
         }
@@ -1037,7 +1042,7 @@ private val VERB_LIST =
         |               llamagarden git
         |  http:        curl http-auth
         |  content:     nest live calendar geocache relay-member badge community article highlight wiki
-        |               goal catallax workout classified order market p2p music webbookmark report label
+        |               goal catallax workout classified order review market p2p music webbookmark report label
         |               user-status
         |               edit poll dvm app bookmark pin list pack interest
         |  releases:    releases software
@@ -1573,6 +1578,7 @@ private fun usageText(): String =
         |  classified publish|edit|status|delete        NIP-99 classified listings and their variations
         |  classified list|show                         a shop's listings
         |  classified collection|shipping|payment       a shop's collections, shipping and payment choice
+        |  review write|list|delete                     reviews of products and sellers
         |  market list|bids                             NIP-15 stalls, products and auctions (read only)
         |  p2p list                                     NIP-69 peer-to-peer orders (read only)
         |  webbookmark save|list|delete                 NIP-B0 web bookmarks
