@@ -47,6 +47,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 
@@ -435,23 +436,27 @@ fun observeNoteOts(
 // so the caller's LaunchedEffect only fires when the list of edits truly changes.
 // `sample(500)` collapses bursts — a heavily-edited note can emit hundreds of times during
 // initial relay sync, and we only need the last state per ~half second.
-// Returns `null` until the first IO resolution completes — callers should treat that as
-// "still loading" and not flip their UI to "no edits".
+// Returns `null` until the first IO resolution completes, and for as long as the note never had an
+// edit — callers should treat that as "still loading" and not flip their UI to "no edits". Nearly
+// no note has one, so the pipeline (four coroutines and two channels) starts with the first edit.
+// [subscribe] = false is for a caller that already subscribes [note] itself.
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @Composable
 fun observeNoteModifications(
     note: Note,
     account: UserFinderAccount = LocalUserFinderAccount.current,
     dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
+    subscribe: Boolean = true,
 ): State<List<Note>?> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscriptionUnlessScoped(note, account, dataSource)
+    if (subscribe) {
+        EventFinderFilterAssemblerSubscriptionUnlessScoped(note, account, dataSource)
+    }
 
     return produceState<List<Note>?>(initialValue = null, note) {
-        note
-            .flow()
-            .edits
-            .stateFlow
+        val changes = note.flow().edits.stateFlow
+        changes.first { note.edits.isNotEmpty() }
+        changes
             .throttleLatest(500)
             .mapLatest { note.textNoteModifications() }
             .distinctUntilChanged()

@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.FollowedHashtagLabel
 import com.vitorpamplona.amethyst.commons.ui.state.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.firstIsTaggedHashes
+import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hasHashtags
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip73ExternalIds.topics.HashtagId
 
@@ -39,6 +40,10 @@ fun DisplayFollowingHashtagsInPost(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
+    // Most notes have no hashtag to look up, so their cards don't watch the follow list.
+    val event = baseNote.event ?: return
+    if (event !is CommentEvent && !event.tags.hasHashtags()) return
+
     val userFollowState by accountViewModel.account.allFollows.flow
         .collectAsStateWithLifecycle()
     // Computed in composition, keyed on both inputs. An effect keyed on the follows alone never

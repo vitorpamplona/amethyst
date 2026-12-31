@@ -34,6 +34,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -90,7 +91,9 @@ private class StartedCollector<T>(
         when (event) {
             Lifecycle.Event.ON_START -> {
                 stop()
-                job = CoroutineScope(context).launch { flow.collect { state.value = it } }
+                // Starts here, on the UI thread already, rather than as one more task queued on it
+                // for each flow of each card.
+                job = CoroutineScope(context).launch(start = CoroutineStart.UNDISPATCHED) { flow.collect { state.value = it } }
             }
 
             Lifecycle.Event.ON_STOP -> {

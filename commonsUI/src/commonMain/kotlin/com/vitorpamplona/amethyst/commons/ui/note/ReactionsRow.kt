@@ -129,6 +129,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteRepostCou
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteReposts
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteRepostsBy
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteZaps
+import com.vitorpamplona.amethyst.commons.relayClient.eventFinderOf
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.event.EventFinderFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.nwc.NWCFinderFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
@@ -284,7 +285,7 @@ fun ReactionsRow(
     val wantsToSeeReactions = rememberSaveable(baseNote) { mutableStateOf(false) }
 
     // One relay subscription for the row's dozen observers of baseNote.
-    EventFinderNoteScope(baseNote, accountViewModel.account, accountViewModel.dataSources().eventFinder) {
+    EventFinderNoteScope(baseNote, accountViewModel.account, eventFinderOf(accountViewModel)) {
         InnerReactionRow(baseNote, showReactionDetail, addPadding, alignToText, wantsToSeeReactions, editState, accountViewModel, nav)
 
         LoadAndDisplayZapraiser(baseNote, showReactionDetail, wantsToSeeReactions, accountViewModel, alignToText)
@@ -1615,29 +1616,35 @@ fun ObserveZapIconState(
             }
         }
 
-        LaunchedEffect(key1 = zapsState, key2 = hasPendingPaymentRequest) {
-            // A cashu melt is registered with no request or receipt on the note: alone it must
-            // still ask whether this account zapped.
-            val hasZapData =
+        // A cashu melt is registered with no request or receipt on the note: alone it must
+        // still ask whether this account zapped.
+        val hasZapData =
+            remember(zapsState) {
                 zapsState?.note?.zapPayments?.isNotEmpty() == true ||
                     zapsState?.note?.cashuMeltZaps?.isNotEmpty() == true ||
                     zapsState?.note?.zaps?.isNotEmpty() == true ||
                     zapsState?.note?.nutzaps?.isNotEmpty() == true ||
                     zapsState?.note?.onchainZaps?.isNotEmpty() == true ||
                     zapsState?.note?.bolt12Zaps?.isNotEmpty() == true
-            val wasZapped =
-                if (hasZapData) {
-                    accountViewModel.calculateIfNoteWasZappedByAccount(baseNote, afterTimeInSeconds)
-                } else {
-                    false
+            }
+
+        // Nothing to ask for a note nobody zapped, unless the icon still shows a zap that is gone.
+        if (hasZapData || zapIconState.value.hasPendingPaymentRequest) {
+            LaunchedEffect(key1 = zapsState, key2 = hasPendingPaymentRequest) {
+                val wasZapped =
+                    if (hasZapData) {
+                        accountViewModel.calculateIfNoteWasZappedByAccount(baseNote, afterTimeInSeconds)
+                    } else {
+                        false
+                    }
+                val newState =
+                    ZapIconState(
+                        wasZappedByLoggedInUser = wasZapped,
+                        hasPendingPaymentRequest = hasPendingPaymentRequest && !wasZapped,
+                    )
+                if (zapIconState.value != newState) {
+                    zapIconState.value = newState
                 }
-            val newState =
-                ZapIconState(
-                    wasZappedByLoggedInUser = wasZapped,
-                    hasPendingPaymentRequest = hasPendingPaymentRequest && !wasZapped,
-                )
-            if (zapIconState.value != newState) {
-                zapIconState.value = newState
             }
         }
     }

@@ -110,7 +110,8 @@ val LocalEventFinderSubscribedNote = staticCompositionLocalOf<EventFinderSubscri
  * the same note (replies, boosts, likes, zaps, references, …); each used to register its own
  * query state, lifecycle observer and key invalidation. Inside this scope the observers of
  * [note] skip their own subscription ([EventFinderFilterAssemblerSubscriptionUnlessScoped]) and
- * rely on this one, which lives exactly as long as they do.
+ * rely on this one, which lives exactly as long as they do. Inside another scope of the same note
+ * (the whole card's) it adds nothing.
  */
 @Composable
 fun EventFinderNoteScope(
@@ -119,10 +120,26 @@ fun EventFinderNoteScope(
     dataSource: EventFinderFilterAssembler,
     content: @Composable () -> Unit,
 ) {
+    if (LocalEventFinderSubscribedNote.current?.covers(note, account, dataSource) == true) {
+        content()
+    } else {
+        CompositionLocalProvider(LocalEventFinderSubscribedNote provides rememberEventFinderSubscribedNote(note, account, dataSource), content)
+    }
+}
+
+/**
+ * Subscribes [note] and returns what to provide as [LocalEventFinderSubscribedNote], for a card
+ * that already has a provider of its own to put it in. [EventFinderNoteScope] is the usual way.
+ */
+@Composable
+fun rememberEventFinderSubscribedNote(
+    note: Note,
+    account: UserFinderAccount,
+    dataSource: EventFinderFilterAssembler,
+): EventFinderSubscribedNote {
     EventFinderFilterAssemblerSubscription(note, account, dataSource)
 
-    val subscribed = remember(note, account, dataSource) { EventFinderSubscribedNote(note, account, dataSource) }
-    CompositionLocalProvider(LocalEventFinderSubscribedNote provides subscribed, content)
+    return remember(note, account, dataSource) { EventFinderSubscribedNote(note, account, dataSource) }
 }
 
 /**

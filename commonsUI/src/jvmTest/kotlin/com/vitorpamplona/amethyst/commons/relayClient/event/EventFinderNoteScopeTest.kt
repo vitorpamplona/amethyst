@@ -30,12 +30,17 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
+import com.vitorpamplona.amethyst.commons.relayClient.user.LocalUserFinderSubscribedUser
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderAccount
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderFilterAssembler
+import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderFilterAssemblerSubscription
+import com.vitorpamplona.amethyst.commons.relayClient.user.rememberUserFinderSubscribedUser
+import com.vitorpamplona.quartz.experimental.edits.TextNoteModificationEvent
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.RelayOfflineTracker
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ServiceProviderTag
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -171,6 +176,72 @@ class EventFinderNoteScopeTest {
             scene.render()
             assertEquals(setOf(notes[0], other), finder.allKeys().map { it.note }.toSet())
             assertEquals(2, finder.allKeys().size)
+        } finally {
+            scene.close()
+        }
+    }
+
+    private fun render(content: @Composable () -> Unit) =
+        ImageComposeScene(10, 10, Density(1f)) {
+            CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner, content = content)
+        }.also { it.render() }
+
+    @Test
+    fun aScopeInsideTheCardsScopeAddsNothing() {
+        val scene =
+            render {
+                EventFinderNoteScope(notes[0], account, finder) {
+                    EventFinderNoteScope(notes[0], account, finder) { ReactionRowObservers(notes[0]) }
+                }
+            }
+        try {
+            assertEquals(1, finder.allKeys().size)
+        } finally {
+            scene.close()
+        }
+        assertEquals(0, finder.allKeys().size)
+    }
+
+    @Test
+    fun aCardSubscribesItsAuthorOnceAndOthersOnTheirOwn() {
+        val author = cache.getOrCreateUser("01".repeat(32))
+        val other = cache.getOrCreateUser("02".repeat(32))
+        val scene =
+            render {
+                CompositionLocalProvider(LocalUserFinderSubscribedUser provides rememberUserFinderSubscribedUser(author, account, userFinder)) {
+                    repeat(3) { UserFinderFilterAssemblerSubscription(author, account, userFinder) }
+                    // Someone the card mentions.
+                    UserFinderFilterAssemblerSubscription(other, account, userFinder)
+                }
+            }
+        try {
+            assertEquals(2, userFinder.allKeys().size)
+            assertEquals(setOf(author, other), userFinder.allKeys().map { it.user }.toSet())
+        } finally {
+            scene.close()
+        }
+        assertEquals(0, userFinder.allKeys().size)
+    }
+
+    @Test
+    fun theFirstEditOfANoteOnScreenArrives() {
+        val author = cache.getOrCreateUser("01".repeat(32))
+        val note = Note("0a".repeat(32))
+        note.loadEvent(TextNoteEvent("0a".repeat(32), author.pubkeyHex, 1, emptyArray(), "text", ""), author, emptyList())
+        val edit = Note("0b".repeat(32))
+        edit.loadEvent(TextNoteModificationEvent("0b".repeat(32), author.pubkeyHex, 2, emptyArray(), "new text", ""), author, emptyList())
+
+        var seen: List<Note>? = null
+        val scene = render { seen = observeNoteModifications(note, account, finder).value }
+        try {
+            assertEquals(null, seen)
+            note.addEdit(edit)
+            val deadline = System.nanoTime() + 5_000_000_000
+            while (seen == null && System.nanoTime() < deadline) {
+                Thread.sleep(20)
+                scene.render()
+            }
+            assertEquals(listOf(edit), seen)
         } finally {
             scene.close()
         }

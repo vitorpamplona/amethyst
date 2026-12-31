@@ -142,19 +142,23 @@ fun LoadOts(
 
     val noteStatus by observeNoteOts(note, accountViewModel)
 
-    LaunchedEffect(key1 = noteStatus) {
-        val target = noteStatus?.note ?: note
-        val newOts =
-            withContext(Dispatchers.IO) {
-                target.earliestOtsVerifiedTime(accountViewModel.account.otsResolverBuilder())
-            }
+    // Nearly no note has a proof, and every card asks: no coroutine or trip to IO without one, but
+    // for taking a shown date back when its proof is gone.
+    val target = noteStatus?.note ?: note
+    if (target.timestamps.isNotEmpty() || earliestDate is GenericLoadable.Loaded) {
+        LaunchedEffect(key1 = noteStatus) {
+            val newOts =
+                withContext(Dispatchers.IO) {
+                    target.earliestOtsVerifiedTime(accountViewModel.account.otsResolverBuilder())
+                }
 
-        earliestDate =
-            if (newOts == null) {
-                GenericLoadable.Empty()
-            } else {
-                GenericLoadable.Loaded(newOts)
-            }
+            earliestDate =
+                if (newOts == null) {
+                    GenericLoadable.Empty()
+                } else {
+                    GenericLoadable.Loaded(newOts)
+                }
+        }
     }
 
     (earliestDate as? GenericLoadable.Loaded)?.let {
