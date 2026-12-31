@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relay
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,7 @@ import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +67,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -89,6 +92,8 @@ import com.vitorpamplona.amethyst.commons.resources.relay_page_tab_about
 import com.vitorpamplona.amethyst.commons.resources.relay_page_use_relay
 import com.vitorpamplona.amethyst.commons.resources.relay_page_your_settings
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_copy_address
+import com.vitorpamplona.amethyst.commons.resources.show_less
+import com.vitorpamplona.amethyst.commons.resources.show_more
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
@@ -169,8 +174,6 @@ private fun RelayScreen(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    WatchLifecycleAndUpdateModel(feedViewModel)
-    RelayFeedFilterAssemblerSubscription(Route.RelayFeed(relay.url), accountViewModel, feeds = listOf(feedViewModel.feedState))
     RelayInfoNip66FilterAssemblerSubscription(relay, accountViewModel)
 
     val relayInfo by loadRelayInfo(relay)
@@ -180,6 +183,17 @@ private fun RelayScreen(
     val pagerState = rememberPagerState(initialPage = tabs.indexOf(startTab)) { tabs.size }
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
+
+    // The feed connects to the relay and asks for its notes, so it starts only once the user looks
+    // at it: About, opened from settings, the Checkup or the finder, reads NIP-11 and NIP-66 alone.
+    var feedVisited by rememberSaveable(relay) { mutableStateOf(startTab == RelayPageTab.FEED) }
+    LaunchedEffect(pagerState.currentPage) {
+        if (tabs[pagerState.currentPage] == RelayPageTab.FEED) feedVisited = true
+    }
+    if (feedVisited) {
+        WatchLifecycleAndUpdateModel(feedViewModel)
+        RelayFeedFilterAssemblerSubscription(Route.RelayFeed(relay.url), accountViewModel, feeds = listOf(feedViewModel.feedState))
+    }
 
     val inlineComposer = LocalInlineFeedComposer.current
     // Made here, outside the feed, so it outlives the feed item that draws it.
@@ -284,6 +298,41 @@ private fun HeaderAndPager(
     }
 }
 
+/** Lines of the description the header shows before "Show more": relays put their rules there. */
+private const val DESCRIPTION_LINES = 4
+
+/** The relay's NIP-11 description: four lines, and the rest on tap when it runs longer. */
+@Composable
+internal fun RelayDescription(
+    relay: NormalizedRelayUrl,
+    description: String,
+) {
+    var expanded by rememberSaveable(relay) { mutableStateOf(false) }
+    var overflows by remember(description) { mutableStateOf(false) }
+    val canToggle = expanded || overflows
+
+    Column(
+        modifier = if (canToggle) Modifier.clickable(role = Role.Button) { expanded = !expanded } else Modifier,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = description,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = if (expanded) Int.MAX_VALUE else DESCRIPTION_LINES,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow },
+        )
+        if (canToggle) {
+            Text(
+                text = stringRes(if (expanded) Res.string.show_less else Res.string.show_more),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
 /** Who the relay is, how it is doing for the user, and the one thing the user is most likely to do next. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -340,7 +389,7 @@ private fun RelayPageHeader(
         }
 
         relayInfo.description?.takeIf { it.isNotBlank() }?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 4, overflow = TextOverflow.Ellipsis)
+            RelayDescription(relay, it)
         }
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

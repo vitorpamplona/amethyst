@@ -31,46 +31,69 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * The frames the app's own relay pool exchanges with one relay, both ways, as they happen: what
- * the Relay Console shows for its private socket, but for the app's real connection. Listens only
- * between [start] and [stop], since a listener that reads messages takes the client off its fast
- * path for every EVENT; a screen starts it when it shows and stops it when it leaves.
+ * the Relay Console shows for its private socket, but for the app's real connection.
  *
- * Keeps the last [maxFrames]. While [paused], frames are dropped instead of recorded, so a reader
- * looking at one holds the log still.
+ * Listens only while [record] runs, since a listener that reads messages takes the client off its
+ * fast path for every EVENT, from every relay: a screen records while the log is in view and
+ * not [paused], and cancels it otherwise. Frames wait in a bounded queue on the relay's thread and
+ * reach [frames] in one batch every [flushMillis], so a burst costs one list copy and one redraw,
+ * not one per frame. Keeps the last [maxFrames].
  */
 @Stable
 @OptIn(ExperimentalAtomicApi::class)
 class RelayTrafficLog(
     val relay: NormalizedRelayUrl,
     private val maxFrames: Int = RelayConsoleViewModel.MAX_FRAMES,
+    private val flushMillis: Long = FLUSH_MS,
 ) : RelayConnectionListener {
     private val _frames = MutableStateFlow<PersistentList<ConsoleFrame>>(persistentListOf())
     val frames: StateFlow<ImmutableList<ConsoleFrame>> = _frames
 
     private val _paused = MutableStateFlow(false)
+
+    /** The reader stopped the log to look at it; the screen stops [record] while it is set. */
     val paused: StateFlow<Boolean> = _paused
 
     private val nextId = AtomicLong(0)
-    private var client: INostrClient? = null
 
-    fun start(client: INostrClient) {
-        if (this.client === client) return
-        stop()
-        this.client = client
+    /** Where the listener drops frames while [record] runs; null otherwise, and frames are ignored. */
+    @Volatile
+    private var inbox: Channel<ConsoleFrame>? = null
+
+    /**
+     * Listens to [client] and fills [frames] until cancelled, then stops listening. Run it from
+     * the composition (a `LaunchedEffect`) so leaving the screen or the tab ends it.
+     */
+    suspend fun record(client: INostrClient) {
+        val queue = Channel<ConsoleFrame>(maxFrames, BufferOverflow.DROP_OLDEST)
+        inbox = queue
         client.addConnectionListener(this)
-    }
-
-    fun stop() {
-        client?.removeConnectionListener(this)
-        client = null
+        try {
+            while (true) {
+                val first = queue.receive()
+                // Let the rest of the burst arrive, then publish it in one go.
+                delay(flushMillis)
+                publish(first, queue)
+            }
+        } finally {
+            client.removeConnectionListener(this)
+            inbox = null
+            queue.tryReceive().getOrNull()?.let { publish(it, queue) }
+            queue.close()
+        }
     }
 
     fun setPaused(paused: Boolean) {
@@ -128,6 +151,7 @@ class RelayTrafficLog(
         if (relay.url == this.relay) append(FrameDirection.SYSTEM, errorMessage, null, ConsoleSystemEvent.FAILED)
     }
 
+    /** Runs on the relay's thread: no list work here, just a non-blocking hand-off. */
     private fun append(
         direction: FrameDirection,
         text: String,
@@ -135,10 +159,25 @@ class RelayTrafficLog(
         system: ConsoleSystemEvent? = null,
     ) {
         if (_paused.value) return
-        val frame = ConsoleFrame(nextId.fetchAndAdd(1), direction, text, TimeUtils.nowMillis(), label, system)
+        val queue = inbox ?: return
+        queue.trySend(ConsoleFrame(nextId.fetchAndAdd(1), direction, text, TimeUtils.nowMillis(), label, system))
+    }
+
+    private fun publish(
+        first: ConsoleFrame,
+        queue: Channel<ConsoleFrame>,
+    ) {
+        val batch = ArrayList<ConsoleFrame>()
+        batch.add(first)
+        while (true) batch.add(queue.tryReceive().getOrNull() ?: break)
         _frames.update { current ->
-            val next = current.adding(frame)
-            if (next.size > maxFrames) next.removingAt(0) else next
+            val next = current.addAll(batch)
+            if (next.size > maxFrames) next.subList(next.size - maxFrames, next.size).toPersistentList() else next
         }
+    }
+
+    companion object {
+        /** How long frames gather before the list updates: fast enough to read as live. */
+        const val FLUSH_MS = 150L
     }
 }

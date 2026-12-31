@@ -35,10 +35,10 @@ import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -50,6 +50,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.devtools.RelayTrafficLog
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -89,19 +91,25 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 
 /** How often the screen reads the client again: subscriptions open and close by the second. */
 private const val REFRESH_MS = 2_000L
 
-/** What the app holds open with one relay at one moment. */
+/**
+ * What the app holds open with one relay at one moment. A data class so a read that finds nothing
+ * new equals the last one and the screen skips the redraw. [messages] pairs each message with a
+ * list key unique within the read.
+ */
 @Immutable
-private class RelayActivity(
+private data class RelayActivity(
     val reqs: List<Pair<String, List<Filter>>>,
     val counts: List<Pair<String, List<Filter>>>,
     val outbox: Set<HexKey>,
-    val messages: List<IRelayDebugMessage>,
+    val messages: List<Pair<String, IRelayDebugMessage>>,
 )
 
 /**
@@ -118,17 +126,21 @@ fun RelayDiagnosticsScreen(
 ) {
     val relay = remember(url) { RelayUrlNormalizer.normalizeOrNull(url) } ?: return
 
-    // Every frame the app's pool exchanges with this relay, recorded from the moment the page
-    // opens until it closes; the Traffic tab shows it.
+    // Every frame the app's pool exchanges with this relay. Recorded only while the Traffic tab is
+    // on screen and not paused: listening takes the whole pool off its fast EVENT path, so the
+    // Overview tab, a paused log and an app in the background cost nothing.
     val traffic = remember(relay) { RelayTrafficLog(relay) }
     val client = accountViewModel.account.client
-    DisposableEffect(traffic, client) {
-        traffic.start(client)
-        onDispose { traffic.stop() }
-    }
     val trafficPaused by traffic.paused.collectAsStateWithLifecycle()
 
     var tab by rememberSaveable { mutableIntStateOf(DiagnosticsTab.OVERVIEW.ordinal) }
+
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow
+        .collectAsState()
+    val recording = tab == DiagnosticsTab.TRAFFIC.ordinal && !trafficPaused && lifecycle.isAtLeast(Lifecycle.State.STARTED)
+    LaunchedEffect(traffic, client, recording) {
+        if (recording) traffic.record(client)
+    }
 
     Scaffold(
         topBar = {
@@ -261,7 +273,7 @@ private fun OverviewTab(
         if (activity.messages.isEmpty()) {
             item { Quiet(stringRes(Res.string.relay_diagnostics_no_log)) }
         }
-        items(activity.messages) { RenderDebugMessage(it) }
+        items(activity.messages, key = { it.first }) { RenderDebugMessage(it.second) }
     }
 }
 
@@ -323,8 +335,9 @@ private fun rememberRelayActivity(
             .map { it.key to it.value }
             .sortedBy { (subId, _) -> firstSeen.getOrPut(subId) { firstSeen.size } }
 
-    fun read() =
-        RelayActivity(
+    fun read(): RelayActivity {
+        val keys = HashSet<String>()
+        return RelayActivity(
             reqs = client.activeRequests(relay).inSeenOrder(),
             counts = client.activeCounts(relay).inSeenOrder(),
             outbox = client.activeOutboxCache(relay),
@@ -334,14 +347,23 @@ private fun rememberRelayActivity(
                     .messages
                     .snapshot()
                     .values
-                    .sortedByDescending { it.time },
+                    .sortedByDescending { it.time }
+                    .map { msg ->
+                        // The messages carry no id: time plus identity, made unique if two collide.
+                        var key = "msg_${msg.time}_${msg.hashCode()}"
+                        while (!keys.add(key)) key += "+"
+                        key to msg
+                    },
         )
+    }
+
+    // Reads run off the main thread; the state skips a read equal to the last, so an idle relay
+    // doesn't redraw the list every tick.
     return produceState(initialValue = remember(relay) { read() }, relay, paused) {
         if (paused) return@produceState
-        value = read()
         while (true) {
+            value = withContext(Dispatchers.Default) { read() }
             delay(REFRESH_MS)
-            value = read()
         }
     }
 }

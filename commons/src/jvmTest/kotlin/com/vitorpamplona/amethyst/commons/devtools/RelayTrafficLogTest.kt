@@ -20,16 +20,23 @@
  */
 package com.vitorpamplona.amethyst.commons.devtools
 
+import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.single.IRelayClient
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.EoseMessage
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.CloseCmd
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.Command
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class RelayTrafficLogTest {
     private class FakeRelay(
         override val url: NormalizedRelayUrl,
@@ -52,15 +59,24 @@ class RelayTrafficLogTest {
     private val watched = FakeRelay(NormalizedRelayUrl("wss://watched.example/"))
     private val other = FakeRelay(NormalizedRelayUrl("wss://other.example/"))
 
+    private fun TestScope.recording(log: RelayTrafficLog) = backgroundScope.launch { log.record(EmptyNostrClient()) }.also { runCurrent() }
+
+    private fun TestScope.flush() {
+        advanceTimeBy(RelayTrafficLog.FLUSH_MS + 1)
+        runCurrent()
+    }
+
     @Test
     fun recordsOnlyTheWatchedRelayBothWays() =
         runTest {
             val log = RelayTrafficLog(watched.url)
+            recording(log)
 
             log.onSent(watched, "[\"CLOSE\",\"a\"]", CloseCmd("a"), success = true)
             log.onSent(other, "[\"CLOSE\",\"b\"]", CloseCmd("b"), success = true)
             log.onIncomingMessage(watched, "[\"EOSE\",\"a\"]", EoseMessage("a"))
             log.onIncomingMessage(other, "[\"EOSE\",\"b\"]", EoseMessage("b"))
+            flush()
 
             val frames = log.frames.value
             assertEquals(listOf(FrameDirection.SENT, FrameDirection.RECEIVED), frames.map { it.direction })
@@ -68,28 +84,68 @@ class RelayTrafficLogTest {
         }
 
     @Test
-    fun pausedDropsFramesAndCapKeepsTheNewest() =
+    fun aBurstLandsInOneUpdate() =
         runTest {
-            val log = RelayTrafficLog(watched.url, maxFrames = 3)
+            val log = RelayTrafficLog(watched.url)
+            recording(log)
+            var updates = 0
+            backgroundScope.launch { log.frames.collect { updates++ } }
+            runCurrent()
 
-            log.setPaused(true)
-            log.onIncomingMessage(watched, "[\"EOSE\",\"x\"]", EoseMessage("x"))
-            assertTrue(log.frames.value.isEmpty())
+            for (i in 1..50) log.onIncomingMessage(watched, "[\"EOSE\",\"$i\"]", EoseMessage("$i"))
+            flush()
 
-            log.setPaused(false)
-            for (i in 1..5) log.onIncomingMessage(watched, "[\"EOSE\",\"$i\"]", EoseMessage("$i"))
-            assertEquals(listOf("[\"EOSE\",\"3\"]", "[\"EOSE\",\"4\"]", "[\"EOSE\",\"5\"]"), log.frames.value.map { it.text })
+            assertEquals(50, log.frames.value.size)
+            // The initial empty list, then the whole burst at once.
+            assertEquals(2, updates)
         }
 
     @Test
-    fun failedSendBecomesASystemFrame() {
-        val log = RelayTrafficLog(watched.url)
-        log.onSent(watched, "[\"CLOSE\",\"a\"]", CloseCmd("a"), success = false)
-        assertEquals(
-            ConsoleSystemEvent.SEND_FAILED,
-            log.frames.value
-                .single()
-                .system,
-        )
-    }
+    fun ignoresFramesWhenNotRecordingOrPaused() =
+        runTest {
+            val log = RelayTrafficLog(watched.url)
+            log.onIncomingMessage(watched, "[\"EOSE\",\"x\"]", EoseMessage("x"))
+            flush()
+            assertTrue(log.frames.value.isEmpty())
+
+            val job = recording(log)
+            log.setPaused(true)
+            log.onIncomingMessage(watched, "[\"EOSE\",\"y\"]", EoseMessage("y"))
+            flush()
+            assertTrue(log.frames.value.isEmpty())
+
+            log.setPaused(false)
+            job.cancel()
+            runCurrent()
+            log.onIncomingMessage(watched, "[\"EOSE\",\"z\"]", EoseMessage("z"))
+            flush()
+            assertTrue(log.frames.value.isEmpty())
+        }
+
+    @Test
+    fun capKeepsTheNewest() =
+        runTest {
+            val log = RelayTrafficLog(watched.url, maxFrames = 3)
+            recording(log)
+            for (i in 1..5) log.onIncomingMessage(watched, "[\"EOSE\",\"$i\"]", EoseMessage("$i"))
+            flush()
+            log.onIncomingMessage(watched, "[\"EOSE\",\"6\"]", EoseMessage("6"))
+            flush()
+            assertEquals(listOf("[\"EOSE\",\"4\"]", "[\"EOSE\",\"5\"]", "[\"EOSE\",\"6\"]"), log.frames.value.map { it.text })
+        }
+
+    @Test
+    fun failedSendBecomesASystemFrame() =
+        runTest {
+            val log = RelayTrafficLog(watched.url)
+            recording(log)
+            log.onSent(watched, "[\"CLOSE\",\"a\"]", CloseCmd("a"), success = false)
+            flush()
+            assertEquals(
+                ConsoleSystemEvent.SEND_FAILED,
+                log.frames.value
+                    .single()
+                    .system,
+            )
+        }
 }

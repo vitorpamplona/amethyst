@@ -38,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -258,7 +259,10 @@ private fun FilterVisual(
     }
 }
 
-/** How many authors show before "and N more": a follows filter can ask for thousands. */
+/**
+ * How many authors show at first, and how many more each tap on "+N" adds: a follows filter can
+ * ask for thousands, and each chip loads its person's profile.
+ */
 private const val AUTHORS_SHOWN = 60
 
 /** The people a filter's `authors` names, each a chip that opens their profile. */
@@ -268,18 +272,18 @@ private fun FilterAuthors(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    var showAll by rememberSaveable(authors) { mutableStateOf(false) }
-    val shown = if (showAll) authors else authors.take(AUTHORS_SHOWN)
+    var count by rememberSaveable(authors) { mutableIntStateOf(AUTHORS_SHOWN) }
+    val shown = authors.take(count)
 
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         shown.forEach { hex -> AuthorChip(hex, accountViewModel, nav) }
-        if (!showAll && authors.size > AUTHORS_SHOWN) {
+        if (authors.size > count) {
             FilterAttributeChip(
-                text = stringRes(Res.string.and_more, authors.size - AUTHORS_SHOWN),
-                onClick = { showAll = true },
+                text = stringRes(Res.string.and_more, authors.size - count),
+                onClick = { count += AUTHORS_SHOWN },
             )
         }
     }
@@ -479,7 +483,7 @@ internal fun RenderDebugMessage(msg: IRelayDebugMessage) {
                     val start = stringRes(Res.string.duplicated_post)
                     Text(
                         text =
-                            remember {
+                            remember(msg, start) {
                                 buildAnnotatedString {
                                     append(start)
                                     append(" ")
