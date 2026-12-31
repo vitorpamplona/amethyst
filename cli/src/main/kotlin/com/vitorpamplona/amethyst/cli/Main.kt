@@ -348,6 +348,8 @@ internal val NESTED_GROUPS =
         "calendar event",
         "catallax arbiter",
         "catallax task",
+        "classified collection",
+        "classified shipping",
         "cashu maintenance",
         "cashu mint",
         "cashu mint-rec",
@@ -1560,7 +1562,9 @@ private fun usageText(): String =
         |  catallax task create|edit|move|show|list     … task proposals, where they stand
         |  catallax bid TASK | catallax conclude TASK   … a worker's bid, the arbiter's ruling
         |  workout log|list|stats                       workout records and the My Fitness totals
-        |  classified publish|edit|status|list|show     NIP-99 classified listings
+        |  classified publish|edit|status|delete        NIP-99 classified listings and their variations
+        |  classified list|show                         a shop's listings
+        |  classified collection|shipping|payment       a shop's collections, shipping and payment choice
         |  market list|bids                             NIP-15 stalls, products and auctions (read only)
         |  p2p list                                     NIP-69 peer-to-peer orders (read only)
         |  webbookmark save|list|delete                 NIP-B0 web bookmarks
