@@ -38,6 +38,8 @@ import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.payments.PayerFailure
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MarketDeviceState
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.PayOrderViewModel
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.DraftListingCard
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.WriteToSeller
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.pay.PayOrderContent
@@ -48,6 +50,7 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
+import com.vitorpamplona.quartz.utils.TimeUtils
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -169,6 +172,51 @@ class CheckoutUiTest {
         compose.onNodeWithText("We don't know if it was paid").assertExists()
         compose.onNodeWithText("Pay 42,000 sats").assertDoesNotExist()
         compose.onNodeWithText("Check again").assertExists()
+    }
+
+    private fun showPayment(payment: PayOrderViewModel) =
+        show {
+            val state by payment.state.collectAsState()
+            Column { PayOrderContent(state, payment, it, nav, {}) }
+        }
+
+    @Test
+    fun theWalletIsCheckedApartFromTheNewTotal() {
+        kit.askForPayment(ordered = 42_000, asked = 45_000)
+        kit.disk.value = MarketDeviceState(paymentsLostAt = TimeUtils.now())
+        showPayment(kit.payment())
+        compose.onNodeWithText("I read this and want to pay").performClick()
+        compose.onNodeWithText("Pay 45,000 sats").assertIsNotEnabled()
+        compose.onNodeWithText("I checked my wallet, pay anyway").performClick()
+        compose.onNodeWithText("Pay 45,000 sats").assertIsEnabled()
+    }
+
+    @Test
+    fun ecashLostInACrashPointsToTheSeed() {
+        kit.askForPayment()
+        kit.leaveEcash(token = null)
+        showPayment(kit.payment())
+        compose.onNodeWithText("Recover from seed", substring = true).assertExists()
+        compose.onNodeWithText("Pay 42,000 sats").assertDoesNotExist()
+        compose.onNodeWithText("Check again").assertDoesNotExist()
+        compose.onNodeWithText("Cashu Wallet Settings").performClick()
+        assertEquals(listOf<Route>(Route.CashuWalletSettings), routes)
+    }
+
+    @Test
+    fun ecashKeptInACrashIsSentOrTakenBack() {
+        kit.askForPayment()
+        kit.leaveEcash("cashuBtoken")
+        showPayment(kit.payment())
+        compose.onNodeWithText("Pay 42,000 sats").assertDoesNotExist()
+        compose.onNodeWithText("Send the receipt").assertExists()
+        compose.onNodeWithText("Put it back in my wallet").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Pay 42,000 sats").assertExists()
+        assertTrue(
+            kit.disk.value.payments
+                .isEmpty(),
+        )
     }
 
     @Test

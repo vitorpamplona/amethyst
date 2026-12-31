@@ -434,7 +434,7 @@ fun CountryPickerDialog(
                     leadingIcon = MaterialSymbols.Search,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onDismiss) { Text(stringRes(Res.string.market_countries_done)) }
+                if (!isSingle) TextButton(onClick = onDismiss) { Text(stringRes(Res.string.market_countries_done)) }
             }
         },
     ) {

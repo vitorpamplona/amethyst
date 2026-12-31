@@ -117,6 +117,7 @@ class ProductViewModel(
     val state: StateFlow<ProductState> = _state.asStateFlow()
 
     private var loading: Job? = null
+    private var asking: Job? = null
 
     init {
         load()
@@ -139,15 +140,28 @@ class ProductViewModel(
 
     fun setQuantity(quantity: Long) = _state.update { it.copy(quantity = quantity.coerceAtLeast(1)).withinStock() }
 
+    /** Looks for the seller's profile again, when it didn't load. */
+    fun retrySeller() {
+        if (_state.value.seller?.isLoaded != false) return
+        _state.update { it.copy(seller = null).acted() }
+        loadSeller()
+    }
+
+    private fun loadSeller() {
+        asking?.cancel()
+        asking =
+            viewModelScope.launch(dispatcher) {
+                val seller = source.seller(_state.value.listing)
+                _state.update { it.copy(seller = seller).acted() }
+            }
+    }
+
     private fun load() {
+        loadSeller()
         loading?.cancel()
         loading =
             viewModelScope.launch(dispatcher) {
                 val listing = _state.value.listing
-                launch {
-                    val seller = source.seller(listing)
-                    _state.update { it.copy(seller = seller).acted() }
-                }
                 if (!listing.isInAFamily()) {
                     _state.update { it.copy(family = null, variants = null, isLoadingVariants = false).acted() }
                     loadShipping(listOf(listing))

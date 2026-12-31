@@ -39,6 +39,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_notice_not_possible_n
 import com.vitorpamplona.amethyst.commons.resources.market_notice_order_not_found
 import com.vitorpamplona.amethyst.commons.resources.market_notice_order_not_sent
 import com.vitorpamplona.amethyst.commons.resources.market_notice_own_listing
+import com.vitorpamplona.amethyst.commons.resources.market_notice_payment_changed
 import com.vitorpamplona.amethyst.commons.resources.market_notice_payment_unclear
 import com.vitorpamplona.amethyst.commons.resources.market_notice_payments_lost
 import com.vitorpamplona.amethyst.commons.resources.market_notice_proof_does_not_match
@@ -83,6 +84,7 @@ internal fun MarketNotice.marketText(): NoticeText =
         MarketNotice.OrderUpdateNotSent -> notice(Res.string.market_order_error_title, Res.string.market_notice_update_not_sent)
         is MarketNotice.NoInvoiceFromWallet -> NoticeText(Res.string.market_no_invoice_title, failure?.txt() ?: NoticeTxt.Str(Res.string.market_notice_wallet_gone))
         MarketNotice.OrderNotFound -> notice(Res.string.market_order_error_title, Res.string.market_notice_order_not_found)
+        MarketNotice.PaymentChanged -> notice(Res.string.market_order_error_title, Res.string.market_notice_payment_changed)
         MarketNotice.NotPossibleNow -> notice(Res.string.market_order_error_title, Res.string.market_notice_not_possible_now)
         MarketNotice.TotalChanged -> notice(Res.string.market_total_changed_title, Res.string.market_notice_total_changed)
         is MarketNotice.InvoiceDoesNotFit -> notice(Res.string.market_payment_error_title, invoiceProblem(problems))

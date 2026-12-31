@@ -59,6 +59,8 @@ data class SellerInfo(
     val app: SellerApp? = null,
     /** They list relays for private messages (kind 10050). Without them an order may never be read. */
     val hasMessageRelays: Boolean = false,
+    /** False when their profile didn't arrive in time: the rest is what holds for a seller nothing is known of. */
+    val isLoaded: Boolean = true,
 )
 
 enum class AskReason {
@@ -70,6 +72,9 @@ enum class AskReason {
 
     /** An ordinary NIP-99 ad: nothing says its seller's app reads orders. */
     DOES_NOT_TAKE_ORDERS,
+
+    /** An ordinary NIP-99 ad of a seller whose profile didn't load: it may say they take orders. */
+    SELLER_NOT_LOADED,
 
     /** A digital product on a platform whose store doesn't let apps sell them. */
     NO_DIGITAL_SALES_HERE,
@@ -143,7 +148,7 @@ data class SellerCheckoutOptions(
             // Their app would sell it too.
             if (!sellsDigitalGoods && product.deliveryNeed() == DeliveryNeed.NONE) return CheckoutAction.Ask(AskReason.NO_DIGITAL_SALES_HERE)
             if (seller.preference == PaymentPreference.MANUAL && seller.app != null) return CheckoutAction.OpenApp(seller.app)
-            if (!seller.statesPreference && !product.isOpenMarketsListing()) return CheckoutAction.Ask(AskReason.DOES_NOT_TAKE_ORDERS)
+            if (!seller.statesPreference && !product.isOpenMarketsListing()) return CheckoutAction.Ask(if (seller.isLoaded) AskReason.DOES_NOT_TAKE_ORDERS else AskReason.SELLER_NOT_LOADED)
             return CheckoutAction.Buy
         }
 

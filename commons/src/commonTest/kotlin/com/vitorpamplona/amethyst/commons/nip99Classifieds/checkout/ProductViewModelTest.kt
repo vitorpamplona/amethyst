@@ -59,10 +59,12 @@ class ProductViewModelTest {
         me: String = "a".repeat(64),
         sellsDigitalGoods: Boolean = true,
         head: ClassifiedsEvent = parent,
+        later: SellerInfo = seller,
     ): ProductViewModel {
+        var asked = 0
         val source =
             object : CheckoutSource {
-                override suspend fun seller(product: ClassifiedsEvent) = seller
+                override suspend fun seller(product: ClassifiedsEvent) = if (asked++ == 0) seller else later
 
                 override suspend fun variationsOf(product: ClassifiedsEvent) = if (product.address() == head.address()) variations else emptyList()
 
@@ -93,6 +95,16 @@ class ProductViewModelTest {
                 page.state.value.shown
                     .dTag(),
             )
+        }
+
+    @Test
+    fun aSellerThatDidNotLoadIsAskedForAgain() =
+        runTest {
+            val ad = ShopTestKit.product("ad")
+            val page = page(ad, seller = SellerInfo(ShopTestKit.SELLER, isLoaded = false), later = SellerInfo(ShopTestKit.SELLER, statesPreference = true))
+            assertEquals(ProductAction.Ask(AskReason.SELLER_NOT_LOADED), page.state.value.action)
+            page.retrySeller()
+            assertIs<ProductAction.Buy>(page.state.value.action)
         }
 
     @Test

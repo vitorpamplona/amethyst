@@ -36,6 +36,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -75,6 +76,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_ask_no_price
 import com.vitorpamplona.amethyst.commons.resources.market_ask_not_for_sale
 import com.vitorpamplona.amethyst.commons.resources.market_ask_seller
 import com.vitorpamplona.amethyst.commons.resources.market_buy
+import com.vitorpamplona.amethyst.commons.resources.market_checkout_try_again
 import com.vitorpamplona.amethyst.commons.resources.market_choices_loading
 import com.vitorpamplona.amethyst.commons.resources.market_choose_first
 import com.vitorpamplona.amethyst.commons.resources.market_choose_options
@@ -86,6 +88,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_open_in_app_unnamed
 import com.vitorpamplona.amethyst.commons.resources.market_pickup_only
 import com.vitorpamplona.amethyst.commons.resources.market_pickup_only_at
 import com.vitorpamplona.amethyst.commons.resources.market_seller_loading
+import com.vitorpamplona.amethyst.commons.resources.market_seller_not_loaded
 import com.vitorpamplona.amethyst.commons.resources.market_ships_from
 import com.vitorpamplona.amethyst.commons.resources.market_ships_to
 import com.vitorpamplona.amethyst.commons.resources.market_ships_to_from
@@ -139,6 +142,7 @@ fun ProductChoices(
     state: ProductState,
     onPick: (option: String?, value: String) -> Unit,
     onQuantity: (Long) -> Unit,
+    onRetrySeller: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -150,6 +154,22 @@ fun ProductChoices(
         if (state.action is ProductAction.Buy && state.maxQuantity != 1L) {
             QuantityStepper(state.quantity, state.maxQuantity, onQuantity)
         }
+        val ended = ProductAction.Ask(AskReason.NOT_FOR_SALE)
+        if (state.seller?.isLoaded == false && state.action != ProductAction.Own && state.action != ended) SellerNotLoaded(onRetrySeller)
+    }
+}
+
+/** What the page offers may not be how this seller sells: their profile didn't come. */
+@Composable
+fun SellerNotLoaded(onRetry: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringRes(Res.string.market_seller_not_loaded),
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringRes(Res.string.market_checkout_try_again)) }
     }
 }
 
@@ -170,14 +190,18 @@ fun productActionHint(action: ProductAction): String? =
         }
 
         is ProductAction.Ask -> {
-            stringRes(
-                when (action.reason) {
-                    AskReason.NO_PRICE -> Res.string.market_ask_no_price
-                    AskReason.NOT_FOR_SALE -> Res.string.market_ask_not_for_sale
-                    AskReason.DOES_NOT_TAKE_ORDERS -> Res.string.market_ask_no_orders
-                    AskReason.NO_DIGITAL_SALES_HERE -> Res.string.market_ask_digital
-                },
-            )
+            when (action.reason) {
+                AskReason.NO_PRICE -> stringRes(Res.string.market_ask_no_price)
+
+                AskReason.NOT_FOR_SALE -> stringRes(Res.string.market_ask_not_for_sale)
+
+                AskReason.DOES_NOT_TAKE_ORDERS -> stringRes(Res.string.market_ask_no_orders)
+
+                AskReason.NO_DIGITAL_SALES_HERE -> stringRes(Res.string.market_ask_digital)
+
+                // SellerNotLoaded says it, with the way to try again.
+                AskReason.SELLER_NOT_LOADED -> null
+            }
         }
     }
 
@@ -281,7 +305,7 @@ fun ProductBottomBar(
         M3ActionDialog(title = stringRes(Res.string.market_choose_options), onDismiss = { isChoosing = false }) {
             Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 state.shown.price()?.let { ListingPrice(it, style = MaterialTheme.typography.titleMedium) }
-                ProductChoices(state, page::pick, page::setQuantity)
+                ProductChoices(state, page::pick, page::setQuantity, page::retrySeller)
                 productActionHint(state.action)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 if (state.action !is ProductAction.ChooseVariant) {
                     ProductMainButton(

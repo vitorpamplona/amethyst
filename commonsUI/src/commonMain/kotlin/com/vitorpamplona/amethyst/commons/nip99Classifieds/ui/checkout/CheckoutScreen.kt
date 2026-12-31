@@ -389,7 +389,12 @@ private fun CheckoutForm(
     ) {
         top?.invoke()
         CannotBuy(state)
-        if (state.seller?.seller?.hasMessageRelays == false) MarketNoteCard(stringRes(Res.string.market_checkout_no_relays), isWarning = true)
+        val seller = state.seller?.seller
+        if (seller?.isLoaded == false) {
+            SellerNotLoaded(checkout::reload)
+        } else if (seller?.hasMessageRelays == false) {
+            MarketNoteCard(stringRes(Res.string.market_checkout_no_relays), isWarning = true)
+        }
         if (state.shipping.need != DeliveryNeed.NONE) ShippingChoices(state, checkout, showsErrors, isEnabled)
         if (state.showsAddress) AddressFields(state, checkout, showsErrors, isEnabled)
         ContactFields(state, checkout, isEnabled)

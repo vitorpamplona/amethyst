@@ -35,6 +35,8 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MarketDeviceSt
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderActions
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderBook
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderDraft
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderPaymentRecord
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderPaymentState
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderPayments
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTemplates
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderWallet
@@ -114,7 +116,8 @@ class CheckoutUiKit {
 
     val book = OrderBook(buyer.pubKey)
     private val actions = OrderActions(buyer.pubKey, book, Nip17DmSender(port))
-    private val store = MarketDeviceStore(MutableStateFlow(MarketDeviceState()))
+    val disk = MutableStateFlow(MarketDeviceState())
+    private val store = MarketDeviceStore(disk)
     private val payments = OrderPayments(book, actions, store, wallet)
 
     fun listing(
@@ -201,6 +204,12 @@ class CheckoutUiKit {
         book.add(RumorAssembler.assembleRumor(buyer.pubKey, OrderTemplates.order(draft, now - 60)))
         val options = listOf(PaymentOptionTag(PaymentMedium.LIGHTNING, invoice(asked)), PaymentOptionTag(PaymentMedium.BITCOIN, "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"))
         book.add(RumorAssembler.assembleRumor(merchant.pubKey, OrderTemplates.paymentRequest(key, asked, options, null, note, now - 30)))
+    }
+
+    /** What a crash in the middle of an ecash payment leaves: with a [token], or without. */
+    fun leaveEcash(token: String?) {
+        val state = if (token == null) OrderPaymentState.PAYING else OrderPaymentState.PAID
+        disk.value = MarketDeviceState(payments = listOf(OrderPaymentRecord(key.toValue(), null, PaymentMedium.ECASH.code, "https://mint.example", 42_000, state, token, TimeUtils.now())))
     }
 
     fun payment(payers: List<PaymentSource> = listOf(PaymentSource.Cashu)) = PayOrderViewModel(key, null, null, book, payments, { payers }, Dispatchers.Unconfined)

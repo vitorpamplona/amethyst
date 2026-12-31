@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.DirectPayment
 import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
+import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.util.IO
@@ -64,6 +65,8 @@ sealed interface PayOrderStage {
     data class ChooseDirect(
         val direct: DirectPayment,
         val amountInSats: Long,
+        /** The saved payments were lost, and this order is from before: it may be paid already. */
+        val mayBePaid: Boolean = false,
     ) : PayOrderStage
 
     /** Open in another wallet: only the buyer knows how it went. */
@@ -74,6 +77,8 @@ sealed interface PayOrderStage {
     /** It may have gone through: never an offer to pay. */
     data class Unclear(
         val record: OrderPaymentRecord,
+        /** Ecash that may have left the wallet and never reached the seller: the wallet's seed brings it back. */
+        val isEcashLost: Boolean = false,
     ) : PayOrderStage
 
     /** Paid, and the seller was not told. */
@@ -97,6 +102,15 @@ sealed interface PayOrderStage {
     data object NoOrder : PayOrderStage
 }
 
+/** Exactly what a tap on the pay button would pay. What the buyer agrees to holds for this and nothing else. */
+@Immutable
+data class PayOffer(
+    /** Null when the order's own total is paid without a request. */
+    val requestId: String?,
+    val amountInSats: Long?,
+    val option: PaymentOptionTag?,
+)
+
 @Immutable
 data class PayOrderState(
     val key: OrderKey,
@@ -107,11 +121,36 @@ data class PayOrderState(
     /** The in-app wallets that pay a Lightning invoice, in the user's order. */
     val payers: List<PaymentSource> = emptyList(),
     val payWith: PayWith = PayWith.PaymentOrder,
-    /** The buyer read what differs from the order and still wants to pay. */
+    /** The buyer read [changes] and still wants to pay. */
     val acceptsChanges: Boolean = false,
+    /** The buyer looked in their wallet for an earlier payment. Asked apart: [acceptsChanges] says nothing about it. */
+    val walletChecked: Boolean = false,
+    /** A request that came after the one shown. It takes its place only when the buyer opens it. */
+    val newer: PaymentRequestCheck? = null,
     /** How the last try ended, until the next one. */
     val notice: UserNotice? = null,
 ) {
+    val offer: PayOffer?
+        get() =
+            when (stage) {
+                is PayOrderStage.Choose -> PayOffer(stage.check.request.id, stage.check.amountInSats, option)
+                is PayOrderStage.ChooseDirect -> PayOffer(null, stage.amountInSats, null)
+                else -> null
+            }
+
+    /** What differs from the order. */
+    val changes: Set<RequestWarning>
+        get() = (stage as? PayOrderStage.Choose)?.check?.warnings.orEmpty() - RequestWarning.SAVED_PAYMENTS_LOST
+
+    /** The order may be paid already, and only the buyer's wallet knows. */
+    val asksWalletCheck: Boolean
+        get() =
+            when (stage) {
+                is PayOrderStage.Choose -> RequestWarning.SAVED_PAYMENTS_LOST in stage.check.warnings
+                is PayOrderStage.ChooseDirect -> stage.mayBePaid
+                else -> false
+            }
+
     /** What would be paid in Lightning, where a wallet can be picked. */
     val isLightning: Boolean
         get() =
@@ -132,8 +171,8 @@ data class PayOrderState(
     val canPay: Boolean
         get() =
             when (stage) {
-                is PayOrderStage.Choose -> option != null && (stage.check.warnings.isEmpty() || acceptsChanges)
-                is PayOrderStage.ChooseDirect -> true
+                is PayOrderStage.Choose -> option != null && (changes.isEmpty() || acceptsChanges) && (!asksWalletCheck || walletChecked)
+                is PayOrderStage.ChooseDirect -> !asksWalletCheck || walletChecked
                 else -> false
             }
 
@@ -148,7 +187,8 @@ data class PayOrderState(
 }
 
 /**
- * Pays one order: the request [requestId], or the newest that can be paid when it is null.
+ * Pays one order: the request [requestId], or when it is null the newest that can be paid at the
+ * moment the screen opens. One that comes later is only announced ([PayOrderState.newer]).
  * [direct] is the seller's own way to be paid without a request, when the checkout knows the total
  * is final. The rules are [OrderPayments]'; this only says what the buyer can do next.
  */
@@ -168,40 +208,75 @@ class PayOrderViewModel(
         val isBusy: Boolean = false,
         val option: PaymentOptionTag? = null,
         val payWith: PayWith? = null,
-        val accepted: Set<RequestWarning> = emptySet(),
+        val accepted: Accepted? = null,
+        /** The offer the buyer looked in their wallet for. */
+        val walletCheckedFor: PayOffer? = null,
+        val pin: Pin? = null,
         val notice: UserNotice? = null,
         /** A change makes the time be read again: an invoice ends without any message. */
         val at: Long = 0,
     )
 
-    private val form = MutableStateFlow(Form(at = now()))
+    private data class Accepted(
+        val offer: PayOffer,
+        val warnings: Set<RequestWarning>,
+    )
+
+    /** The request this screen is about; null for the order's own total. */
+    private data class Pin(
+        val requestId: String?,
+    )
+
+    private val form = MutableStateFlow(Form(at = now(), pin = pinOf()))
     private val _state = MutableStateFlow(read(form.value))
     val state: StateFlow<PayOrderState> = _state.asStateFlow()
 
     init {
         viewModelScope.launch(dispatcher) {
-            combine(book.orderFlow(key), payments.state, form) { _, _, form -> form }.collect { _state.value = read(it) }
+            combine(book.orderFlow(key), payments.state, form) { _, _, form -> form }.collect {
+                // The first thing there is to pay came after the screen opened.
+                if (it.pin == null) pinOf()?.let { pin -> form.update { form -> if (form.pin == null) form.copy(pin = pin) else form } }
+                _state.value = read(form.value)
+            }
         }
     }
 
     /** Checks the clock and the wallets again. */
     fun refresh() = form.update { it.copy(at = now()) }
 
-    /** The dialog opened again: what an earlier try said is old. */
-    fun opened() = form.update { if (it.isBusy) it else it.copy(notice = null, at = now()) }
+    /** The dialog opened again: what an earlier try said is old, and so is what the buyer agreed to. */
+    fun opened() = form.update { if (it.isBusy) it else it.opening(pinOf()) }
+
+    /** Shows the request that came later instead of the one on screen. */
+    fun openNewer() {
+        val newer = _state.value.newer?.request ?: return
+        form.update { if (it.isBusy) it else it.opening(Pin(newer.id)) }
+    }
+
+    private fun Form.opening(pin: Pin?) = copy(option = null, accepted = null, walletCheckedFor = null, notice = null, pin = pin, at = now())
 
     fun selectOption(option: PaymentOptionTag) = form.update { it.copy(option = option, notice = null) }
 
     fun selectWallet(payWith: PayWith) = form.update { it.copy(payWith = payWith, notice = null) }
 
-    /** Accepts the changes shown now; one that comes later is asked about again. */
+    /** Accepts the changes shown now, for the offer shown now; anything else is asked about again. */
     fun acceptChanges(accepts: Boolean) {
-        val shown = (_state.value.stage as? PayOrderStage.Choose)?.check?.warnings.orEmpty()
-        form.update { it.copy(accepted = if (accepts) shown else emptySet()) }
+        val shown = _state.value
+        form.update { it.copy(accepted = if (accepts) shown.offer?.let { offer -> Accepted(offer, shown.changes) } else null) }
     }
 
-    fun pay() {
-        val state = _state.value
+    /** The buyer looked in their wallet, and this order is not paid there. */
+    fun checkedWallet(isDone: Boolean) {
+        val offer = _state.value.offer
+        form.update { it.copy(walletCheckedFor = if (isDone) offer else null) }
+    }
+
+    /** Pays [seen], the offer that was on screen when the buyer tapped, and refuses anything else. */
+    fun pay(seen: PayOffer? = _state.value.offer) {
+        val state = read(form.value)
+        val offer = state.offer
+        if (seen == null || offer == null) return refresh()
+        if (offer != seen) return form.update { it.copy(notice = MarketNotice.PaymentChanged, at = now()) }
         if (!state.canPay) return
         run {
             when (val stage = state.stage) {
@@ -211,8 +286,8 @@ class PayOrderViewModel(
 
                 is PayOrderStage.ChooseDirect -> {
                     when (val direct = stage.direct) {
-                        is DirectPayment.ToLightningAddress -> payments.payDirectly(key, direct.address, payWith = state.payWith)
-                        is DirectPayment.WithEcash -> payments.payDirectlyWithEcash(key, direct.mints)
+                        is DirectPayment.ToLightningAddress -> payments.payDirectly(key, direct.address, state.walletChecked, state.payWith)
+                        is DirectPayment.WithEcash -> payments.payDirectlyWithEcash(key, direct.mints, state.walletChecked)
                     }
                 }
 
@@ -227,6 +302,13 @@ class PayOrderViewModel(
     fun checkAgain() = run { payments.checkAgain(key) }
 
     fun sendReceipt() = run { payments.sendReceipt(key) }
+
+    /** Ecash the seller never got goes back into the wallet. */
+    fun takeBack() =
+        run {
+            payments.takeBack(key)
+            null
+        }
 
     /** The buyer paid it in the other wallet; [proof] is what that wallet showed, if anything. */
     fun iPaid(proof: String? = null) {
@@ -282,15 +364,19 @@ class PayOrderViewModel(
                 outcome.notice
             }
 
-            // The request changed since it was drawn: the new check is on the screen now.
-            is OrderPaymentOutcome.NeedsConfirmation, is OrderPaymentOutcome.Blocked, null -> {
+            // Something came up since it was drawn: the new check is on the screen now.
+            is OrderPaymentOutcome.NeedsConfirmation -> {
+                MarketNotice.PaymentChanged
+            }
+
+            is OrderPaymentOutcome.Blocked, null -> {
                 null
             }
         }
 
     private fun read(form: Form): PayOrderState {
         val order = book[key]
-        val stage = if (form.isBusy) PayOrderStage.Paying else stageOf(order)
+        val stage = if (form.isBusy) PayOrderStage.Paying else stageOf(order, form.pin)
         val payers = payers()
         val option =
             (stage as? PayOrderStage.Choose)?.check?.let { check ->
@@ -298,24 +384,33 @@ class PayOrderViewModel(
                 form.option?.takeIf { it in payable } ?: payable.firstOrNull { it.medium == PaymentMedium.LIGHTNING } ?: payable.firstOrNull()
             }
         val picked = form.payWith?.takeIf { it !is PayWith.Wallet || payers.any { payer -> payer.id == it.id } }
-        return PayOrderState(
-            key = key,
-            order = order,
-            stage = stage,
-            option = option,
-            payers = payers,
-            payWith = picked?.takeIf { it != PayWith.PaymentOrder || payers.isNotEmpty() } ?: if (payers.isEmpty()) PayWith.AnotherWallet else PayWith.PaymentOrder,
-            acceptsChanges = stage is PayOrderStage.Choose && form.accepted.containsAll(stage.check.warnings),
-            notice = form.notice,
+        val seen =
+            PayOrderState(
+                key = key,
+                order = order,
+                stage = stage,
+                option = option,
+                payers = payers,
+                payWith = picked?.takeIf { it != PayWith.PaymentOrder || payers.isNotEmpty() } ?: if (payers.isEmpty()) PayWith.AnotherWallet else PayWith.PaymentOrder,
+                newer = order?.let { newerThan(form.pin, it) }?.let { payments.check(key, it) },
+                notice = form.notice,
+            )
+        val offer = seen.offer ?: return seen
+        return seen.copy(
+            acceptsChanges = form.accepted?.let { it.offer == offer && it.warnings.containsAll(seen.changes) } == true,
+            walletChecked = form.walletCheckedFor == offer,
         )
     }
 
-    private fun stageOf(order: MarketOrder?): PayOrderStage {
+    private fun stageOf(
+        order: MarketOrder?,
+        pin: Pin?,
+    ): PayOrderStage {
         val record = payments.paymentOf(key)
-        val request = order?.let { requestOf(it) }
+        val request = order?.let { it.requests.firstOrNull { request -> request.id == pin?.requestId } }
         when (record?.state) {
             OrderPaymentState.PAYING, OrderPaymentState.UNCLEAR -> {
-                return PayOrderStage.Unclear(record)
+                return PayOrderStage.Unclear(record, payments.isEcashLost(record))
             }
 
             OrderPaymentState.ELSEWHERE -> {
@@ -338,11 +433,11 @@ class PayOrderViewModel(
             val total = order.proposedSats?.takeIf { it > 0 }
             return when {
                 order.isConfirmed || order.hasPaymentClaim -> PayOrderStage.Paid(order.receipts.firstOrNull()?.amountInSats())
-                direct != null && total != null && !order.isClosed -> PayOrderStage.ChooseDirect(direct, total)
+                direct != null && total != null && !order.isClosed -> PayOrderStage.ChooseDirect(direct, total, payments.mayBePaidUnrecorded(key))
                 else -> PayOrderStage.NothingToPay
             }
         }
-        val check = PaymentRequestCheck.of(request, order, now())
+        val check = payments.check(key, request)
         return when {
             check.isPayable -> PayOrderStage.Choose(check)
             RequestBlocker.ALREADY_PAID in check.blockers -> PayOrderStage.Paid(order.receipts.firstOrNull()?.amountInSats() ?: check.amountInSats)
@@ -350,12 +445,27 @@ class PayOrderViewModel(
         }
     }
 
-    private fun requestOf(order: MarketOrder): PaymentRequestEvent? =
-        if (requestId != null) {
-            order.requests.firstOrNull { it.id == requestId }
-        } else {
-            order.liveRequests(now()).firstOrNull() ?: order.requests.firstOrNull()
+    /** What there is to pay now. Null when that is nothing yet. */
+    private fun pinOf(): Pin? {
+        if (requestId != null) return Pin(requestId)
+        val order = book[key] ?: return null
+        val request = order.liveRequests(now()).firstOrNull() ?: order.requests.firstOrNull()
+        return when {
+            request != null -> Pin(request.id)
+            direct != null && order.creation != null -> Pin(null)
+            else -> null
         }
+    }
+
+    private fun newerThan(
+        pin: Pin?,
+        order: MarketOrder,
+    ): PaymentRequestEvent? {
+        if (pin == null) return null
+        val shown = pin.requestId?.let { id -> order.requests.firstOrNull { it.id == id } ?: return null }
+        val newest = order.liveRequests(now()).firstOrNull() ?: return null
+        return newest.takeIf { shown == null || (it.id != shown.id && it.createdAt >= shown.createdAt) }
+    }
 
     class Factory(
         private val account: Account,

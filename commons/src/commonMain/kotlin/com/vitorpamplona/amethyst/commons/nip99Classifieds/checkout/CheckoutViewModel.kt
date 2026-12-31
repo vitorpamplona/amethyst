@@ -205,7 +205,12 @@ class CheckoutViewModel(
 
     /** Asks again for whatever didn't load: the seller, the options or a rate. */
     fun reload() {
-        if (_state.value.seller == null) loadSeller()
+        if (_state.value.seller
+                ?.seller
+                ?.isLoaded != true
+        ) {
+            loadSeller()
+        }
         loadListing()
         edit { it.copy(rates = it.rates.filterValues { rate -> rate is ExchangeRateLookup.Found }) }
     }

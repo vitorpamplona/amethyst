@@ -14110,6 +14110,7 @@
     <string name="market_ask_no_orders">This seller doesn't take orders in the app. Ask how to buy it.</string>
     <string name="market_ask_digital">Digital products can't be bought in the app on this device. Ask the seller how to get it.</string>
     <string name="market_seller_loading">Checking how this seller sells…</string>
+    <string name="market_seller_not_loaded">This seller's details didn't load. There may be another way to buy this.</string>
     <string name="market_choose_options">Choose options</string>
     <string name="market_choose_option">Choose: %1$s</string>
     <string name="market_choose_version">Version</string>
@@ -14228,6 +14229,12 @@
     <string name="market_pay_receipt_failed">Paid, but the seller doesn't know yet</string>
     <string name="market_pay_receipt_failed_help">You paid %1$s. The receipt did not go out. Sending it again costs nothing.</string>
     <string name="market_pay_receipt_send">Send the receipt</string>
+    <string name="market_pay_ecash_not_sent_help">%1$s of ecash left your wallet, but the seller didn't get it. Send it now, or put it back.</string>
+    <string name="market_notice_payment_changed">Something about this payment has changed. Nothing was paid. Read it again before you pay.</string>
+    <string name="market_pay_new_request">The seller sent a new request for %1$s.</string>
+    <string name="market_pay_new_request_no_amount">The seller sent a new request.</string>
+    <string name="market_pay_new_request_open">See the new request</string>
+    <string name="market_pay_take_back">Put it back in my wallet</string>
     <string name="market_pay_done">Payment sent</string>
     <string name="market_pay_done_help">The seller has your receipt and still has to confirm the payment.</string>
     <string name="market_pay_blocked">This can't be paid</string>

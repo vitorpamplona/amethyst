@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.T
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.invoice
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.lightning
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.preimage
+import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -49,6 +50,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -294,7 +296,162 @@ class PayOrderViewModelTest {
             assertIs<PayOrderStage.Paid>(pay.stage())
         }
 
+    @Test
+    fun anAcceptedTotalIsNotSwappedForAnother() =
+        runTest {
+            val shop = Shop()
+            val first = shop.request(22_000)
+            val pay = shop.open(this)
+            pay.acceptChanges(true)
+            assertTrue(pay.state.value.canPay)
+            val seen = pay.state.value.offer
+
+            val second = shop.request(100_000, at = T0 + 15, seed = 2)
+            assertEquals(first.id, assertIs<PayOrderStage.Choose>(pay.stage()).check.request.id, "the request on screen stays")
+            assertEquals(
+                second.id,
+                pay.state.value.newer
+                    ?.request
+                    ?.id,
+            )
+            assertFalse(pay.state.value.canPay, "that there are two now is new")
+
+            pay.openNewer()
+            assertEquals(100_000, pay.state.value.amountInSats)
+            assertFalse(pay.state.value.acceptsChanges)
+            pay.acceptChanges(true)
+            // Drawn before the new one was opened, tapped after.
+            pay.pay(seen)
+            assertTrue(shop.paid.isEmpty())
+            assertEquals(MarketNotice.PaymentChanged, pay.state.value.notice)
+            pay.pay()
+            assertEquals(100_000, assertIs<PayOrderStage.Paid>(pay.stage()).amountInSats)
+        }
+
+    @Test
+    fun theFirstRequestIsShownWhenItComesAndTheNextIsAnnounced() =
+        runTest {
+            val shop = Shop()
+            val pay = shop.open(this)
+            assertEquals(PayOrderStage.NothingToPay, pay.stage())
+            val first = shop.request()
+            assertEquals(first.id, assertIs<PayOrderStage.Choose>(pay.stage()).check.request.id)
+            pay.pay()
+            assertIs<PayOrderStage.Paid>(pay.stage())
+            shop.time = T0 + 30
+            val next = shop.request(5_000, at = T0 + 25, seed = 2)
+            assertIs<PayOrderStage.Paid>(pay.stage())
+            assertEquals(
+                next.id,
+                pay.state.value.newer
+                    ?.request
+                    ?.id,
+            )
+        }
+
+    @Test
+    fun aRequestDoesNotTakeThePlaceOfTheOrdersOwnTotal() =
+        runTest {
+            val shop = Shop()
+            val pay = shop.open(this, direct = DirectPayment.ToLightningAddress("shop@example.com"))
+            shop.request(100_000)
+            assertEquals(21_000, assertIs<PayOrderStage.ChooseDirect>(pay.stage()).amountInSats)
+            pay.openNewer()
+            assertEquals(100_000, assertIs<PayOrderStage.Choose>(pay.stage()).check.amountInSats)
+        }
+
+    @Test
+    fun lostPaymentsAreAskedAboutApartFromTheOtherChanges() =
+        runTest {
+            val shop = Shop()
+            shop.disk.value = MarketDeviceState(paymentsLostAt = T0 + 15)
+            shop.request(25_000)
+            val pay = shop.open(this)
+            assertEquals(setOf(RequestWarning.TOTAL_CHANGED, RequestWarning.SAVED_PAYMENTS_LOST), assertIs<PayOrderStage.Choose>(pay.stage()).check.warnings)
+            pay.acceptChanges(true)
+            assertFalse(pay.state.value.canPay, "the tick for the other total says nothing about the wallet")
+            pay.pay()
+            pay.acceptChanges(false)
+            pay.checkedWallet(true)
+            assertFalse(pay.state.value.canPay, "and the other way round")
+            pay.pay()
+            assertTrue(shop.paid.isEmpty())
+            pay.acceptChanges(true)
+            pay.pay()
+            assertIs<PayOrderStage.Paid>(pay.stage())
+            assertEquals(1, shop.paid.size)
+        }
+
+    @Test
+    fun aDirectPaymentAfterTheLossIsNotOfferedRightAway() =
+        runTest {
+            for (direct in listOf(DirectPayment.ToLightningAddress("shop@example.com"), DirectPayment.WithEcash(MINTS))) {
+                val shop = Shop()
+                shop.disk.value = MarketDeviceState(paymentsLostAt = T0 + 15)
+                val pay = shop.open(this, direct = direct)
+                assertIs<PayOrderStage.ChooseDirect>(pay.stage())
+                assertFalse(pay.state.value.canPay)
+                pay.pay()
+                assertEquals(0, shop.paid.size + shop.taken)
+                pay.checkedWallet(true)
+                pay.opened()
+                assertFalse(pay.state.value.canPay, "opened again, it is asked again")
+                pay.checkedWallet(true)
+                pay.pay()
+                assertIs<PayOrderStage.Paid>(pay.stage())
+                assertEquals(1, shop.paid.size + shop.taken)
+            }
+        }
+
+    /** The app dies in the middle of an ecash payment and starts again. */
+    private suspend fun Shop.crash(isTokenKept: Boolean) {
+        val killed: () -> Unit = { throw Killed() }
+        if (isTokenKept) afterKeep = killed else beforeKeep = killed
+        assertFailsWith<Killed> { payments.payDirectlyWithEcash(key, MINTS) }
+        afterKeep = {}
+        beforeKeep = {}
+    }
+
+    private class Killed : Throwable()
+
+    @Test
+    fun ecashThatNeverWentOutGoesBackOrOut() =
+        runTest {
+            val back = Shop()
+            back.crash(isTokenKept = true)
+            val pay = back.open(this, direct = DirectPayment.WithEcash(MINTS))
+            assertTrue(assertIs<PayOrderStage.ReceiptNotSent>(pay.stage()).record.canGoBack)
+            pay.takeBack()
+            assertEquals(listOf("cashuBtoken"), back.returned)
+            assertIs<PayOrderStage.ChooseDirect>(pay.stage())
+
+            val out = Shop()
+            out.crash(isTokenKept = true)
+            out.isOffline = true
+            val send = out.open(this, direct = DirectPayment.WithEcash(MINTS))
+            send.sendReceipt()
+            // The seller may have it now.
+            assertFalse(assertIs<PayOrderStage.ReceiptNotSent>(send.stage()).record.canGoBack)
+            send.takeBack()
+            assertTrue(out.returned.isEmpty())
+            assertNotNull(send.state.value.notice)
+            assertEquals(1, out.taken)
+        }
+
+    @Test
+    fun ecashLostInACrashIsNotPaidAgainByItself() =
+        runTest {
+            val shop = Shop()
+            shop.crash(isTokenKept = false)
+            val pay = shop.open(this, direct = DirectPayment.WithEcash(MINTS))
+            assertTrue(assertIs<PayOrderStage.Unclear>(pay.stage()).isEcashLost)
+            assertFalse(pay.state.value.canPay)
+            pay.pay()
+            assertEquals(1, shop.taken)
+        }
+
     private companion object {
+        val MINTS = listOf("https://mint.example")
         val FIRST = PaymentSource.Cashu
         val SECOND = PaymentSource.Nwc(NwcWalletEntryNorm("second", "Savings", Nip47WalletConnect.Nip47URINorm("b".repeat(64), NormalizedRelayUrl("wss://nwc.example/"), secret = "c".repeat(64))))
     }

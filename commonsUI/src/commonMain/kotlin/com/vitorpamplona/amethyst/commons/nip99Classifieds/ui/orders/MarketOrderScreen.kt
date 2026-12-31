@@ -513,6 +513,8 @@ private fun UnsettledPayment(
     when (payment?.state) {
         OrderPaymentState.PAID -> {
             ProblemCard(stringRes(Res.string.market_receipt_not_sent_title), stringRes(Res.string.market_notice_receipt_not_sent)) {
+                // Ecash the seller never got can also go back.
+                if (payment.canGoBack) TextButton(onClick = onOpenPayment) { Text(stringRes(Res.string.market_see_payment)) }
                 TextButton(onClick = onSendReceipt) { Text(stringRes(Res.string.market_send_receipt)) }
             }
         }

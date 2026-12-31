@@ -259,7 +259,7 @@ private fun ListingOffer(
         }
 
         if (state.action != ProductAction.Own) {
-            ProductChoices(state, page::pick, page::setQuantity, Modifier.padding(top = 12.dp))
+            ProductChoices(state, page::pick, page::setQuantity, page::retrySeller, Modifier.padding(top = 12.dp))
             // The bar under the page says why the seller has to be asked, or where the button leads.
             val hint = if (hasButton || state.action is ProductAction.ChooseVariant) productActionHint(state.action) else null
             hint?.let {

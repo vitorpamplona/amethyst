@@ -59,16 +59,22 @@ interface CheckoutSource {
 class AccountCheckoutSource(
     private val account: Account,
     private val timeoutMs: Long = 8_000,
+    /** How long a page waits to know how the seller sells. */
+    private val sellerTimeoutMs: Long = 5_000,
 ) : CheckoutSource {
     override suspend fun seller(product: ClassifiedsEvent): SellerInfo {
         val pubkey = product.pubKey
         val recommendation = AppRecommendationEvent.createAddress(pubkey, ClassifiedsEvent.KIND)
-        fetch(relaysOf(pubkey) + account.indexRelays(), Filter(kinds = PROFILE_KINDS, authors = listOf(pubkey)))
-        // Asked after the relay list: their own relays are where the rest is sure to be.
-        fetch(
-            relaysOf(pubkey),
-            Filter(kinds = PROFILE_KINDS, authors = listOf(pubkey)),
-            Filter(kinds = listOf(AppRecommendationEvent.KIND), authors = listOf(pubkey), tags = mapOf("d" to listOf(recommendation.dTag))),
+        val aboutThem =
+            arrayOf(
+                Filter(kinds = PROFILE_KINDS, authors = listOf(pubkey)),
+                Filter(kinds = listOf(AppRecommendationEvent.KIND), authors = listOf(pubkey), tags = mapOf("d" to listOf(recommendation.dTag))),
+            )
+        // Each relay by itself: their own are known once any of the others has their relay list.
+        askAndFollow(
+            timeoutMs = sellerTimeoutMs,
+            wanted = { (relaysOf(pubkey) + account.indexRelays()).map { it to null }.toSet() + missingApps(recommendation) },
+            ask = { (relay, app) -> if (app == null) fetch(listOf(relay), *aboutThem) else fetch(listOf(relay), filterOf(app)) },
         )
 
         val profile = cached<MetadataEvent>(MetadataEvent.createAddress(pubkey))
@@ -94,26 +100,32 @@ class AccountCheckoutSource(
                     .orEmpty(),
             app = appOf(recommendation, product),
             hasMessageRelays = user.dmInboxRelaysStrict() != null,
+            isLoaded = profile != null,
         )
     }
 
+    private fun appsIn(recommendation: Address) = cached<AppRecommendationEvent>(recommendation)?.recommendedApps(PlatformType.WEB).orEmpty().take(MAX_APPS)
+
+    /** The apps the seller recommends that aren't in the cache, and where they may be. */
+    private fun missingApps(recommendation: Address): Set<Pair<NormalizedRelayUrl, Address?>> =
+        appsIn(recommendation)
+            .filter { cached<AppDefinitionEvent>(it.address.normalized()) == null }
+            .flatMapTo(HashSet()) { app ->
+                (relaysOf(recommendation.pubKeyHex) + relaysOf(app.address.pubKeyHex) + listOfNotNull(app.relay)).map { it to app.address }
+            }
+
     /** The first app the seller recommends that has a web page for a listing. */
-    private suspend fun appOf(
+    private fun appOf(
         recommendation: Address,
         product: ClassifiedsEvent,
-    ): SellerApp? {
-        val apps = cached<AppRecommendationEvent>(recommendation)?.recommendedApps(PlatformType.WEB).orEmpty().take(MAX_APPS)
-        apps.filter { cached<AppDefinitionEvent>(it.address.normalized()) == null }.forEach { app ->
-            fetch(relaysOf(product.pubKey) + relaysOf(app.address.pubKeyHex) + listOfNotNull(app.relay), filterOf(app.address))
-        }
-        return apps.firstNotNullOfOrNull { app ->
+    ): SellerApp? =
+        appsIn(recommendation).firstNotNullOfOrNull { app ->
             val definition = cached<AppDefinitionEvent>(app.address.normalized()) ?: return@firstNotNullOfOrNull null
             val url = definition.linkTo(product.address(), PlatformType.WEB, relaysOf(product.pubKey).firstOrNull()) ?: return@firstNotNullOfOrNull null
             // It opens in a browser with a page that asks for money: never over plain http.
             if (!url.startsWith("https://", ignoreCase = true)) return@firstNotNullOfOrNull null
             SellerApp(definition.appMetaData()?.let { it.displayName?.ifBlank { null } ?: it.name?.ifBlank { null } }, url)
         }
-    }
 
     override suspend fun variationsOf(product: ClassifiedsEvent): List<ClassifiedsEvent> {
         if (product.productType()?.isVariable() != true) return emptyList()

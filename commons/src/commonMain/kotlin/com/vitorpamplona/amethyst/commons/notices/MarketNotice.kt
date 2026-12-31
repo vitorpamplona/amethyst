@@ -47,6 +47,9 @@ sealed interface MarketNotice : UserNotice {
     /** The order moved on, and this can no longer be done to it. */
     data object NotPossibleNow : MarketNotice
 
+    /** What would be paid is not what the buyer saw when they tapped: nothing was paid. */
+    data object PaymentChanged : MarketNotice
+
     /** The bitcoin price moved since the buyer saw the total: they have to look at the new one. */
     data object TotalChanged : MarketNotice
 
