@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.hosting
 import com.vitorpamplona.amethyst.commons.hosting.digitalocean.DigitalOceanProvider
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.nip78AppSpecific.RelaySettingsState
 import com.vitorpamplona.amethyst.commons.muteSets.MuteSetScreenHarness
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.metadata.filterAccountInfoAndListsFromKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -68,8 +69,8 @@ class AccountDeploymentSyncTest {
         val filters = filterAccountInfoAndListsFromKey(RelayUrlNormalizer.normalize("wss://relay.example/"), listOf(me), null)
         val asked = filters.map { it.filter }.filter { AppSpecificDataEvent.KIND in it.kinds.orEmpty() }
         assertEquals(1, asked.size, "one filter for Amethyst's own app data")
-        assertEquals(listOf("AmethystSettings", AccountDeploymentSync.D_TAG), asked.single().tags?.get("d"))
-        assertEquals(2, asked.single().limit, "room for both events")
+        assertEquals(listOf("AmethystSettings", AccountDeploymentSync.D_TAG, RelaySettingsState.D_TAG), asked.single().tags?.get("d"))
+        assertEquals(3, asked.single().limit, "room for every one of those events")
     }
 
     @Test
