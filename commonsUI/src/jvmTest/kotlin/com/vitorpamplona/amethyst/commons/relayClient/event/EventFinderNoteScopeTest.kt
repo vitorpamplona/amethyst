@@ -22,6 +22,8 @@ package com.vitorpamplona.amethyst.commons.relayClient.event
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.Lifecycle
@@ -242,6 +244,37 @@ class EventFinderNoteScopeTest {
                 scene.render()
             }
             assertEquals(listOf(edit), seen)
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun aNoteThatTakesAnothersPlaceDoesNotShowItsEdits() {
+        val author = cache.getOrCreateUser("01".repeat(32))
+        val edited = Note("0a".repeat(32))
+        edited.loadEvent(TextNoteEvent("0a".repeat(32), author.pubkeyHex, 1, emptyArray(), "text", ""), author, emptyList())
+        val edit = Note("0b".repeat(32))
+        edit.loadEvent(TextNoteModificationEvent("0b".repeat(32), author.pubkeyHex, 2, emptyArray(), "new text", ""), author, emptyList())
+        edited.addEdit(edit)
+        val shown = mutableStateOf(edited)
+
+        var seen: List<Note>? = null
+        val scene = render { seen = observeNoteModifications(shown.value, account, finder).value }
+
+        fun waitFor(expected: List<Note>?) {
+            val deadline = System.nanoTime() + 3_000_000_000
+            while (seen != expected && System.nanoTime() < deadline) {
+                Thread.sleep(20)
+                Snapshot.sendApplyNotifications()
+                scene.render()
+            }
+            assertEquals(expected, seen)
+        }
+        try {
+            waitFor(listOf(edit))
+            shown.value = notes[1]
+            waitFor(null)
         } finally {
             scene.close()
         }

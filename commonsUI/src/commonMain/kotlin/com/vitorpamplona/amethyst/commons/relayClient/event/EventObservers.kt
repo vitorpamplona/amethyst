@@ -454,6 +454,8 @@ fun observeNoteModifications(
     }
 
     return produceState<List<Note>?>(initialValue = null, note) {
+        // Another note's edits may still be here: nothing below replaces them if this one has none.
+        value = null
         val changes = note.flow().edits.stateFlow
         changes.first { note.edits.isNotEmpty() }
         changes
