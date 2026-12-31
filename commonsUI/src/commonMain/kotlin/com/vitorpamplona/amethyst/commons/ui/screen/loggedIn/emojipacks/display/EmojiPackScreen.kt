@@ -122,6 +122,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackBu
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
 import com.vitorpamplona.amethyst.commons.ui.note.ReactionsRow
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
+import com.vitorpamplona.amethyst.commons.ui.note.elements.MoreOptionsButton
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.listTitle
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.richtext.CreateTextWithEmoji
@@ -551,6 +552,13 @@ private fun EmojiPackHeader(
                     overflow = TextOverflow.Ellipsis,
                 )
                 PackByline(note, isOwner, info.emojis.size, accountViewModel, nav)
+            }
+
+            // The post's usual 3-dot menu: copy, share, bookmark, broadcast, report, delete, ...
+            if (note != null) {
+                Box(Modifier.align(Alignment.Top)) {
+                    MoreOptionsButton(baseNote = note, accountViewModel = accountViewModel, nav = nav)
+                }
             }
         }
 
