@@ -42,5 +42,14 @@ new digest: geode's own `update` method is off there, since `[personal].update_d
   the new one.
 - **A mistyped npub.** The order form checks its shape, not its checksum, so one wrong letter is paid
   for and then geode refuses to start. The customer fixes it by editing the deployment's settings.
-- **Upload size** is whatever LNVPS's web proxy allows. Ask before promising large files.
-- **Backups** stop geode while they copy its data. A volume can grow later but never shrink.
+- **Upload size** is whatever LNVPS's web proxy allows. Their operator sets no limit on the ingress, and
+  ingress-nginx's default refuses anything over 1 MB (HTTP 413). Ask what the cluster allows; with
+  the limit raised, geode took 150 MB files inside its 1 GB of memory.
+- **Quiet connections** are cut after 60 seconds by ingress-nginx's default `proxy-read-timeout`, since
+  geode sends no WebSocket pings. Clients reconnect. Ask LNVPS for a longer timeout.
+- **Backups** stop geode while they copy its data: under a minute for 220 MB. A volume can grow later
+  but never shrink.
+
+These come from a run of LNVPS's own API and operator against k3s and ingress-nginx on 2026-12-31. It
+covered ordering, payment, the three relays, uploads, a backup and its restore, a custom domain, and
+the stop when unpaid. LNVPS's real cluster may be configured differently.
