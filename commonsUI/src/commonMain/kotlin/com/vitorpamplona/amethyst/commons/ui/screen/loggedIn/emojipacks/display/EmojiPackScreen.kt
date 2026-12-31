@@ -26,6 +26,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,11 +41,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -52,7 +49,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconButton
@@ -61,6 +57,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,6 +72,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -87,6 +85,7 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.EmojiPackUseButton
 import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.EmojiPreviewDialog
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
+import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.event.EventFinderFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserName
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.add_emoji_fab
@@ -106,27 +105,31 @@ import com.vitorpamplona.amethyst.commons.resources.kind_emoji_packs
 import com.vitorpamplona.amethyst.commons.resources.my_emoji_list_by_author
 import com.vitorpamplona.amethyst.commons.resources.quick_action_delete
 import com.vitorpamplona.amethyst.commons.resources.remove
-import com.vitorpamplona.amethyst.commons.resources.replies
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionRow
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionSection
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
+import com.vitorpamplona.amethyst.commons.ui.layouts.LocalDisappearingScaffoldPadding
+import com.vitorpamplona.amethyst.commons.ui.layouts.LocalFeedSidePadding
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.FabBottomBarPadded
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
-import com.vitorpamplona.amethyst.commons.ui.note.CommentIcon
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
 import com.vitorpamplona.amethyst.commons.ui.note.ReactionsRow
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.listTitle
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.richtext.CreateTextWithEmoji
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.ThreadFeedView
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.dal.ThreadFeedViewModel
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.datasources.ThreadFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -134,6 +137,7 @@ import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.launch
+import kotlin.math.max
 
 /** Wide windows keep the pack readable instead of stretching its header across the screen. */
 private val MaxPackWidth = 960.dp
@@ -142,6 +146,8 @@ private val MaxPackWidth = 960.dp
 private val EmojiCardMinWidth = 112.dp
 private val EmojiCardShape = RoundedCornerShape(16.dp)
 private val EmojiImageSize = 64.dp
+private val EmojiGap = 12.dp
+private val PackPadding = 16.dp
 
 private val CoverSize = 88.dp
 private val CoverShape = RoundedCornerShape(20.dp)
@@ -218,7 +224,7 @@ private fun PackScaffold(
     }
 }
 
-/** Someone else's pack: everything a reader needs to decide, and the toggle to use it. */
+/** Someone else's pack: everything a reader needs to decide, the toggle to use it, and the talk. */
 @Composable
 private fun ReaderEmojiPackView(
     note: AddressableNote,
@@ -242,23 +248,25 @@ private fun ReaderEmojiPackView(
         }
 
     PackScaffold(caption = info?.title ?: "", nav = nav) {
-        info?.let { current ->
-            EmojiGrid(
-                emojis = current.emojis,
-                header = {
-                    EmojiPackHeader(
-                        info = current,
-                        note = note,
-                        isOwner = false,
-                        onEdit = null,
-                        onImport = null,
-                        accountViewModel = accountViewModel,
-                        nav = nav,
-                    )
-                },
-                onOpen = { preview = it.emoji },
-            )
-        }
+        PackThread(
+            note = note,
+            info = info,
+            header = { current ->
+                EmojiPackHeader(
+                    info = current,
+                    note = note,
+                    isOwner = false,
+                    onEdit = null,
+                    onImport = null,
+                    accountViewModel = accountViewModel,
+                    nav = nav,
+                )
+            },
+            emptyBody = null,
+            onOpen = { preview = it.emoji },
+            accountViewModel = accountViewModel,
+            nav = nav,
+        )
     }
 
     preview?.let { emoji ->
@@ -289,6 +297,27 @@ private fun OwnEmojiPackView(
 
     val caption = pack?.let { listTitle(it.title, it.identifier, Res.string.kind_emoji_packs) } ?: ""
 
+    // Collapse to one cell per (shortcode, visibility). A pack can carry duplicate shortcodes:
+    // NIP-30 puts no uniqueness constraint on emoji tags, so foreign packs and ones edited by older
+    // versions of this app may repeat them. Two same-code cells in the same visibility bucket are
+    // indistinguishable to the user and share one delete path (removeEmoji deletes by shortcode,
+    // so it would drop both), and their identical keys would crash the list. distinctBy keeps the
+    // first. Dedup on code + visibility so a legit public/private pair of the same shortcode (told
+    // apart by the lock badge, deleted separately) survives.
+    val info =
+        remember(pack, caption) {
+            pack?.let { currentPack ->
+                PackHeaderInfo(
+                    title = caption,
+                    image = currentPack.image?.takeIf { it.isNotBlank() },
+                    description = currentPack.description?.takeIf { it.isNotBlank() },
+                    emojis =
+                        (currentPack.publicEmojis.map { PackEmoji(it, false) } + currentPack.privateEmojis.map { PackEmoji(it, true) })
+                            .distinctBy { it.emoji.code to it.isPrivate },
+                )
+            }
+        }
+
     PackScaffold(
         caption = caption,
         nav = nav,
@@ -309,60 +338,30 @@ private fun OwnEmojiPackView(
             }
         },
     ) {
-        pack?.let { currentPack ->
-            // Collapse to one cell per (shortcode, visibility). A pack can carry
-            // duplicate shortcodes: NIP-30 puts no uniqueness constraint on emoji
-            // tags, so foreign packs and ones edited by older versions of this app
-            // may repeat them. Two same-code cells in the same visibility
-            // bucket are indistinguishable to the user and share one delete path
-            // (removeEmoji deletes by shortcode, so it would drop both), and their
-            // identical keys would crash the LazyGrid. distinctBy keeps the first.
-            // Dedup on code + visibility so a legit public/private pair of the same
-            // shortcode (told apart by the lock badge, deleted separately) survives.
-            val info =
-                remember(currentPack, caption) {
-                    PackHeaderInfo(
-                        title = caption,
-                        image = currentPack.image?.takeIf { it.isNotBlank() },
-                        description = currentPack.description?.takeIf { it.isNotBlank() },
-                        emojis =
-                            (currentPack.publicEmojis.map { PackEmoji(it, false) } + currentPack.privateEmojis.map { PackEmoji(it, true) })
-                                .distinctBy { it.emoji.code to it.isPrivate },
-                    )
-                }
-            val onEdit = { nav.nav(Route.EmojiPackMetadataEdit(currentPack.identifier)) }
-
-            if (info.emojis.isEmpty()) {
-                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (note != null) {
+            val identifier = pack?.identifier
+            PackThread(
+                note = note,
+                info = info,
+                header = { current ->
                     EmojiPackHeader(
-                        info = info,
+                        info = current,
                         note = note,
                         isOwner = true,
-                        onEdit = onEdit,
-                        onImport = null,
+                        onEdit = identifier?.let { { nav.nav(Route.EmojiPackMetadataEdit(it)) } },
+                        // An empty pack's body offers Import itself.
+                        onImport = if (current.emojis.isEmpty()) null else ({ showImportDialog = true }),
                         accountViewModel = accountViewModel,
                         nav = nav,
-                        modifier = Modifier.widthIn(max = MaxPackWidth).padding(16.dp),
                     )
-                    EmptyEmojiPack(onImport = { showImportDialog = true })
-                }
-            } else {
-                EmojiGrid(
-                    emojis = info.emojis,
-                    header = {
-                        EmojiPackHeader(
-                            info = info,
-                            note = note,
-                            isOwner = true,
-                            onEdit = onEdit,
-                            onImport = { showImportDialog = true },
-                            accountViewModel = accountViewModel,
-                            nav = nav,
-                        )
-                    },
-                    onOpen = { selected = it },
-                )
-            }
+                },
+                emptyBody = { EmptyEmojiPack(onImport = { showImportDialog = true }) },
+                onOpen = { selected = it },
+                accountViewModel = accountViewModel,
+                nav = nav,
+                // Keeps the last reply clear of the "Add emoji" FAB.
+                bottomSpace = 96.dp,
+            )
         }
     }
 
@@ -424,9 +423,85 @@ private fun OwnEmojiPackView(
 }
 
 /**
+ * The pack as a thread: its header, every emoji, then the reactions row (likes, zaps, boosts,
+ * replies, Share) and every reply under it, exactly as the thread screen draws them. The pack
+ * takes the place of the thread's root card, so nothing about it shows twice.
+ */
+@Composable
+private fun PackThread(
+    note: AddressableNote,
+    info: PackHeaderInfo?,
+    header: @Composable (PackHeaderInfo) -> Unit,
+    emptyBody: (@Composable () -> Unit)?,
+    onOpen: (PackEmoji) -> Unit,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+    bottomSpace: Dp = 0.dp,
+) {
+    val noteId = note.idHex
+    val feedViewModel: ThreadFeedViewModel =
+        rememberViewModel(
+            key = noteId + "NostrThreadFeedViewModel",
+            factory = ThreadFeedViewModel.Factory(accountViewModel.account, noteId),
+        )
+
+    WatchLifecycleAndUpdateModel(feedViewModel)
+    ThreadFilterAssemblerSubscription(noteId, accountViewModel)
+    // Loads every post of this thread.
+    EventFinderFilterAssemblerSubscription(note, accountViewModel)
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val sidePadding = LocalFeedSidePadding.current
+        val usable = maxWidth - sidePadding * 2 - PackPadding * 2
+        val columns = max(1, ((usable + EmojiGap) / (EmojiCardMinWidth + EmojiGap)).toInt())
+
+        // The thread's list pads its bottom by this, so the last reply clears the owner's FAB.
+        CompositionLocalProvider(LocalDisappearingScaffoldPadding provides PaddingValues(bottom = bottomSpace)) {
+            ThreadFeedView(noteId, feedViewModel, accountViewModel, nav) { _ ->
+                if (info != null) {
+                    item(key = "pack-header") {
+                        Box(Modifier.padding(start = PackPadding, end = PackPadding, top = PackPadding, bottom = 8.dp)) { header(info) }
+                    }
+                    if (info.emojis.isEmpty()) {
+                        emptyBody?.let { body -> item(key = "pack-empty") { body() } }
+                    } else {
+                        val rows = info.emojis.chunked(columns)
+                        items(rows.size, key = { "pack-row-$columns-$it" }) { index ->
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = PackPadding).padding(bottom = EmojiGap),
+                                horizontalArrangement = Arrangement.spacedBy(EmojiGap),
+                            ) {
+                                val row = rows[index]
+                                row.forEach { item ->
+                                    Box(Modifier.weight(1f)) { EmojiCard(item = item, onClick = { onOpen(item) }) }
+                                }
+                                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
+                    }
+                }
+                item(key = "pack-reactions") {
+                    Column(Modifier.padding(horizontal = 4.dp)) {
+                        ReactionsRow(
+                            baseNote = note,
+                            showReactionDetail = true,
+                            addPadding = true,
+                            editState = null,
+                            accountViewModel = accountViewModel,
+                            nav = nav,
+                        )
+                    }
+                    HorizontalDivider(thickness = DividerThickness)
+                }
+            }
+        }
+    }
+}
+
+/**
  * The top of the pack: its cover, title, author and size, its description, then the actions.
- * Everyone gets Use / In use, Replies and the note's reactions row; the owner also gets Edit and, unless the empty
- * pack's body already offers it ([onImport] null), Import.
+ * Everyone gets Use / In use; the owner also gets Edit and, unless the empty pack's body already
+ * offers it ([onImport] null), Import. The reactions row and the replies follow the emojis.
  */
 @Composable
 private fun EmojiPackHeader(
@@ -496,7 +571,6 @@ private fun EmojiPackHeader(
         ) {
             if (note != null) {
                 EmojiPackUseButton(note, accountViewModel)
-                RepliesButton(note, nav)
             }
             // The owner's tools stay icons so the row fits a phone: Add emoji is the FAB, and an
             // empty pack offers Import in its body as well.
@@ -505,22 +579,6 @@ private fun EmojiPackHeader(
             }
             if (onImport != null) {
                 PackIconButton(MaterialSymbols.Upload, stringRes(Res.string.emoji_import_title), onImport)
-            }
-        }
-
-        // Likes, zaps, boosts, replies and Share, as on every other note: the pack is a post.
-        if (note != null) {
-            Column {
-                HorizontalDivider()
-                ReactionsRow(
-                    baseNote = note,
-                    showReactionDetail = true,
-                    addPadding = false,
-                    editState = null,
-                    accountViewModel = accountViewModel,
-                    nav = nav,
-                )
-                HorizontalDivider()
             }
         }
     }
@@ -559,22 +617,6 @@ private fun PackByline(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-    }
-}
-
-/**
- * Opens the pack's thread to read what people said. The reactions row below counts the replies,
- * and its reply button writes one; this is the way to read them.
- */
-@Composable
-private fun RepliesButton(
-    note: AddressableNote,
-    nav: INav,
-) {
-    OutlinedButton(onClick = { nav.nav(Route.Note(note.idHex)) }, modifier = Modifier.height(36.dp)) {
-        CommentIcon(Modifier.size(18.dp), LocalContentColor.current)
-        Spacer(Modifier.width(8.dp))
-        Text(stringRes(Res.string.replies))
     }
 }
 
@@ -650,40 +692,6 @@ fun EmptyEmojiPack(onImport: () -> Unit) {
         }
         // Keeps the content clear of the "Add emoji" FAB below it.
         Spacer(Modifier.height(72.dp))
-    }
-}
-
-/**
- * The pack's [header], then every emoji as a card holding its image and its `:shortcode:`, so a
- * reader can see at a glance what each one is called. Tapping a card (or long-pressing it, as
- * before) calls [onOpen].
- */
-@Composable
-private fun EmojiGrid(
-    emojis: List<PackEmoji>,
-    header: @Composable () -> Unit,
-    onOpen: (PackEmoji) -> Unit,
-) {
-    val gridState = rememberLazyGridState()
-
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = EmojiCardMinWidth),
-        state = gridState,
-        modifier = Modifier.widthIn(max = MaxPackWidth).fillMaxSize().keyboardScrollable(gridState),
-        // The bottom clears the "Add emoji" FAB, so the last row is never under it.
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
-            Box(Modifier.padding(bottom = 8.dp)) { header() }
-        }
-        items(emojis, key = { "${it.emoji.code}-${if (it.isPrivate) "priv" else "pub"}" }) { item ->
-            EmojiCard(
-                item = item,
-                onClick = { onOpen(item) },
-            )
-        }
     }
 }
 
