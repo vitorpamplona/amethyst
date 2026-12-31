@@ -69,14 +69,7 @@ class LocalGit(
     /** Ends every git that runs here and starts no other: for a program that is exiting, so that nothing it started writes on. */
     fun stop() {
         stopped = true
-        val ended = running.toList().flatMap { stopWithChildren(it) + it.toHandle() }
-        ended.forEach {
-            try {
-                it.onExit().get(STOP_MILLIS, TimeUnit.MILLISECONDS)
-            } catch (_: TimeoutException) {
-                // Killed already; the system is slow to say so.
-            }
-        }
+        end(running.toList())
     }
 
     /** `git --version`, checked once: config from the environment needs git 2.31, a three-way apply on an index alone 2.32. */
@@ -138,7 +131,7 @@ class LocalGit(
         running += process
         try {
             // [stop] may have looked before this one was there to see.
-            if (stopped) stopWithChildren(process)
+            if (stopped) end(listOf(process))
             return finish(process, network, input)
         } finally {
             running -= process
@@ -173,11 +166,11 @@ class LocalGit(
                 }
             } catch (e: InterruptedException) {
                 // The caller gave up: git goes too, with what it started.
-                stopWithChildren(process)
+                end(listOf(process))
                 throw e
             }
         if (!finished) {
-            stopWithChildren(process)
+            end(listOf(process))
             return GitOutput(REFUSED, stdout.text(), "git timed out after ${network?.timeoutSeconds}s")
         }
         return GitOutput(process.exitValue(), stdout.text(), stderr.text())
@@ -227,12 +220,25 @@ class LocalGit(
         this["GIT_CONFIG_COUNT"] = (next + 1).toString()
     }
 
-    /** The parent goes first: one that sees its child die moves on to its next step. */
-    private fun stopWithChildren(process: Process): List<ProcessHandle> {
-        val children = process.descendants().toList()
-        process.destroyForcibly()
-        children.forEach { it.destroyForcibly() }
-        return children
+    /**
+     * Kills [processes] and what they started, and waits until they are gone: Windows deletes no folder
+     * one of them still runs in. The parent goes first: one that sees its child die moves on to its next step.
+     */
+    private fun end(processes: List<Process>) {
+        val killed =
+            processes.flatMap { process ->
+                val children = process.descendants().toList()
+                process.destroyForcibly()
+                children.forEach { it.destroyForcibly() }
+                children + process.toHandle()
+            }
+        killed.forEach {
+            try {
+                it.onExit().get(STOP_MILLIS, TimeUnit.MILLISECONDS)
+            } catch (_: TimeoutException) {
+                // Killed already; the system is slow to say so.
+            }
+        }
     }
 
     /** Reads a stream on a thread of its own, keeping all of it or its end, and passing it on to [tee]. */
