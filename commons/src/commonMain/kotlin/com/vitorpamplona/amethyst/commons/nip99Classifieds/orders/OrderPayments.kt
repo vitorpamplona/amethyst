@@ -44,12 +44,30 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+/** Which wallet pays a Lightning invoice. */
+sealed interface PayWith {
+    /** The user's payment order: the first wallet that can. */
+    data object PaymentOrder : PayWith
+
+    /** The in-app wallet [id] and no other. */
+    data class Wallet(
+        val id: String,
+    ) : PayWith
+
+    /** An app outside this one: the answer is [OrderPaymentOutcome.PayElsewhere]. */
+    data object AnotherWallet : PayWith
+}
+
 /** What pays an order: the account's own payers in the app, whatever amy has in a terminal. */
 interface OrderWallet {
     /** Whether an in-app payer can pay an invoice. Without one, the invoice goes to another wallet. */
     fun canPayInvoices(): Boolean
 
-    suspend fun payInvoice(bolt11: String): InvoiceOutcome
+    /** [payer] is the id of the one wallet that may pay; null leaves it to the payment order. */
+    suspend fun payInvoice(
+        bolt11: String,
+        payer: String? = null,
+    ): InvoiceOutcome
 
     /**
      * An invoice of [sats] from a Lightning address.
@@ -180,6 +198,22 @@ class OrderPayments(
     /** The last payment made for the order, settled or not. */
     fun paymentOf(key: OrderKey): OrderPaymentRecord? = store.paymentOf(key)
 
+    /** [request] against its order at this moment, with what only this device knows: [pay] asks for the same warnings. */
+    fun check(
+        key: OrderKey,
+        request: PaymentRequestEvent,
+    ): PaymentRequestCheck {
+        val seen = PaymentRequestCheck.of(request, book[key], now())
+        if (!seen.isPayable) return seen
+        // This device remembers a payment even when its receipt isn't loaded.
+        val known =
+            buildSet {
+                if (paidBefore(key) { true } != null) add(RequestWarning.PAID_BEFORE)
+                if (mayBePaidUnrecorded(key)) add(RequestWarning.SAVED_PAYMENTS_LOST)
+            }
+        return seen.copy(warnings = seen.warnings + known)
+    }
+
     /**
      * Pays [request] with [option]. The request is checked again here, right before paying.
      * [accepted] are the warnings the buyer saw and said yes to.
@@ -189,24 +223,18 @@ class OrderPayments(
         request: PaymentRequestEvent,
         option: PaymentOptionTag,
         accepted: Set<RequestWarning> = emptySet(),
+        payWith: PayWith = PayWith.PaymentOrder,
     ): OrderPaymentOutcome =
         paying {
             unsettled(key, option.bolt11())?.let { return@paying it }
             paidBefore(key) { it.requestId == request.id || it.reference.equals(option.bolt11(), ignoreCase = true) }?.let { return@paying it }
 
-            val seen = PaymentRequestCheck.of(request, book[key], now())
-            // This device remembers a payment even when its receipt isn't loaded.
-            val known =
-                buildSet {
-                    if (paidBefore(key) { true } != null) add(RequestWarning.PAID_BEFORE)
-                    if (mayBePaidUnrecorded(key)) add(RequestWarning.SAVED_PAYMENTS_LOST)
-                }
-            val check = if (seen.isPayable) seen.copy(warnings = seen.warnings + known) else seen
+            val check = check(key, request)
             val amount = check.amountInSats
             if (!check.isPayable || amount == null || check.option(option)?.isPayable != true) return@paying OrderPaymentOutcome.Blocked(check)
             if (!accepted.containsAll(check.warnings)) return@paying OrderPaymentOutcome.NeedsConfirmation(check)
 
-            payOption(key, request.id, option, amount, request.requestExpiration())
+            payOption(key, request.id, option, amount, request.requestExpiration(), payWith)
         }
 
     /**
@@ -218,13 +246,14 @@ class OrderPayments(
         key: OrderKey,
         lightningAddress: String,
         walletChecked: Boolean = false,
+        payWith: PayWith = PayWith.PaymentOrder,
     ): OrderPaymentOutcome =
         paying {
             unsettled(key, null)?.let { return@paying it }
             paidBefore(key) { true }?.let { return@paying it }
             if (!walletChecked && mayBePaidUnrecorded(key)) return@paying OrderPaymentOutcome.NotPaid(MarketNotice.SavedPaymentsLost)
             val amount = directAmount(key)
-            payOption(key, null, PaymentOptionTag(PaymentMedium.LIGHTNING, lightningAddress), amount, null)
+            payOption(key, null, PaymentOptionTag(PaymentMedium.LIGHTNING, lightningAddress), amount, null, payWith)
         }
 
     /** [payDirectly] with ecash of one of the seller's [mints], for sellers who prefer `ecash`. */
@@ -360,6 +389,7 @@ class OrderPayments(
         option: PaymentOptionTag,
         amount: Long,
         requestExpiration: Long?,
+        payWith: PayWith,
     ): OrderPaymentOutcome {
         val address = option.lightningAddress()
         val bolt11 =
@@ -383,8 +413,8 @@ class OrderPayments(
             val elsewhere = PaymentElsewhere(key, requestId, option.mediumCode, bolt11, amount)
             // No payer here takes an amount beside the invoice, so one without an amount is typed into another wallet.
             val hasAmount = LnInvoiceUtil.parseInvoice(bolt11)?.amountMsat != null
-            if (!hasAmount || !wallet.canPayInvoices()) return OrderPaymentOutcome.PayElsewhere(elsewhere)
-            return payInvoice(elsewhere.record(OrderPaymentState.PAYING, null))
+            if (!hasAmount || payWith == PayWith.AnotherWallet || !wallet.canPayInvoices()) return OrderPaymentOutcome.PayElsewhere(elsewhere)
+            return payInvoice(elsewhere.record(OrderPaymentState.PAYING, null).copy(payer = (payWith as? PayWith.Wallet)?.id))
         }
 
         if (option.medium == PaymentMedium.ECASH) {
@@ -415,7 +445,7 @@ class OrderPayments(
 
         val outcome =
             try {
-                wallet.payInvoice(record.reference)
+                wallet.payInvoice(record.reference, record.payer)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -533,13 +563,12 @@ class OrderPayments(
         }
 
     /** Ecash whose token was not kept never reached the seller, unless its receipt says it did; any other payment may have. */
-    private fun OrderPaymentRecord.unclearNotice(): MarketNotice {
-        val isLost = isUnclear && medium == PaymentMedium.ECASH.code && key?.let { book[it] }?.hasPaymentClaim != true
-        return if (isLost) MarketNotice.EcashUnclear else MarketNotice.PaymentUnclear
-    }
+    fun isEcashLost(record: OrderPaymentRecord): Boolean = record.isUnclear && record.medium == PaymentMedium.ECASH.code && record.key?.let { book[it] }?.hasPaymentClaim != true
+
+    private fun OrderPaymentRecord.unclearNotice(): MarketNotice = if (isEcashLost(this)) MarketNotice.EcashUnclear else MarketNotice.PaymentUnclear
 
     /** The saved payments of before a damaged file are gone, and this order is from then: it may be paid already. */
-    private fun mayBePaidUnrecorded(key: OrderKey): Boolean {
+    fun mayBePaidUnrecorded(key: OrderKey): Boolean {
         val lostAt = store.flow.value.paymentsLostAt ?: return false
         return (book[key]?.creation?.createdAt ?: 0L) <= lostAt
     }

@@ -102,17 +102,28 @@ class OrderDeskTest {
     private class NoWallet : OrderWallet {
         override fun canPayInvoices() = false
 
-        override suspend fun payInvoice(bolt11: String): InvoiceOutcome = error("nothing may be paid here")
+        override suspend fun payInvoice(
+            bolt11: String,
+            payer: String?,
+        ): InvoiceOutcome = error("nothing may be paid here")
 
         override suspend fun invoiceFor(
             lightningAddress: String,
             sats: Long,
         ): String = error("nothing may be paid here")
 
-        override suspend fun takeEcash(
+        override suspend fun ecashMint(
             mints: List<String>,
             sats: Long,
-        ): EcashSent = error("nothing may be paid here")
+        ): String = error("nothing may be paid here")
+
+        override suspend fun takeEcash(
+            mint: String,
+            sats: Long,
+            keep: suspend (String) -> Unit,
+        ): String = error("nothing may be paid here")
+
+        override suspend fun returnEcash(token: String) = error("nothing may be paid here")
     }
 
     private class Shop(

@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout
 
 import androidx.compose.runtime.Immutable
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.metadata.tags.PaymentPreference
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
@@ -31,7 +32,18 @@ import com.vitorpamplona.quartz.nip99Classifieds.tags.VisibilityTag
 data class SellerApp(
     val name: String?,
     val url: String,
-)
+) {
+    /** Where the link really goes, whatever [name] says. */
+    val host: String
+        get() =
+            url
+                .substringAfter("://")
+                .substringBefore('/')
+                .substringBefore('?')
+                .substringBefore('#')
+                .substringAfterLast('@')
+                .lowercase()
+}
 
 /** What a seller published about selling. */
 @Immutable
@@ -58,6 +70,9 @@ enum class AskReason {
 
     /** An ordinary NIP-99 ad: nothing says its seller's app reads orders. */
     DOES_NOT_TAKE_ORDERS,
+
+    /** A digital product on a platform whose store doesn't let apps sell them. */
+    NO_DIGITAL_SALES_HERE,
 }
 
 /** The one main button on a listing. */
@@ -98,11 +113,12 @@ data class SellerCheckoutOptions(
     val directPayment: DirectPayment?,
 ) {
     companion object {
-        /** [me] is the buyer. For a `variable` product pass the parent: its variations are chosen in the checkout. */
+        /** [me] is the buyer. For a `variable` product pass the parent: its variations are chosen in the checkout. [sellsDigitalGoods] is the platform's rule. */
         fun of(
             product: ClassifiedsEvent,
             seller: SellerInfo,
             me: HexKey?,
+            sellsDigitalGoods: Boolean = true,
         ): SellerCheckoutOptions {
             val direct =
                 when (seller.preference) {
@@ -110,22 +126,29 @@ data class SellerCheckoutOptions(
                     PaymentPreference.LUD16 -> seller.lightningAddress?.let { DirectPayment.ToLightningAddress(it) }
                     PaymentPreference.ECASH -> seller.ecashMints.ifEmpty { null }?.let { DirectPayment.WithEcash(it) }
                 }
-            return SellerCheckoutOptions(seller, action(product, seller, me), direct)
+            return SellerCheckoutOptions(seller, action(product, seller, me, sellsDigitalGoods), direct)
         }
 
         private fun action(
             product: ClassifiedsEvent,
             seller: SellerInfo,
             me: HexKey?,
+            sellsDigitalGoods: Boolean,
         ): CheckoutAction {
             if (product.pubKey == me) return CheckoutAction.Own
             val isFamily = product.productType()?.isVariable() == true
+            if (hasEnded(product)) return CheckoutAction.Ask(AskReason.NOT_FOR_SALE)
             if (!isFamily && MarketMoney.of(product.price()) == null) return CheckoutAction.Ask(AskReason.NO_PRICE)
             if (!isFamily && !product.isForSale()) return CheckoutAction.Ask(AskReason.NOT_FOR_SALE)
+            // Their app would sell it too.
+            if (!sellsDigitalGoods && product.deliveryNeed() == DeliveryNeed.NONE) return CheckoutAction.Ask(AskReason.NO_DIGITAL_SALES_HERE)
             if (seller.preference == PaymentPreference.MANUAL && seller.app != null) return CheckoutAction.OpenApp(seller.app)
             if (!seller.statesPreference && !product.isOpenMarketsListing()) return CheckoutAction.Ask(AskReason.DOES_NOT_TAKE_ORDERS)
             return CheckoutAction.Buy
         }
+
+        /** Sold, ended, withdrawn or out of stock, whoever sells it. A family's own stock says nothing. */
+        fun hasEnded(product: ClassifiedsEvent): Boolean = product.listingStatus()?.gone == true
 
         /** It carries what only the shops that take orders write. */
         private fun ClassifiedsEvent.isOpenMarketsListing(): Boolean = productType() != null || stock() != null || shippingOptions().isNotEmpty()

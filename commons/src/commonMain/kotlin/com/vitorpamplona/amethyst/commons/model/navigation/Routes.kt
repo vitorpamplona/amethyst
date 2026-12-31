@@ -383,6 +383,14 @@ sealed class Route {
 
     @Serializable object Products : Route()
 
+    /**
+     * Orders the kind-30402 listing [address] from its seller. [quantity] is where its field starts.
+     */
+    @Serializable data class Checkout(
+        val address: String,
+        val quantity: Long = 1,
+    ) : Route()
+
     /** The user's own shop: their listings, collections, shipping options and how they are paid. */
     @Serializable object MyShop : Route()
 

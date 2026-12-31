@@ -25,7 +25,10 @@ import com.vitorpamplona.amethyst.commons.chats.ui.NewConversationScreen
 import com.vitorpamplona.amethyst.commons.llamagarden.ui.AddTorrentScreen
 import com.vitorpamplona.amethyst.commons.llamagarden.ui.RequestModelScreen
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ListingPageMaxWidth
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.browse.SavedProductsScreen
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.checkout.CheckoutScreen
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.checkout.listingAddress
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.MarketOrderScreen
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.MyOrdersScreen
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.reviews.WriteReviewScreen
@@ -42,6 +45,8 @@ import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.BlossomBlobMan
 import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.BlossomImportScreen
 import com.vitorpamplona.amethyst.commons.ui.actions.nestsServers.NestsServersScreen
 import com.vitorpamplona.amethyst.commons.ui.actions.paymentTargets.PaymentTargetsScreen
+import com.vitorpamplona.amethyst.commons.ui.layouts.CappedScreenContent
+import com.vitorpamplona.amethyst.commons.ui.layouts.FeedContentMaxWidth
 import com.vitorpamplona.amethyst.commons.ui.note.PayViaIntentScreen
 import com.vitorpamplona.amethyst.commons.ui.note.UpdateReactionTypeScreen
 import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.ReplyCommentPostScreen
@@ -423,6 +428,10 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.MyOrders> { MyOrdersScreen(openSelling = false, accountViewModel, nav) }
     composableFromEnd<Route.ShopOrders> { MyOrdersScreen(openSelling = true, accountViewModel, nav) }
     composableFromEndArgs<Route.MarketOrder> { MarketOrderScreen(it.orderKey, accountViewModel, nav) }
+    composableFromEndArgs<Route.Checkout>(capWidth = false) {
+        val address = Address.parse(it.address)
+        if (address == null) UnavailableScreen(nav) else CheckoutScreen(address, it.quantity, accountViewModel, nav)
+    }
     composerArgs<Route.EditProduct>(ComposerSize.FORM) {
         EditProductScreen(Address(it.kind, it.pubKeyHex, it.dTag), it.duplicate, accountViewModel, nav)
     }
@@ -620,7 +629,10 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.EditBolt12Offers> { Bolt12OffersScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.ContentDiscovery> { DvmContentDiscoveryScreen(it.id, accountViewModel, nav) }
     composableFromEndArgs<Route.Profile> { ProfileScreen(it.id, accountViewModel, nav) }
-    composableFromEndArgs<Route.Note> { ThreadScreen(it.id, accountViewModel, nav) }
+    composableFromEndArgs<Route.Note>(capWidth = false) {
+        // A product page has two columns where there is room.
+        CappedScreenContent(if (listingAddress(it.id) != null) ListingPageMaxWidth else FeedContentMaxWidth) { ThreadScreen(it.id, accountViewModel, nav) }
+    }
     composableFromEndArgs<Route.Nip> { OfficialNipScreen(it.number, it.anchor, accountViewModel, nav) }
     composableFromEndArgs<Route.EventKind> { EventKindScreen(it.kind, accountViewModel, nav) }
     composableFromEndArgs<Route.WikiTopic> { WikiTopicScreen(it.slug, it.from, accountViewModel, nav) }

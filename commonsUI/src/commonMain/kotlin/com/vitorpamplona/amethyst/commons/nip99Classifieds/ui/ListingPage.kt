@@ -21,8 +21,10 @@
 package com.vitorpamplona.amethyst.commons.nip99Classifieds.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -32,6 +34,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -50,11 +53,15 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeToMessage
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.MarketFactLine
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ProductAction
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ProductState
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ProductViewModel
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.locationText
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.messageToSeller
@@ -62,12 +69,17 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.normalized
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.summaryBesideDescription
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.browse.SameProductElsewhere
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.browse.SaveListingButton
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.checkout.LocalProductPage
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.checkout.ProductChoices
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.checkout.ProductMainButton
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.checkout.ShippingSummaryLine
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.checkout.buy
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.checkout.productActionHint
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.checkout.rememberProductPage
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.checkout.sellerGreeting
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.OwnListingActions
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
-import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.hi_seller_is_this_still_available
-import com.vitorpamplona.amethyst.commons.resources.hi_there_is_this_still_available
 import com.vitorpamplona.amethyst.commons.resources.market_continue_in_chat
 import com.vitorpamplona.amethyst.commons.resources.market_continue_in_chat_hint
 import com.vitorpamplona.amethyst.commons.resources.reply_here
@@ -75,6 +87,7 @@ import com.vitorpamplona.amethyst.commons.resources.send_the_seller_a_message
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
 import com.vitorpamplona.amethyst.commons.ui.components.AutoNonlazyGrid
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedTextField
+import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
 import com.vitorpamplona.amethyst.commons.ui.note.platform.ZoomableContentView
@@ -86,6 +99,7 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /** [TextFieldValue.Saver] for a field nobody has typed in yet, which saves nothing. */
@@ -111,9 +125,15 @@ fun ClassifiedsEvent.galleryImages(note: Note): ImmutableList<MediaUrlImage> =
             )
         }.toImmutableList()
 
+/** How wide a listing's page may be: two columns of a phone's width each, and no more. */
+val ListingPageMaxWidth = 1000.dp
+
+private val TwoColumnsFrom = 700.dp
+
 /**
- * The top of a listing's own page: its pictures, name, price and facts, how it ships, and the box
- * that writes to its seller. The page draws the description under it.
+ * The top of a listing's own page: its pictures, name, price, what to choose and the one thing to
+ * do, how it ships, its facts and the box that writes to its seller. Wide enough, the pictures and
+ * the facts stand beside the rest. The page draws the description under it.
  */
 @Composable
 fun ListingPageHeader(
@@ -122,32 +142,95 @@ fun ListingPageHeader(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    val images = remember(event) { event.galleryImages(note) }
-    val title = remember(event) { event.title()?.trim()?.ifEmpty { null } }
-    val summary = remember(event) { event.summaryBesideDescription() }
-    val price = remember(event) { event.price() }
-    val status = remember(event) { event.listingStatus() }
+    val shared =
+        LocalProductPage.current?.takeIf {
+            it.state.value.listing
+                .address() == event.address()
+        }
+    ListingPageHeader(shared ?: rememberProductPage(event, accountViewModel), note, accountViewModel, nav)
+}
 
-    Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
-        if (images.isNotEmpty()) {
-            AutoNonlazyGrid(images.size) {
-                ZoomableContentView(
-                    content = images[it],
-                    images = images,
-                    roundedCorner = false,
-                    contentScale = ContentScale.Crop,
-                    accountViewModel = accountViewModel,
-                )
+@Composable
+fun ListingPageHeader(
+    page: ProductViewModel,
+    note: Note,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    val state by page.state.collectAsStateWithLifecycle()
+    // A phone has the button in the bar under the page.
+    val hasButton = LocalScreenLayout.current.isLargeScreen || LocalProductPage.current == null
+
+    BoxWithConstraints(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
+        if (maxWidth >= TwoColumnsFrom) {
+            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Column(Modifier.weight(1f)) {
+                    ListingGallery(state, note, accountViewModel)
+                    ClassifiedsOpenMarketsDetails(state.shown, accountViewModel, nav)
+                }
+                Column(Modifier.weight(1f)) {
+                    ListingOffer(state, page, note, hasButton, accountViewModel, nav)
+                    ListingContact(state, note, hasButton, accountViewModel, nav)
+                }
             }
         } else {
-            NoListingPhoto()
+            Column {
+                ListingGallery(state, note, accountViewModel)
+                ListingOffer(state, page, note, hasButton, accountViewModel, nav, Modifier.padding(top = 10.dp))
+                ClassifiedsOpenMarketsDetails(state.shown, accountViewModel, nav)
+                ListingContact(state, note, hasButton, accountViewModel, nav)
+            }
         }
+    }
+}
 
-        Row(
-            modifier = Modifier.padding(top = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+@Composable
+private fun ListingGallery(
+    state: ProductState,
+    note: Note,
+    accountViewModel: AccountViewModel,
+) {
+    // A variation without pictures of its own looks like its family.
+    val images =
+        remember(state.shown, state.family) {
+            state.shown
+                .galleryImages(note)
+                .ifEmpty { state.family?.galleryImages(note) ?: persistentListOf() }
+                .toImmutableList()
+        }
+    if (images.isEmpty()) {
+        NoListingPhoto()
+        return
+    }
+    AutoNonlazyGrid(images.size) {
+        ZoomableContentView(
+            content = images[it],
+            images = images,
+            roundedCorner = false,
+            contentScale = ContentScale.Crop,
+            accountViewModel = accountViewModel,
+        )
+    }
+}
+
+/** Name, price, choices and the main button. */
+@Composable
+private fun ListingOffer(
+    state: ProductState,
+    page: ProductViewModel,
+    note: Note,
+    hasButton: Boolean,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+    modifier: Modifier = Modifier,
+) {
+    val event = state.shown
+    val title = remember(event, state.family) { listOfNotNull(event.title(), state.family?.title()).firstNotNullOfOrNull { it.trim().ifEmpty { null } } }
+    val summary = remember(event) { event.summaryBesideDescription() }
+    val status = remember(event) { event.listingStatus() }
+
+    Column(modifier) {
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
             title?.let {
                 Text(
                     text = it,
@@ -158,9 +241,10 @@ fun ListingPageHeader(
             status?.let { ListingStatusBadge(it) }
         }
 
-        price?.let { ListingPrice(it, Modifier.padding(top = 5.dp), MaterialTheme.typography.titleLarge, maxLines = 3) }
+        event.price()?.let { ListingPrice(it, Modifier.padding(top = 5.dp), MaterialTheme.typography.titleLarge, maxLines = 3) }
 
         ListingLocation(event, accountViewModel, Modifier.padding(top = 5.dp))
+        state.shipping?.let { ShippingSummaryLine(it, Modifier.padding(top = 5.dp)) }
 
         SaveListingButton(note, accountViewModel, Modifier.padding(top = 5.dp))
         SameProductElsewhere(event, note, accountViewModel, nav)
@@ -174,14 +258,42 @@ fun ListingPageHeader(
             )
         }
 
-        ClassifiedsOpenMarketsDetails(event, accountViewModel, nav)
-
-        if (accountViewModel.isLoggedUser(event.pubKey)) {
-            OwnListingActions(event, accountViewModel, nav)
+        if (state.action != ProductAction.Own) {
+            ProductChoices(state, page::pick, page::setQuantity, Modifier.padding(top = 12.dp))
+            // The bar under the page says why the seller has to be asked, or where the button leads.
+            val hint = if (hasButton || state.action is ProductAction.ChooseVariant) productActionHint(state.action) else null
+            hint?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+            }
+            // The box to the seller is the button when asking is all there is.
+            if (hasButton && state.action !is ProductAction.Ask) {
+                ProductMainButton(
+                    state,
+                    onBuy = nav::buy,
+                    // The options are right above it.
+                    onChoose = {},
+                    onAsk = {},
+                    canChoose = false,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                )
+            }
         }
-
-        WriteToSeller(note, accountViewModel, nav, Modifier.padding(top = 15.dp))
     }
+}
+
+/** The owner's actions, or the box a shopper asks in. */
+@Composable
+private fun ListingContact(
+    state: ProductState,
+    note: Note,
+    hasButton: Boolean,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    if (accountViewModel.isLoggedUser(state.listing.pubKey)) {
+        OwnListingActions(state.listing, accountViewModel, nav)
+    }
+    WriteToSeller(note, accountViewModel, nav, Modifier.padding(top = 15.dp), isMain = hasButton && state.action is ProductAction.Ask)
 }
 
 /**
@@ -219,23 +331,13 @@ fun WriteToSeller(
     accountViewModel: AccountViewModel,
     nav: INav,
     modifier: Modifier = Modifier,
+    /** Whether asking is the first thing to do here; beside a way to buy it steps back. */
+    isMain: Boolean = true,
 ) {
     val seller = note.author ?: return
     if (accountViewModel.isLoggedUser(seller)) return
 
-    val info by observeUserInfo(seller, accountViewModel)
-    val name =
-        info
-            ?.info
-            ?.bestName()
-            ?.trim()
-            ?.ifEmpty { null }
-    val greeting =
-        if (name != null) {
-            stringRes(Res.string.hi_seller_is_this_still_available, name)
-        } else {
-            stringRes(Res.string.hi_there_is_this_still_available)
-        }
+    val greeting = sellerGreeting(note, accountViewModel)
 
     // Null until the shopper types, so the greeting picks up a name that loads after the page.
     var edited by rememberSaveable(note.idHex, stateSaver = OptionalTextFieldSaver) { mutableStateOf<TextFieldValue?>(null) }
@@ -276,16 +378,19 @@ fun WriteToSeller(
                 color = MaterialTheme.colorScheme.grayText,
                 modifier = Modifier.weight(1f),
             )
-            Button(
-                enabled = message.text.isNotBlank(),
-                onClick = {
-                    val draft = messageToSeller(note, message.text)
-                    nav.nav { routeToMessage(seller, draftMessage = draft, accountViewModel = accountViewModel) }
-                },
-            ) {
+            val toChat = {
+                val draft = messageToSeller(note, message.text)
+                nav.nav { routeToMessage(seller, draftMessage = draft, accountViewModel = accountViewModel) }
+            }
+            val label: @Composable RowScope.() -> Unit = {
                 Icon(symbol = MaterialSymbols.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(stringRes(Res.string.market_continue_in_chat))
+            }
+            if (isMain) {
+                Button(onClick = toChat, enabled = message.text.isNotBlank(), content = label)
+            } else {
+                OutlinedButton(onClick = toChat, enabled = message.text.isNotBlank(), content = label)
             }
         }
     }
