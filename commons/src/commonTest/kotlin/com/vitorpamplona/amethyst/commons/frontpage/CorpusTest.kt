@@ -79,6 +79,24 @@ class CorpusTest {
     }
 
     @Test
+    fun articlesAndListingsHaveTheirCoversFirstAFewOfEachAndNoneOfAThingSold() {
+        fun cover(
+            n: Int,
+            kind: Int,
+            vararg more: Array<String>,
+        ) = event(n, kind, tags = arrayOf(arrayOf("title", "Cover $n"), arrayOf("image", "https://img.example/$n.jpg"), *more))
+        val desks =
+            mapOf(
+                "notes" to listOf(event(1, tags = arrayOf(arrayOf("imeta", "url https://img.example/a.jpg", "m image/jpeg")))),
+                "articles" to (11..24).map { cover(it, 30023) },
+                "classifieds" to listOf(cover(31, 30402, arrayOf("status", "sold")), cover(32, 30402, arrayOf("status", "active"))),
+            )
+        val art = shortlist(desks, emptyMap())
+        assertEquals((11..22).map { id(it) } + id(32) + id(1), art.map { it.eventId })
+        assertEquals("Cover 11", art[0].alt)
+    }
+
+    @Test
     fun fitTrimsTheBiggestDeskButKeepsItsFloorAndSaysSo() {
         val notes = (1..600).map { event(it, content = "x".repeat(700)) }
         val articles = (601..650).map { event(it, 30023, content = "y".repeat(400)) }

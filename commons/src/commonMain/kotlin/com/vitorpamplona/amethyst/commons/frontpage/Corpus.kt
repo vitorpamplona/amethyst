@@ -367,6 +367,9 @@ fun parseImeta(tag: Array<String>): Map<String, String> {
     return out
 }
 
+/** The desks whose posts have a cover, and how many of each the shortlist takes. */
+private val COVERS = listOf("kitchen" to 40, "articles" to 12, "classifieds" to 6)
+
 /**
  * The shortlist, from `imeta` tags alone. NOTHING IS FETCHED. THE ID IS THE WHOLE POINT:
  * a URL the writer composes is indistinguishable from one it invented, so it cites ids
@@ -380,6 +383,34 @@ fun shortlist(
 ): List<Art> {
     val art = mutableListOf<Art>()
     val seen = HashSet<String>()
+    // The covers first, so a busy day of notes can't fill the list before them. A recipe, an
+    // article and a listing have theirs in the NIP-23 `image`, or as the first picture in the text.
+    for ((deskKey, most) in COVERS) {
+        var left = most
+        for (event in byDesk[deskKey].orEmpty()) {
+            if (left == 0) break
+            if (event.firstTagValue("status")?.lowercase() == "sold") continue
+            val url = (event.firstTagValue("image") ?: firstImageIn(event.content))?.trim() ?: continue
+            if (!url.lowercase().startsWith("https://") || VIDEO_EXT.containsMatchIn(url) || !seen.add(url)) continue
+            art.add(
+                Art(
+                    id = "art-${art.size + 1}",
+                    url = url,
+                    mime = null,
+                    width = null,
+                    height = null,
+                    alt = event.firstTagValue("title")?.ifEmpty { null },
+                    eventId = event.id,
+                    pubkey = event.pubKey,
+                    byline = profiles[event.pubKey]?.name ?: shortNpub(event.pubKey),
+                    desk = deskKey,
+                    caption = (event.firstTagValue("summary") ?: event.firstTagValue("title") ?: "").replace(WHITESPACE, " ").trim().take(160),
+                ),
+            )
+            if (art.size >= max) return art
+            left -= 1
+        }
+    }
     for ((deskKey, events) in byDesk) {
         for (event in events) {
             for (tag in event.tagsNamed("imeta")) {
@@ -417,29 +448,6 @@ fun shortlist(
                     ),
                 )
                 if (art.size >= max) return art
-            }
-            // A recipe's picture is its NIP-23 `image`, or the first picture in its text.
-            if (deskKey == "kitchen" && art.none { it.eventId == event.id }) {
-                val url = (event.firstTagValue("image") ?: firstImageIn(event.content))?.trim()
-                if (url != null && url.lowercase().startsWith("https://") && url !in seen && !VIDEO_EXT.containsMatchIn(url)) {
-                    seen.add(url)
-                    art.add(
-                        Art(
-                            id = "art-${art.size + 1}",
-                            url = url,
-                            mime = null,
-                            width = null,
-                            height = null,
-                            alt = event.firstTagValue("title")?.ifEmpty { null },
-                            eventId = event.id,
-                            pubkey = event.pubKey,
-                            byline = profiles[event.pubKey]?.name ?: shortNpub(event.pubKey),
-                            desk = deskKey,
-                            caption = (event.firstTagValue("summary") ?: event.firstTagValue("title") ?: "").replace(WHITESPACE, " ").trim().take(160),
-                        ),
-                    )
-                    if (art.size >= max) return art
-                }
             }
         }
     }
@@ -670,7 +678,7 @@ fun digest(
         p("\"response\" is how many different people in the reader's web of trust answered,")
         p("shared, reacted to or zapped a post. \"answer\" lines are what some of them said:")
         p("report and cite those like any post, by their own id. A post with \"none yet\" is not a")
-        p("story: it may run only as a line in a listing, such as Long Reads.")
+        p("story: it may run only in Long Reads or as a line in a listing.")
         p()
     }
 

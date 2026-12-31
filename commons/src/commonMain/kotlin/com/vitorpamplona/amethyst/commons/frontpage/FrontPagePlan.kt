@@ -165,8 +165,8 @@ val PLAN_INSTRUCTION: String =
      "motto": "the paper's motto for today"}
 
     - "ids" are the event ids, from the digest, of the posts a story is built from: one event, or one conversation. Two posts that only share a subject are two stories. A standing column may list many short, separate items.
-    - "stories" are the rest of the page, in the order they run, the standing columns included: twenty to twenty-five on an ordinary day, most of them briefs, fewer when the day is quiet.
-    - "full" is up to 40 posts you want to read in full before you write: the long reads you will report on, the posts behind the lead, the notes you will report on. Long-form first. The next message gives you their complete text and every tag.
+    - "stories" are the rest of the page, in the order they run: twenty to twenty-five on an ordinary day, most of them briefs, fewer when the day is quiet. The standing columns come on top of that: Long Reads, with the articles you will show first, and the classifieds, last.
+    - "full" is up to 40 posts you want to read in full before you write: the long reads you will show or report on, the posts behind the lead, the notes you will report on. Long-form first. The next message gives you their complete text and every tag.
     - "art" is the pictures you mean to use, by their shortlist ids.
     - "motto" is the standing motto, unless the day changes it.
     - Keep the whole answer short: well under 3,000 words.
