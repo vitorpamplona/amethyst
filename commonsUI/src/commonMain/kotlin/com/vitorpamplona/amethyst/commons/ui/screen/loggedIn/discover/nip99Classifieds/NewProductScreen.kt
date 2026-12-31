@@ -225,6 +225,8 @@ private fun NewProductBody(
                         MessageField(
                             Res.string.market_description_hint,
                             postViewModel,
+                            // The picture, title and price come first: a focused description scrolls past them.
+                            requestFocus = false,
                             onContentReceived = { postViewModel.selectImage(it) },
                         )
                     }
