@@ -38,6 +38,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.containers.SetupState
 import com.vitorpamplona.amethyst.commons.devices.DeviceToolServer
 import com.vitorpamplona.amethyst.commons.devices.Devices
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentPolicy
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentReviews
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentRole
@@ -253,6 +254,15 @@ class ClaudeCodeService(
 
     /** How many chats wait on the user right now: on an approval, or with a turn they haven't seen end. */
     val needsYou: StateFlow<Int> = _needsYou.asStateFlow()
+
+    /**
+     * [item]'s brief, with its link and text when the cache holds it: the first message only points
+     * to the item, so the agent reads what it says here.
+     */
+    private fun itemBrief(item: GitWorkItem): String {
+        val note = LocalCache.getNoteIfExists(item.id)
+        return GitItemBriefs.brief(item, link = note?.toNostrUri(), content = note?.event?.content)
+    }
 
     private fun projectOf(cwd: String?): String = cwd?.let { projects[it]?.name ?: folderProject(File(it)) } ?: ""
 
@@ -1503,7 +1513,7 @@ class ClaudeCodeService(
                                 ws.instructionsBrief(loadsClaudeMd = agent.id == ClaudeBackend.ID),
                                 publish?.let { PublishToolServer.BRIEF },
                                 workstreamTools?.let { WorkstreamToolServer.BRIEF },
-                                ws.item?.let(GitItemBriefs::brief),
+                                ws.item?.let(::itemBrief),
                             ).joinToString("\n")
                         }
                     listOfNotNull(workspace, merge?.let { MergeToolServer.BRIEF }, repository?.let { RepositoryToolServer.BRIEF }, device?.let { DeviceToolServer.BRIEF }).joinToString("\n").ifEmpty { null }

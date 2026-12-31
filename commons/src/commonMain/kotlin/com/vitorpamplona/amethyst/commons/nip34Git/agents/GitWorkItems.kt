@@ -46,6 +46,8 @@ class GitWorkStart(
     val repositoryName: String,
     /** The item's body: an issue's or pull request's description, a patch's diff. */
     val content: String,
+    /** The item's `nostr:` link, which a first message points to instead of copying [content]. */
+    val link: String,
     /** A pull request's current tip. */
     val tip: String?,
     /** Where the tip may be fetched from: the latest update's clone URLs, the pull request's, the repository's. */
@@ -101,6 +103,7 @@ object GitWorkItems {
             cloneUrl = cloneUrlOf(clones),
             repositoryName = announcement?.name() ?: address.dTag,
             content = event.content,
+            link = note.toNostrUri(),
             tip = tip,
             fetchUrls = (update?.cloneUrls().orEmpty() + pullRequest?.cloneUrls().orEmpty() + clones).distinct(),
             targetBranch = pullRequest?.targetBranch(),

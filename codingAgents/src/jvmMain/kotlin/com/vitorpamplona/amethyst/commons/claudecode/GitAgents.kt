@@ -326,7 +326,7 @@ class GitAgents(
             name = workstreamName(item),
             agent = agent,
             permissionMode = automatedMode(agent.capabilities.modes),
-            firstMessage = FirstMessage(GitItemBriefs.automatedMessage(item, start.content)),
+            firstMessage = FirstMessage(GitItemBriefs.automatedMessage(item, start.link)),
             item = item,
             start = start.tip?.takeIf { !item.isIssue }?.let { ItemStart(it, start.fetchUrls) },
         )
