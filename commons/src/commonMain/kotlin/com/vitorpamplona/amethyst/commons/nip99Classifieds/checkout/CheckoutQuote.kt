@@ -74,14 +74,20 @@ data class CheckoutQuote(
     /** The whole total in sats, each currency rounded up. Null while a rate or a price is missing. */
     val totalInSats: Long?,
 ) {
-    /** The seller adds shipping to [totalInSats] in the payment request. */
-    val isShippingSetBySeller: Boolean
+    /** The seller published a way to send it that hasn't loaded, and none that has: what it costs is not in [totalInSats]. */
+    val isShippingNotLoaded: Boolean get() = shipping.need == DeliveryNeed.SHIPPED && shipping.choices.isEmpty() && shipping.isIncomplete
+
+    /** [totalInSats] is not the whole price: the shipping isn't in it, whatever the reason. */
+    val isBeforeShipping: Boolean
         get() =
             when (shipping.need) {
                 DeliveryNeed.NONE -> false
                 DeliveryNeed.UNSTATED -> true
                 DeliveryNeed.SHIPPED -> shippingChoice?.charge !is ShippingCharge.Known
             }
+
+    /** The seller leaves the shipping cost out of what they published, and adds it in the payment request. */
+    val isShippingSetBySeller: Boolean get() = isBeforeShipping && !isShippingNotLoaded
 
     /** Every total is bitcoin already: nothing was converted. */
     val isInBitcoin: Boolean get() = totals.all { it.isBitcoin }

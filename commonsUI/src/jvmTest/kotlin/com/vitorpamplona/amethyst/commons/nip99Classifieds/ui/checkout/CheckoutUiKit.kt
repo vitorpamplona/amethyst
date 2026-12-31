@@ -181,6 +181,9 @@ class CheckoutUiKit {
         vararg countries: String,
     ) = ShippingOptionEvent("0".repeat(64), merchant.pubKey, 1, arrayOf(arrayOf("d", d), arrayOf("title", title), arrayOf("price", price, "USD"), arrayOf("country", *countries), arrayOf("location", "Lisbon")), "", "")
 
+    /** False while the relays don't answer for the shipping options. */
+    var hasShipping = true
+
     private val source =
         object : CheckoutSource {
             override suspend fun seller(product: ClassifiedsEvent) = seller
@@ -189,7 +192,7 @@ class CheckoutUiKit {
 
             override suspend fun parentOf(product: ClassifiedsEvent) = shirt.takeIf { product.parentProduct() != null }
 
-            override suspend fun shippingFor(products: List<ClassifiedsEvent>) = ShippingCatalog(options.associateBy { it.address() })
+            override suspend fun shippingFor(products: List<ClassifiedsEvent>) = if (hasShipping) ShippingCatalog(options.associateBy { it.address() }) else ShippingCatalog()
         }
 
     fun page(

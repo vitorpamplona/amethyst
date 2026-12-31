@@ -120,6 +120,26 @@ class CheckoutUiTest {
         assertEquals(listOf<Route>(Route.Checkout(kit.shirts[2].address().toValue(), 2)), routes)
     }
 
+    /** An order whose total silently left a known cost out went out from a checkout restored at startup. */
+    @Test
+    fun shippingThatHasNotLoadedIsNeverCalledTheSellersToSet() {
+        kit.hasShipping = false
+        val checkout = kit.checkout(kit.mug)
+        show { CheckoutScreen(checkout, it, nav) }
+        checkout.setDelivery(DeliveryDetails(name = "Ann", line1 = "Rua 1", city = "Lisboa", country = "PT"))
+        compose.waitForIdle()
+        compose.onNodeWithText("Looking for shipping options…").assertIsDisplayed()
+        compose.onNodeWithText("Place order").assertIsNotEnabled()
+        assertEquals(0, compose.onAllNodesWithText("seller sets", substring = true).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText("Cost set by the seller").fetchSemanticsNodes().size)
+
+        kit.hasShipping = true
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Tracked mail").fetchSemanticsNodes().isNotEmpty() }
+        checkout.selectShipping(kit.mailOption)
+        compose.waitForIdle()
+        compose.onNodeWithText("Place order").assertIsEnabled()
+    }
+
     @Test
     fun theFormSaysWhatIsMissingOnlyAfterTheFirstTry() {
         val checkout = kit.checkout(kit.mug)

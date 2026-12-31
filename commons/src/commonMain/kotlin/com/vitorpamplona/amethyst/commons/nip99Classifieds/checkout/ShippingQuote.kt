@@ -136,7 +136,7 @@ enum class ShippingRefusal {
     /** Another product of the order can't go this way. */
     NOT_FOR_EVERY_ITEM,
 
-    /** The option was not found on any relay. */
+    /** The option, or the collection that names the options, hasn't loaded: what it costs is not known here. */
     NOT_FOUND,
 }
 
@@ -152,7 +152,18 @@ data class RefusedShipping(
 class ShippingCatalog(
     val options: Map<Address, ShippingOptionEvent> = emptyMap(),
     val collections: Map<Address, ProductCollectionEvent> = emptyMap(),
-)
+) {
+    /** Everything [product] names, itself or through a collection, is here. */
+    fun hasAllOf(product: ClassifiedsEvent): Boolean =
+        product.shippingOptions().all { reference ->
+            val address = reference.address.normalized()
+            when (address.kind) {
+                ShippingOptionEvent.KIND -> address in options
+                ProductCollectionEvent.KIND -> collections[address]?.shippingOptions()?.all { it.address.kind != ShippingOptionEvent.KIND || it.address.normalized() in options } == true
+                else -> true
+            }
+        }
+}
 
 /**
  * The ways one seller can send [CartLine]s to a [Destination], worked out from what they published.
@@ -165,6 +176,12 @@ data class ShippingQuote(
     val choices: List<ShippingChoice>,
     val refused: List<RefusedShipping>,
 ) {
+    /** Some way to send it hasn't loaded, so [choices] may not be all there are. */
+    val isIncomplete: Boolean get() = refused.any { it.reason == ShippingRefusal.NOT_FOUND }
+
+    /** The only way there is, which needs no choosing. */
+    val onlyChoice: ShippingChoice? get() = if (isIncomplete) null else choices.singleOrNull()
+
     fun choice(address: Address?): ShippingChoice? = address?.let { wanted -> choices.firstOrNull { it.address.normalized() == wanted.normalized() } }
 
     companion object {
@@ -207,6 +224,13 @@ data class ShippingQuote(
                     choices.add(ShippingChoice(option, charge(option, destination, parcel, shipped.mapIndexed { i, line -> line to waysPerLine[i].getValue(address) }), unchecked))
                 }
             }
+            // What a collection offers is unknown until it loads: without this it would look like nothing.
+            shipped
+                .flatMap { it.product.shippingOptions() }
+                .map { it.address.normalized() }
+                .distinct()
+                .filter { it.kind == ProductCollectionEvent.KIND && it !in catalog.collections }
+                .forEach { refused.add(RefusedShipping(it, null, ShippingRefusal.NOT_FOUND)) }
             return ShippingQuote(DeliveryNeed.SHIPPED, choices.sortedWith(CHEAPEST_FIRST), refused)
         }
 

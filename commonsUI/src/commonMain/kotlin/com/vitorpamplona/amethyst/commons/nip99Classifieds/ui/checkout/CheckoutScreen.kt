@@ -148,6 +148,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_checkout_shipping
 import com.vitorpamplona.amethyst.commons.resources.market_checkout_shipping_by_seller
 import com.vitorpamplona.amethyst.commons.resources.market_checkout_shipping_choose
 import com.vitorpamplona.amethyst.commons.resources.market_checkout_shipping_loading
+import com.vitorpamplona.amethyst.commons.resources.market_checkout_shipping_not_loaded
 import com.vitorpamplona.amethyst.commons.resources.market_checkout_shipping_unchecked
 import com.vitorpamplona.amethyst.commons.resources.market_checkout_street
 import com.vitorpamplona.amethyst.commons.resources.market_checkout_street_more
@@ -158,6 +159,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_checkout_try_again
 import com.vitorpamplona.amethyst.commons.resources.market_choose_options
 import com.vitorpamplona.amethyst.commons.resources.market_notice_own_listing
 import com.vitorpamplona.amethyst.commons.resources.market_shipping_cost_by_seller
+import com.vitorpamplona.amethyst.commons.resources.market_shipping_not_loaded
 import com.vitorpamplona.amethyst.commons.resources.marketplace_shipping_free
 import com.vitorpamplona.amethyst.commons.resources.open_markets_unnamed_shipping_option
 import com.vitorpamplona.amethyst.commons.ui.components.FormCard
@@ -477,8 +479,13 @@ private fun ShippingChoices(
                 if (showsErrors && CheckoutMissing.SHIPPING_OPTION in state.missing) FieldError(stringRes(Res.string.market_checkout_shipping_choose))
             }
 
-            state.isLoadingListing -> {
+            state.isShippingPending -> {
                 MarketBusyRow(stringRes(Res.string.market_checkout_shipping_loading))
+            }
+
+            state.quote.isShippingNotLoaded -> {
+                MarketNoteCard(stringRes(Res.string.market_checkout_shipping_not_loaded), isWarning = true)
+                TextButton(onClick = checkout::reload, enabled = isEnabled, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringRes(Res.string.market_checkout_try_again)) }
             }
 
             CheckoutMissing.DOES_NOT_SHIP_THERE in state.missing -> {
@@ -496,6 +503,15 @@ private fun ShippingChoices(
         }
     }
 }
+
+/** The shipping line of the totals while no way to send it is chosen. */
+@Composable
+private fun noShippingText(state: CheckoutState): String =
+    when {
+        state.quote.isShippingNotLoaded && !state.isShippingPending -> stringRes(Res.string.market_shipping_not_loaded)
+        state.isShippingPending || state.shipping.choices.isNotEmpty() || CheckoutMissing.DOES_NOT_SHIP_THERE in state.missing -> "—"
+        else -> stringRes(Res.string.market_shipping_cost_by_seller)
+    }
 
 /** "5 USD", "Free", "Cost set by the seller". */
 @Composable
@@ -643,12 +659,12 @@ private fun CheckoutTotals(
         if (quote.shipping.need != DeliveryNeed.NONE) {
             MarketTotalRow(
                 stringRes(Res.string.market_checkout_shipping),
-                quote.shippingChoice?.let { shippingChargeText(it.charge) } ?: if (quote.shipping.choices.isEmpty()) stringRes(Res.string.market_shipping_cost_by_seller) else "—",
+                quote.shippingChoice?.let { shippingChargeText(it.charge) } ?: noShippingText(state),
             )
         }
         if (quote.lines.isEmpty()) return@Column
         MarketTotalRow(
-            stringRes(if (quote.isShippingSetBySeller) Res.string.market_checkout_total_before_shipping else Res.string.market_checkout_total),
+            stringRes(if (quote.isBeforeShipping) Res.string.market_checkout_total_before_shipping else Res.string.market_checkout_total),
             sats?.let { satsText(it) } ?: quote.totals.map { it.exactText() }.joinToString(" + "),
             isMain = true,
         )
@@ -704,7 +720,7 @@ private fun PlaceOrder(
             FieldError(stringRes(Res.string.market_checkout_fix))
         }
         val isSending = state.step != CheckoutStep.FILLING
-        val canTry = !isSending && state.seller != null && !state.isLoadingListing && CheckoutMissing.CANNOT_BE_BOUGHT_HERE !in state.missing && CheckoutMissing.RATE !in state.missing
+        val canTry = !isSending && state.seller != null && !state.isShippingPending && CheckoutMissing.CANNOT_BE_BOUGHT_HERE !in state.missing && CheckoutMissing.RATE !in state.missing
         Button(onClick = onPlace, enabled = canTry, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             if (isSending) {
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
