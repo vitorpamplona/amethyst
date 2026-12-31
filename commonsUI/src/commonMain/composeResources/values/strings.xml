@@ -14025,6 +14025,7 @@
     <string name="market_copy_order_id">Copy order ID</string>
     <string name="market_order_not_yours">You're not part of this order</string>
     <string name="market_order_not_here">This order isn't on this device</string>
+    <string name="market_not_delivered_yet">Your last update isn't delivered yet. It goes out when the connection is back.</string>
     <string name="market_order_not_here_help">Its messages weren't found on your relays. The conversation may have more.</string>
     <string name="market_order_loading">Looking for the order in your messages…</string>
     <string name="market_open_conversation">Open conversation</string>

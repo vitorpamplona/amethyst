@@ -153,7 +153,7 @@ private fun OrderMessageBody(
         when (message) {
             is OrderCreationEvent -> {
                 Text(stringRes(Res.string.market_card_order), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OrderHeadline(message.items(), accountViewModel, 56.dp) {
+                OrderHeadline(message.items(), message.recipient(), accountViewModel, 56.dp) {
                     message.amountInSats()?.let { Text(satsText(it), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) }
                 }
             }

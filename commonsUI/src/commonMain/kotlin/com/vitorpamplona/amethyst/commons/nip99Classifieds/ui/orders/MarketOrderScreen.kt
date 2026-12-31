@@ -46,13 +46,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -118,6 +121,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_history
 import com.vitorpamplona.amethyst.commons.resources.market_items
 import com.vitorpamplona.amethyst.commons.resources.market_message
 import com.vitorpamplona.amethyst.commons.resources.market_my_orders
+import com.vitorpamplona.amethyst.commons.resources.market_not_delivered_yet
 import com.vitorpamplona.amethyst.commons.resources.market_notice_receipt_not_sent
 import com.vitorpamplona.amethyst.commons.resources.market_open_conversation
 import com.vitorpamplona.amethyst.commons.resources.market_order
@@ -166,6 +170,7 @@ import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderRole
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.OrderStatus
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.ShippingStatus
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.ShippingOptionEvent
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 
 /** One order: where it stands, what to do next, and everything both sides said about it. */
@@ -330,16 +335,15 @@ fun OrderContent(
             if (action == OrderAction.UPDATE_SHIPPING && step == OrderStep.DELIVER) desk.updateShipping(key, ShippingStatus.DELIVERED) else run(action)
         }
         if (move?.failure != null) FailedMove(move, onRetry = { desk.retry(key) }, onDismiss = { desk.dismiss(key) })
+        NotDeliveredYet(order, accountViewModel)
         if (move == null) UnsettledPayment(payment, onSendReceipt = { desk.sendReceipt(key) }, onOpenPayment = { dialog = OrderDialog.Pay })
 
         CounterpartCard(order, accountViewModel, nav)
         ItemsSection(order, accountViewModel, nav, onReview.takeIf { order.myRole == OrderRole.BUYER && order.status == OrderStatus.COMPLETED })
         order.creation?.let { DeliverySection(it) }
-        order.shipping?.let { shipping ->
-            if (shipping.carrier() != null || shipping.tracking() != null || shipping.eta() != null) {
-                FormSection(Res.string.market_shipping_section) {
-                    FormCard { Column(Modifier.padding(16.dp)) { ShippingFacts(shipping, order.myRole == OrderRole.MERCHANT) } }
-                }
+        order.shippingDetails?.let { shipping ->
+            FormSection(Res.string.market_shipping_section) {
+                FormCard { Column(Modifier.padding(16.dp)) { ShippingFacts(shipping, order.myRole == OrderRole.MERCHANT) } }
             }
         }
         OtherActions(order, now, primary?.second, move, run) { nav.nav(problemMessage(order, it, accountViewModel)) }
@@ -375,6 +379,35 @@ fun OrderContent(
             CancelOrderDialog(order, desk, close)
         }
     }
+}
+
+/**
+ * The order already shows my last step, but no relay of the other side took it: they don't know yet.
+ * The relay pool sends it again once it reconnects. Silent for messages of an earlier app run.
+ */
+@Composable
+private fun NotDeliveredYet(
+    order: MarketOrder,
+    accountViewModel: AccountViewModel,
+) {
+    val mine =
+        remember(order) {
+            order.timeline
+                .lastOrNull { it.message.pubKey == order.me }
+                ?.message
+                ?.id
+        } ?: return
+    val delivery by remember(mine) { accountViewModel.account.chatDeliveryTracker.deliveryFlow(mine) }.collectAsStateWithLifecycle()
+    val isWaiting = delivery?.otherRecipients?.let { others -> others.isNotEmpty() && others.none { it.isDelivered } } == true
+    // Every message waits a moment for its relays: only a wait worth telling shows.
+    val isLate by produceState(false, mine, isWaiting) {
+        value = false
+        if (isWaiting) {
+            delay(5_000)
+            value = true
+        }
+    }
+    if (isLate) OrderNote(stringRes(Res.string.market_not_delivered_yet), modifier = Modifier.padding(horizontal = 16.dp).semantics { liveRegion = LiveRegionMode.Polite })
 }
 
 private fun problemMessage(
@@ -568,7 +601,7 @@ private fun ItemsSection(
             if (order.items.isEmpty()) Text(stringRes(Res.string.market_order_without_items), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
             order.items.forEachIndexed { index, item ->
                 if (index > 0) FormDivider()
-                OrderedProduct(item.address, accountViewModel) { title, image ->
+                OrderedProduct(item.address, order.key.merchant, accountViewModel) { title, image ->
                     Row(
                         Modifier.fillMaxWidth().clickable(role = Role.Button) { nav.nav(Route.Note(item.address.toValue())) }.padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -656,7 +689,10 @@ private fun OtherActions(
     val isFree = move == null || (!move.isSending && move.unsent == null)
     val actions = remember(order, now) { order.actions(now) }
     val rows =
-        SecondaryActions.filter { it.action in actions && (it.action != primary || (it.action == OrderAction.UPDATE_SHIPPING && order.nextStep(now) == OrderStep.DELIVER)) }
+        SecondaryActions
+            // Allowed at any time, but "preparing it" after it left only confuses the buyer.
+            .filterNot { it.action == OrderAction.START_PROCESSING && order.shipping != null }
+            .filter { it.action in actions && (it.action != primary || (it.action == OrderAction.UPDATE_SHIPPING && order.nextStep(now) == OrderStep.DELIVER)) }
     val draft = stringRes(Res.string.market_problem_draft, order.key.orderId) + " "
     FormSection(Res.string.market_actions) {
         FormCard {

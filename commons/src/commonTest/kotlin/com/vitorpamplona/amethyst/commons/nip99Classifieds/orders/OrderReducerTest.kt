@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.p
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.receipt
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.reduce
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.request
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.rumor
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.shipping
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.status
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
@@ -76,6 +77,11 @@ class OrderReducerTest {
         val done = OrderReducer.reduce(KEY, messages, BUYER)
         assertTrue(done.timeline.all { it.ignored == null })
         assertEquals("TRACK1", done.shipping?.tracking())
+
+        val delivered = rumor(MERCHANT, OrderTemplates.shipping(KEY, ShippingStatus.DELIVERED, null, null, null, "", T0 + 60))
+        val bare = OrderReducer.reduce(KEY, messages + delivered, BUYER)
+        assertNull(bare.shipping?.tracking())
+        assertEquals("TRACK1", bare.shippingDetails?.tracking(), "a plain delivered keeps the tracking")
         assertEquals(21_000, done.proposedSats)
         assertEquals(2, done.items.single().quantity)
     }

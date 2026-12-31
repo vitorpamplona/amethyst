@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.WeakReference
 import com.vitorpamplona.amethyst.commons.util.withLock
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.paging.RelayLoadingCursors
 import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
@@ -43,7 +44,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * The name a message gives its room. An order message's subject ("order-info") is a label the spec
  * puts on every one of them, not a name for the conversation.
  */
-private fun Note.roomSubject(): String? = event?.takeIf { it !is OrderMessageEvent }?.subject()
+fun Event.roomSubject(): String? = takeIf { it !is OrderMessageEvent }?.subject()
+
+private fun Note.roomSubject(): String? = event?.roomSubject()
 
 @Stable
 class Chatroom : NotesGatherer {

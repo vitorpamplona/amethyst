@@ -256,7 +256,7 @@ private fun OrderRow(
     val standing = remember(order, now) { OrderStanding.of(order, now) }
     FormCard(Modifier.clip(FormCardShape).clickable(role = Role.Button, onClick = onClick)) {
         Column(Modifier.padding(12.dp)) {
-            OrderHeadline(order.items, accountViewModel, 64.dp) {
+            OrderHeadline(order.items, order.key.merchant, accountViewModel, 64.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         stringRes(standing.title),

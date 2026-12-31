@@ -155,6 +155,15 @@ data class MarketOrder(
 
     val items: List<OrderItemTag> get() = creation?.items() ?: emptyList()
 
+    /** The newest shipping update that says how it travels: a plain "delivered" after it doesn't take the tracking away. */
+    val shippingDetails: ShippingUpdateEvent?
+        get() =
+            timeline
+                .lastOrNull { entry ->
+                    val update = entry.message as? ShippingUpdateEvent
+                    update != null && entry.ignored == null && (update.carrier() != null || update.tracking() != null || update.eta() != null)
+                }?.message as? ShippingUpdateEvent
+
     /** The total the buyer proposed, in sats. */
     val proposedSats: Long? get() = creation?.amountInSats()
 
