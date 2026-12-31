@@ -13372,6 +13372,6 @@
     <string name="relay_connects_directly">Tor ছাড়া</string>
     <string name="post_relay_target">%1$s-এ পোস্ট করা হচ্ছে</string>
     <string name="post_relay_target_also_outbox">আপনার আউটবক্স Relay-গুলোও এটি পাবে</string>
-    <string name="post_relay_target_only">শুধু এই Relay</string>
+    <string name="post_relay_target_add_outbox">আপনার Relay-গুলো যোগ করুন</string>
     <string name="post_relay_target_only_hint">শুধু যারা এই Relay পড়েন তারাই এটি দেখবেন</string>
 </resources>

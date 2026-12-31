@@ -14452,6 +14452,6 @@
     <string name="relay_connects_directly">Bez Tora</string>
     <string name="post_relay_target">Publikowanie na %1$s</string>
     <string name="post_relay_target_also_outbox">Twoje transmitery wychodzące też go dostaną</string>
-    <string name="post_relay_target_only">Tylko ten transmiter</string>
+    <string name="post_relay_target_add_outbox">Dodaj swoje transmitery</string>
     <string name="post_relay_target_only_hint">Zobaczą go tylko osoby czytające ten transmiter</string>
 </resources>

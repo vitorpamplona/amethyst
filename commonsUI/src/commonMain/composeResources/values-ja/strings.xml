@@ -12832,6 +12832,6 @@
     <string name="relay_connects_directly">Torなし</string>
     <string name="post_relay_target">%1$s に投稿</string>
     <string name="post_relay_target_also_outbox">送信用 Relay にも届きます</string>
-    <string name="post_relay_target_only">この Relay のみ</string>
+    <string name="post_relay_target_add_outbox">自分の Relay も追加</string>
     <string name="post_relay_target_only_hint">この Relay を読む人だけに表示されます</string>
 </resources>

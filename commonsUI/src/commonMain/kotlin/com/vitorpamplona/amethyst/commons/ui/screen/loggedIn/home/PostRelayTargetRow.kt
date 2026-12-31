@@ -41,16 +41,17 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.PostRelayTarget
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.post_relay_target
+import com.vitorpamplona.amethyst.commons.resources.post_relay_target_add_outbox
 import com.vitorpamplona.amethyst.commons.resources.post_relay_target_also_outbox
-import com.vitorpamplona.amethyst.commons.resources.post_relay_target_only
 import com.vitorpamplona.amethyst.commons.resources.post_relay_target_only_hint
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
 
 /**
- * Where a post started from a relay's feed goes: that relay, plus the user's usual relays unless
- * "Only this relay" is on. The whole row flips the switch.
+ * Where a post started from a relay's feed goes: that relay, plus the user's usual relays while
+ * "Add your relays" is on. The switch shows the inverse of [PostRelayTarget.exclusive]; the whole
+ * row flips it.
  */
 @Composable
 fun PostRelayTargetRow(
@@ -58,11 +59,12 @@ fun PostRelayTargetRow(
     onExclusiveChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val addsOutbox = !target.exclusive
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .toggleable(value = target.exclusive, role = Role.Switch, onValueChange = onExclusiveChange)
+                .toggleable(value = addsOutbox, role = Role.Switch, onValueChange = { onExclusiveChange(!it) })
                 .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -76,12 +78,12 @@ fun PostRelayTargetRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = stringRes(if (target.exclusive) Res.string.post_relay_target_only_hint else Res.string.post_relay_target_also_outbox),
+                text = stringRes(if (addsOutbox) Res.string.post_relay_target_also_outbox else Res.string.post_relay_target_only_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.grayText,
             )
         }
-        Text(stringRes(Res.string.post_relay_target_only), style = MaterialTheme.typography.labelMedium)
-        Switch(checked = target.exclusive, onCheckedChange = null)
+        Text(stringRes(Res.string.post_relay_target_add_outbox), style = MaterialTheme.typography.labelMedium)
+        Switch(checked = addsOutbox, onCheckedChange = null)
     }
 }

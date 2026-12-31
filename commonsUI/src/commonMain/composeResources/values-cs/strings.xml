@@ -14452,6 +14452,6 @@
     <string name="relay_connects_directly">Bez Toru</string>
     <string name="post_relay_target">Příspěvek na %1$s</string>
     <string name="post_relay_target_also_outbox">Dostanou ho i vaše odchozí relé</string>
-    <string name="post_relay_target_only">Jen toto relé</string>
+    <string name="post_relay_target_add_outbox">Přidat vaše relé</string>
     <string name="post_relay_target_only_hint">Uvidí ho jen ti, kdo čtou toto relé</string>
 </resources>

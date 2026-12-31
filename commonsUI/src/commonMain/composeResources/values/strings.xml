@@ -13512,6 +13512,6 @@
     <string name="relay_connects_directly">Without Tor</string>
     <string name="post_relay_target">Posting to %1$s</string>
     <string name="post_relay_target_also_outbox">Your outbox relays get it too</string>
-    <string name="post_relay_target_only">Only this relay</string>
+    <string name="post_relay_target_add_outbox">Add your relays</string>
     <string name="post_relay_target_only_hint">Only people reading this relay will see it</string>
 </resources>

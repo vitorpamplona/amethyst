@@ -13372,6 +13372,6 @@
     <string name="relay_connects_directly">Tor olmadan</string>
     <string name="post_relay_target">%1$s adresine gönderiliyor</string>
     <string name="post_relay_target_also_outbox">Giden kutusu Relay'lerin de alır</string>
-    <string name="post_relay_target_only">Yalnızca bu Relay</string>
+    <string name="post_relay_target_add_outbox">Relay'lerini ekle</string>
     <string name="post_relay_target_only_hint">Yalnızca bu Relay'i okuyanlar görür</string>
 </resources>

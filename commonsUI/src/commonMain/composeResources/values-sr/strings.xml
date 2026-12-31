@@ -13912,6 +13912,6 @@
     <string name="relay_connects_directly">Bez Tor-a</string>
     <string name="post_relay_target">Objava na %1$s</string>
     <string name="post_relay_target_also_outbox">Dobijaju je i tvoji odlazni relay-i</string>
-    <string name="post_relay_target_only">Samo ovaj relay</string>
+    <string name="post_relay_target_add_outbox">Dodaj svoje relay-e</string>
     <string name="post_relay_target_only_hint">Videće je samo oni koji čitaju ovaj relay</string>
 </resources>

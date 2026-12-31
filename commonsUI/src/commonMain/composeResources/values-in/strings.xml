@@ -12832,6 +12832,6 @@
     <string name="relay_connects_directly">Tanpa Tor</string>
     <string name="post_relay_target">Memposting ke %1$s</string>
     <string name="post_relay_target_also_outbox">Relai kotak keluar Anda juga menerimanya</string>
-    <string name="post_relay_target_only">Hanya relai ini</string>
+    <string name="post_relay_target_add_outbox">Tambahkan relai Anda</string>
     <string name="post_relay_target_only_hint">Hanya orang yang membaca relai ini yang akan melihatnya</string>
 </resources>

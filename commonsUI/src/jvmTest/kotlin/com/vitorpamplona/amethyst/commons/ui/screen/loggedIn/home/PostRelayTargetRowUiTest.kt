@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
@@ -45,11 +44,13 @@ import org.junit.Rule
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
- * The composer row of a post started from a relay's feed names the relay, says the outbox gets
- * it too, and its switch turns that into "only this relay". With POST_RELAY_TARGET_PNG set, both
- * states are drawn to that file.
+ * The composer row of a post started from a relay's feed names the relay, and its "Add your
+ * relays" switch starts on (the outbox gets it too); turning it off makes the post go to that
+ * relay only. With POST_RELAY_TARGET_PNG set, both states are drawn to that file.
  */
 class PostRelayTargetRowUiTest {
     @get:Rule
@@ -57,10 +58,11 @@ class PostRelayTargetRowUiTest {
 
     private val relay = NormalizedRelayUrl("wss://nostr.wine/")
 
+    private var target by mutableStateOf(PostRelayTarget(NormalizedRelayUrl("wss://nostr.wine/")))
+
     @Test
-    fun theSwitchMakesThePostExclusive() {
+    fun turningOffAddYourRelaysMakesThePostExclusive() {
         compose.setContent {
-            var target by remember { mutableStateOf(PostRelayTarget(relay)) }
             AmethystPreviewTheme(dark = false) {
                 PostRelayTargetRow(target, onExclusiveChange = { target = target.copy(exclusive = it) })
             }
@@ -68,10 +70,15 @@ class PostRelayTargetRowUiTest {
 
         compose.onNodeWithText("Posting to nostr.wine").assertExists()
         compose.onNodeWithText("Your outbox relays get it too").assertExists()
+        compose.onNodeWithText("Add your relays").assertExists()
         val row = compose.onNode(isToggleable())
-        row.assertIsOff().performClick()
-        row.assertIsOn()
+        row.assertIsOn().performClick()
+        row.assertIsOff()
+        assertTrue(target.exclusive)
         compose.onNodeWithText("Only people reading this relay will see it").assertExists()
+        row.performClick()
+        row.assertIsOn()
+        assertFalse(target.exclusive)
     }
 
     @Test

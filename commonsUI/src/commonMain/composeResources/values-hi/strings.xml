@@ -13372,6 +13372,6 @@
     <string name="relay_connects_directly">Tor के बिना</string>
     <string name="post_relay_target">%1$s पर पोस्ट हो रहा है</string>
     <string name="post_relay_target_also_outbox">आपके आउटबॉक्स पुनःप्रसारकों को भी यह मिलेगा</string>
-    <string name="post_relay_target_only">सिर्फ़ यह पुनःप्रसारक</string>
+    <string name="post_relay_target_add_outbox">अपने पुनःप्रसारक जोड़ें</string>
     <string name="post_relay_target_only_hint">सिर्फ़ इस पुनःप्रसारक को पढ़ने वाले इसे देखेंगे</string>
 </resources>

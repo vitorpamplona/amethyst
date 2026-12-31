@@ -14452,6 +14452,6 @@
     <string name="relay_connects_directly">Без Tor</string>
     <string name="post_relay_target">Публикация в %1$s</string>
     <string name="post_relay_target_also_outbox">Ваши исходящие relay тоже получат её</string>
-    <string name="post_relay_target_only">Только этот relay</string>
+    <string name="post_relay_target_add_outbox">Добавить ваши relay</string>
     <string name="post_relay_target_only_hint">Её увидят только читатели этого relay</string>
 </resources>

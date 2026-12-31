@@ -13383,6 +13383,6 @@
     <string name="relay_connects_directly">Sem Tor</string>
     <string name="post_relay_target">Publicando em %1$s</string>
     <string name="post_relay_target_also_outbox">Seus relays de saída também recebem</string>
-    <string name="post_relay_target_only">Só este relay</string>
+    <string name="post_relay_target_add_outbox">Adicionar seus relays</string>
     <string name="post_relay_target_only_hint">Só quem lê este relay vai ver</string>
 </resources>

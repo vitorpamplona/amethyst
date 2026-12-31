@@ -13372,6 +13372,6 @@
     <string name="relay_connects_directly">Utan Tor</string>
     <string name="post_relay_target">Publicerar till %1$s</string>
     <string name="post_relay_target_also_outbox">Dina utgående reläer får det också</string>
-    <string name="post_relay_target_only">Bara det här reläet</string>
+    <string name="post_relay_target_add_outbox">Lägg till dina reläer</string>
     <string name="post_relay_target_only_hint">Bara de som läser det här reläet ser det</string>
 </resources>

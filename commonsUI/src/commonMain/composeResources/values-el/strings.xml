@@ -13372,6 +13372,6 @@
     <string name="relay_connects_directly">Χωρίς Tor</string>
     <string name="post_relay_target">Δημοσίευση στο %1$s</string>
     <string name="post_relay_target_also_outbox">Τη λαμβάνουν και τα relay εξερχομένων σου</string>
-    <string name="post_relay_target_only">Μόνο αυτό το relay</string>
+    <string name="post_relay_target_add_outbox">Πρόσθεσε τα relay σου</string>
     <string name="post_relay_target_only_hint">Θα τη δουν μόνο όσοι διαβάζουν αυτό το relay</string>
 </resources>

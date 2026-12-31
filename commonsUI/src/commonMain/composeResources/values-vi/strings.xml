@@ -13283,6 +13283,6 @@
     <string name="relay_connects_directly">Không qua Tor</string>
     <string name="post_relay_target">Đăng lên %1$s</string>
     <string name="post_relay_target_also_outbox">Các relay gửi đi của bạn cũng nhận được</string>
-    <string name="post_relay_target_only">Chỉ relay này</string>
+    <string name="post_relay_target_add_outbox">Thêm relay của bạn</string>
     <string name="post_relay_target_only_hint">Chỉ người đọc relay này mới thấy</string>
 </resources>

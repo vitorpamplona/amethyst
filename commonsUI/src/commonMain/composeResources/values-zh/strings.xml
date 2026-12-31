@@ -12869,6 +12869,6 @@
     <string name="relay_connects_directly">不通过 Tor</string>
     <string name="post_relay_target">发布到 %1$s</string>
     <string name="post_relay_target_also_outbox">你的发件中继也会收到</string>
-    <string name="post_relay_target_only">仅此中继</string>
+    <string name="post_relay_target_add_outbox">添加你的中继</string>
     <string name="post_relay_target_only_hint">只有读取此中继的人才能看到</string>
 </resources>

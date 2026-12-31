@@ -13372,6 +13372,6 @@
     <string name="relay_connects_directly">Tor இல்லாமல்</string>
     <string name="post_relay_target">%1$s-இல் இடுகையிடுகிறது</string>
     <string name="post_relay_target_also_outbox">உங்கள் அனுப்பும் Relays-க்கும் இது செல்லும்</string>
-    <string name="post_relay_target_only">இந்த Relay மட்டும்</string>
+    <string name="post_relay_target_add_outbox">உங்கள் Relays-ஐச் சேர்</string>
     <string name="post_relay_target_only_hint">இந்த Relay-ஐப் படிப்பவர்கள் மட்டுமே இதைப் பார்ப்பார்கள்</string>
 </resources>

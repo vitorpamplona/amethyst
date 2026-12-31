@@ -12793,6 +12793,6 @@
     <string name="relay_connects_directly">不經 Tor</string>
     <string name="post_relay_target">發佈到 %1$s</string>
     <string name="post_relay_target_also_outbox">你的寄件 Relay 也會收到</string>
-    <string name="post_relay_target_only">只限此 Relay</string>
+    <string name="post_relay_target_add_outbox">加入你的 Relay</string>
     <string name="post_relay_target_only_hint">只有讀取此 Relay 的人才看得到</string>
 </resources>
