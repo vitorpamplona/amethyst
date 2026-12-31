@@ -34,7 +34,9 @@ import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.OrderStatus
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.PaymentOptionTag
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.PaymentProofTag
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.ShippingStatus
+import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.CancellationException
 
 /**
  * A message that was handed to the relays. [message] is the unsigned rumor both sides read under the
@@ -58,8 +60,24 @@ class OrderActions(
     private val me: HexKey,
     private val book: OrderBook,
     private val sender: Nip17DmSender,
+    /** Writes down which creation of an order counts, so that it still does after a restart. */
+    private val keepVersion: suspend (OrderKey, HexKey) -> Unit = { _, _ -> },
     private val now: () -> Long = TimeUtils::now,
 ) {
+    /**
+     * The merchant says which of an order's [MarketOrder.versions] counts. Sends nothing.
+     * @throws UserNoticeException when [version] is not one of them.
+     */
+    suspend fun chooseVersion(
+        key: OrderKey,
+        version: HexKey,
+    ) {
+        val order = book[key] ?: refuse(MarketNotice.OrderNotFound)
+        if (!order.hasConflict || order.versions.none { it.id == version }) refuse(MarketNotice.NotPossibleNow)
+        keepVersion(key, version)
+        book.settle(mapOf(key to version))
+    }
+
     /** Sends the order. The same draft can't be placed twice. */
     suspend fun place(draft: OrderDraft): OrderSent {
         if (draft.merchant == me) refuse(MarketNotice.OwnListing)
@@ -156,12 +174,29 @@ class OrderActions(
         return OrderSent(key, message, sent.wraps)
     }
 
-    private fun orderFor(
+    /** What I answer is what I saw: a creation that turns up later, dated earlier, doesn't replace it. */
+    private suspend fun answered(
+        key: OrderKey,
+        version: HexKey,
+    ) {
+        book.settle(mapOf(key to version))
+        try {
+            keepVersion(key, version)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The answer goes out all the same: after a restart two versions would then ask to choose.
+            Log.w("OrderActions", "Could not write down which order was answered", e)
+        }
+    }
+
+    private suspend fun orderFor(
         key: OrderKey,
         action: OrderAction,
     ): MarketOrder {
         val order = book[key] ?: refuse(MarketNotice.OrderNotFound)
         if (action !in order.actions(now())) refuse(MarketNotice.NotPossibleNow)
+        if (order.myRole == OrderRole.MERCHANT && !order.hasConflict) order.creation?.let { answered(key, it.id) }
         return order
     }
 

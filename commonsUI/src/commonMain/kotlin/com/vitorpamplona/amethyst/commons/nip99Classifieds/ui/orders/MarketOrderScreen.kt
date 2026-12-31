@@ -39,6 +39,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -143,6 +144,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_the_buyer
 import com.vitorpamplona.amethyst.commons.resources.market_the_seller
 import com.vitorpamplona.amethyst.commons.resources.market_try_again
 import com.vitorpamplona.amethyst.commons.resources.market_unknown_status
+import com.vitorpamplona.amethyst.commons.resources.market_version_choose
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
 import com.vitorpamplona.amethyst.commons.ui.components.FormCard
 import com.vitorpamplona.amethyst.commons.ui.components.FormControlRow
@@ -287,7 +289,7 @@ private fun primaryAction(
             OrderStep.SHIP -> Res.string.market_action_ship to OrderAction.UPDATE_SHIPPING
             OrderStep.DELIVER -> Res.string.market_action_delivered to OrderAction.UPDATE_SHIPPING
             OrderStep.COMPLETE -> Res.string.market_action_complete to OrderAction.COMPLETE
-            OrderStep.ORDER_NOT_SEEN, OrderStep.CLOSED -> null
+            OrderStep.ORDER_NOT_SEEN, OrderStep.CHOOSE_VERSION, OrderStep.CLOSED -> null
         }
     return wanted?.takeIf { it.second in actions }
 }
@@ -333,8 +335,19 @@ fun OrderContent(
         if (move == null) UnsettledPayment(payment, onSendReceipt = { desk.sendReceipt(key) }, onOpenPayment = { dialog = OrderDialog.Pay })
 
         CounterpartCard(order, accountViewModel, nav)
-        ItemsSection(order, accountViewModel, nav, onReview.takeIf { order.myRole == OrderRole.BUYER && order.status == OrderStatus.COMPLETED })
-        order.creation?.let { DeliverySection(it) }
+        if (order.hasConflict) {
+            order.versions.forEach { version ->
+                ItemsSection(order.copy(creation = version), accountViewModel, nav, null)
+                DeliverySection(version)
+                version.amountInSats()?.let { AmountRow(Res.string.market_amount_ordered, it, isMain = true) }
+                OutlinedButton(onClick = { desk.chooseVersion(key, version.id) }, enabled = move?.isSending != true, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringRes(Res.string.market_version_choose))
+                }
+            }
+        } else {
+            ItemsSection(order, accountViewModel, nav, onReview.takeIf { order.myRole == OrderRole.BUYER && order.status == OrderStatus.COMPLETED })
+            order.creation?.let { DeliverySection(it) }
+        }
         order.shipping?.let { shipping ->
             if (shipping.carrier() != null || shipping.tracking() != null || shipping.eta() != null) {
                 FormSection(Res.string.market_shipping_section) {

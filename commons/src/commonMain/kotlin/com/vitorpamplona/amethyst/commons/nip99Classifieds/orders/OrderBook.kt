@@ -26,6 +26,8 @@ import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.PaymentReceiptEvent
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +36,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlin.concurrent.Volatile
 
 /**
  * Every order [me] is part of, as buyer or merchant, kept current as their messages are decrypted.
@@ -46,7 +49,12 @@ import kotlinx.coroutines.flow.map
 @Stable
 class OrderBook(
     val me: HexKey,
+    private val now: () -> Long = TimeUtils::now,
 ) {
+    /** People whose orders are all kept. Of the others only the newest few are, unless I said something in them. */
+    @Volatile
+    var isKnown: (HexKey) -> Boolean = { false }
+
     /** The two people of an order in either order, and its id: a message alone may not say who the buyer is. */
     private data class Conversation(
         val counterpart: HexKey,
@@ -56,10 +64,13 @@ class OrderBook(
     private class Messages {
         val byId = HashMap<HexKey, OrderMessageEvent>()
         var keys: List<OrderKey> = emptyList()
+        var hasMine = false
+        var lastActivity = 0L
     }
 
     private val lock = KmpLock()
     private val conversations = HashMap<Conversation, Messages>()
+    private val chosen = HashMap<OrderKey, HexKey>()
     private val proofUses = HashMap<String, MutableSet<HexKey>>()
 
     private val mutableOrders = MutableStateFlow<PersistentMap<OrderKey, MarketOrder>>(persistentMapOf())
@@ -85,28 +96,103 @@ class OrderBook(
     /** Adds [message]. False when it was here already, is not between me and one other person, or names no order. */
     fun add(message: OrderMessageEvent): Boolean = addAll(listOf(message)) > 0
 
-    /** Adds [messages] in one update. Returns how many were new. */
+    /**
+     * Settles which creation counts in each order: what [OrderActions] wrote down when I, the merchant,
+     * answered or chose one. Another under the same id is ignored from then on, whatever date it carries.
+     */
+    fun settle(versions: Map<OrderKey, HexKey>) =
+        lock.withLock {
+            val changed = versions.filter { (key, id) -> chosen[key] != id }
+            if (changed.isEmpty()) return@withLock
+            chosen.putAll(changed)
+            var next = mutableOrders.value
+            changed.keys.forEach { next = reread(Conversation(it.counterpartOf(me), it.orderId), next) }
+            mutableOrders.value = next
+        }
+
+    /** Adds [messages] in one update. Returns how many were new and stayed. */
     fun addAll(messages: Collection<OrderMessageEvent>): Int =
         lock.withLock {
-            val touched = LinkedHashSet<Conversation>()
-            var added = 0
+            val added = LinkedHashMap<Conversation, Int>()
+            var isCrowded = false
             messages.forEach { message ->
                 val conversation = conversationOf(message) ?: return@forEach
-                val held = conversations.getOrPut(conversation) { Messages() }
+                val held =
+                    conversations.getOrPut(conversation) {
+                        isCrowded = true
+                        Messages()
+                    }
                 if (message.id in held.byId) return@forEach
                 // Only theirs count against the limit: a flood must not hide what I said.
-                if (message.pubKey != me && held.byId.size >= MAX_MESSAGES) return@forEach
+                if (message.pubKey != me && held.byId.size >= MAX_STRANGER_MESSAGES && held.byId.size >= maxMessages(conversation, held)) return@forEach
                 held.byId[message.id] = message
-                touched.add(conversation)
-                added++
+                if (message.pubKey == me) held.hasMine = true
+                held.lastActivity = maxOf(held.lastActivity, message.createdAt)
+                added[conversation] = (added[conversation] ?: 0) + 1
             }
-            if (touched.isNotEmpty()) {
+            if (added.isNotEmpty()) {
                 var next = mutableOrders.value
-                touched.forEach { next = reread(it, next) }
+                if (isCrowded) crowdedOut().forEach { next = drop(it, next) }
+                added.keys.retainAll(conversations.keys)
+                added.keys.forEach { next = reread(it, next) }
                 mutableOrders.value = next
             }
-            added
+            added.values.sum()
         }
+
+    private fun isKept(
+        conversation: Conversation,
+        held: Messages,
+    ) = held.hasMine || isKnown(conversation.counterpart)
+
+    private fun maxMessages(
+        conversation: Conversation,
+        held: Messages,
+    ) = if (isKept(conversation, held)) MAX_MESSAGES else MAX_STRANGER_MESSAGES
+
+    /**
+     * Orders of strangers I never answered that are too many, the longest quiet first. A stranger has only
+     * a few, so one can't push out the others; a date in the future counts as now.
+     */
+    private fun crowdedOut(): List<Conversation> {
+        val strangers = conversations.entries.filterNot { (conversation, held) -> isKept(conversation, held) }
+        if (strangers.size <= MAX_ORDERS_OF_A_STRANGER) return emptyList()
+        val limit = now()
+        val perPerson = HashMap<HexKey, Int>()
+        var total = 0
+        return strangers
+            .sortedByDescending { (_, held) -> minOf(held.lastActivity, limit) }
+            .filterNot { (conversation, _) ->
+                val theirs = perPerson[conversation.counterpart] ?: 0
+                val stays = theirs < MAX_ORDERS_OF_A_STRANGER && total < MAX_ORDERS_OF_STRANGERS
+                if (stays) {
+                    perPerson[conversation.counterpart] = theirs + 1
+                    total++
+                }
+                stays
+            }.map { it.key }
+    }
+
+    private fun drop(
+        conversation: Conversation,
+        orders: PersistentMap<OrderKey, MarketOrder>,
+    ): PersistentMap<OrderKey, MarketOrder> {
+        val held = conversations.remove(conversation) ?: return orders
+        var next = orders
+        held.keys.forEach { key ->
+            next[key]?.receipts?.forEach { receipt ->
+                identitiesOf(receipt).forEach { name ->
+                    val uses = proofUses[name] ?: return@forEach
+                    uses.remove(receipt.id)
+                    if (uses.isEmpty()) proofUses.remove(name)
+                }
+            }
+            next = next.removing(key)
+        }
+        return next
+    }
+
+    private fun identitiesOf(receipt: PaymentReceiptEvent) = receipt.paymentProofs().flatMap(OrderMoneyChecks::identitiesOf)
 
     private fun reread(
         conversation: Conversation,
@@ -119,8 +205,8 @@ class OrderBook(
         held.keys.forEach { if (it !in keys) next = next.removing(it) }
         held.keys = keys
         keys.forEach { key ->
-            val order = OrderReducer.reduce(key, messages, me)
-            order.receipts.forEach { receipt -> receipt.paymentProofs().flatMap(OrderMoneyChecks::identitiesOf).forEach { proofUses.getOrPut(it) { HashSet() }.add(receipt.id) } }
+            val order = OrderReducer.reduce(key, messages, me, chosen[key])
+            order.receipts.forEach { receipt -> identitiesOf(receipt).forEach { proofUses.getOrPut(it) { HashSet() }.add(receipt.id) } }
             next = next.putting(key, order)
         }
         return next
@@ -153,5 +239,10 @@ class OrderBook(
     companion object {
         /** More messages than a real order has: a flood on one order would otherwise be re-read whole each time. */
         private const val MAX_MESSAGES = 500
+
+        /** Of an order I never answered, from somebody I don't know. */
+        private const val MAX_STRANGER_MESSAGES = 50
+        private const val MAX_ORDERS_OF_A_STRANGER = 10
+        private const val MAX_ORDERS_OF_STRANGERS = 300
     }
 }

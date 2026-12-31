@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.ShippingUpdateEvent
@@ -82,6 +83,12 @@ class OrderDesk(
 
     /** What the seller last said about the package, to start the next update from. */
     fun shippingOf(key: OrderKey): ShippingUpdateEvent? = book[key]?.shipping
+
+    /** The seller follows this one of the order's versions. */
+    fun chooseVersion(
+        key: OrderKey,
+        version: HexKey,
+    ) = start(key, OrderAction.ACKNOWLEDGE) { actions.chooseVersion(key, version) }
 
     fun cancel(
         key: OrderKey,

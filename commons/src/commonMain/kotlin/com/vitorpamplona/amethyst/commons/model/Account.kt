@@ -3961,7 +3961,12 @@ class Account(
     private val nip17Sender = Nip17DmSender(nip17Port)
 
     /** Places, answers and follows Open Markets orders; [orderBook] has their state. */
-    val orderActions = OrderActions(signer.pubKey, orderBook, nip17Sender)
+    val orderActions = OrderActions(signer.pubKey, orderBook, nip17Sender, marketStore::keepVersion)
+
+    init {
+        orderBook.settle(marketStore.versions())
+        orderBook.isKnown = { it in followingKeySet() || chatroomList.hasSentMessagesTo(ChatroomKey(setOf(it))) }
+    }
 
     override suspend fun sendNip17EncryptedFile(template: EventTemplate<ChatMessageEncryptedFileHeaderEvent>) {
         if (!isWriteable()) return

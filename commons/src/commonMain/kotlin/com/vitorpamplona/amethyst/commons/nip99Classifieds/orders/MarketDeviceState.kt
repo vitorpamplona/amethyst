@@ -133,6 +133,8 @@ data class MarketDeviceState(
     val toldOfLoss: Boolean = false,
     /** Whether the marketplace also asks the marketplace relays. */
     val relays: MarketRelayChoice = MarketRelayChoice.UNASKED,
+    /** For each order somebody placed with me, [OrderKey.toValue], the id of the creation I answered or chose. */
+    val versions: Map<String, String> = emptyMap(),
 ) {
     fun encode(): String = JSON.encodeToString(serializer(), this)
 
@@ -191,6 +193,19 @@ class MarketDeviceStore(
 
     suspend fun toldOfLoss() = update { it.copy(toldOfLoss = true) }
 
+    fun versions(): Map<OrderKey, String> =
+        state.value.versions.entries
+            .mapNotNull { (key, id) -> OrderKey.parse(key)?.let { it to id } }
+            .toMap()
+
+    suspend fun keepVersion(
+        key: OrderKey,
+        version: String,
+    ) = update { now ->
+        val others = (now.versions - key.toValue()).entries.toList().takeLast(MAX_VERSIONS - 1)
+        now.copy(versions = others.associate { it.key to it.value } + (key.toValue() to version))
+    }
+
     suspend fun saveDelivery(details: DeliveryDetails?) = update { it.copy(delivery = details) }
 
     fun paymentOf(key: OrderKey): OrderPaymentRecord? = state.value.payments.lastOrNull { it.order == key.toValue() }
@@ -208,5 +223,6 @@ class MarketDeviceStore(
 
     companion object {
         private const val MAX_SETTLED = 200
+        private const val MAX_VERSIONS = 2_000
     }
 }

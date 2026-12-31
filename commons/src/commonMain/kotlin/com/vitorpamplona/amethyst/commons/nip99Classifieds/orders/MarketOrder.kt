@@ -47,7 +47,7 @@ enum class IgnoredReason {
     /** A required tag is missing, repeated or unreadable. */
     MALFORMED,
 
-    /** The buyer already created this order; only the first creation counts. */
+    /** The buyer already created this order; only one creation counts. */
     REPEATED_ORDER,
 
     /** The merchant said something further along before: an order does not move back. */
@@ -84,6 +84,9 @@ enum class OrderStep(
 
     /** The merchant has to answer the order with a payment request. */
     REQUEST_PAYMENT(OrderRole.MERCHANT),
+
+    /** The buyer sent [MarketOrder.versions] that differ: the merchant has to choose one before anything else. */
+    CHOOSE_VERSION(OrderRole.MERCHANT),
 
     /** No payment request can be paid any more, or ever could: the merchant has to send another. */
     RENEW_REQUEST(OrderRole.MERCHANT),
@@ -147,7 +150,16 @@ data class MarketOrder(
     val receipts: List<PaymentReceiptEvent>,
     /** Every message, oldest first. */
     val timeline: List<OrderTimelineEntry>,
+    /**
+     * The orders the buyer sent under this one id, when they ask for different things and nobody settled
+     * which one counts; empty otherwise. Their dates are the buyer's own words, so nothing here tells
+     * which came first: the merchant looks at them and calls [OrderActions.chooseVersion].
+     */
+    val versions: List<OrderCreationEvent> = emptyList(),
 ) {
+    /** The merchant has to choose one of [versions]: until then [creation] is only one of them. */
+    val hasConflict: Boolean get() = versions.isNotEmpty() && myRole == OrderRole.MERCHANT
+
     /** Null only for a key [me] is not part of. */
     val myRole: OrderRole? get() = key.roleOf(me)
 
@@ -210,6 +222,10 @@ data class MarketOrder(
                 OrderStep.CLOSED
             }
 
+            hasConflict -> {
+                OrderStep.CHOOSE_VERSION
+            }
+
             isConfirmed -> {
                 when (shippingStatus) {
                     null, ShippingStatus.PROCESSING -> OrderStep.SHIP
@@ -265,6 +281,10 @@ data class MarketOrder(
                 return@buildSet
             }
             if (creation == null) return@buildSet
+            if (hasConflict) {
+                if (cancellation?.by != OrderRole.MERCHANT) add(OrderAction.CANCEL)
+                return@buildSet
+            }
             if (status == null) add(OrderAction.ACKNOWLEDGE)
             if (isConfirmed) {
                 if (status == OrderStatus.CONFIRMED) add(OrderAction.START_PROCESSING)

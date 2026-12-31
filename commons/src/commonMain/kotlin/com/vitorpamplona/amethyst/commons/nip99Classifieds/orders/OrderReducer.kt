@@ -66,13 +66,25 @@ object OrderReducer {
         return listOfNotNull(telling?.orderKey())
     }
 
+    /**
+     * [chosen] is the id of the creation the merchant answered or chose. Without it the earliest one
+     * counts, and the ones that ask for something else are [MarketOrder.versions].
+     */
     fun reduce(
         key: OrderKey,
         messages: Collection<OrderMessageEvent>,
         me: HexKey,
+        chosen: HexKey? = null,
     ): MarketOrder {
         val sorted = messages.filter { it.isBetweenPartiesOf(key) }.distinctBy { it.id }.sortedWith(OrderMessageOrder)
-        val state = State(key)
+        val creations = sorted.filterIsInstance<OrderCreationEvent>().filter { it.isAuthorizedIn(key) }
+        val settled = creations.firstOrNull { it.id == chosen }
+        val state =
+            State(
+                key,
+                creation = settled ?: creations.firstOrNull(),
+                claimed = sorted.any { it is PaymentReceiptEvent && it.counts(key) && it.claimsPayment() },
+            )
         val timeline = sorted.map { OrderTimelineEntry(it, state.apply(it)) }
 
         return MarketOrder(
@@ -88,13 +100,27 @@ object OrderReducer {
             serviceRequests = state.serviceRequests.asReversed().toList(),
             receipts = state.receipts.asReversed().toList(),
             timeline = timeline,
+            versions = if (settled != null) emptyList() else versionsOf(creations, isChosenMissing = chosen != null),
         )
     }
 
+    /** One sent twice as it was is not two versions. A chosen one that isn't loaded may differ from all that are. */
+    private fun versionsOf(
+        creations: List<OrderCreationEvent>,
+        isChosenMissing: Boolean,
+    ): List<OrderCreationEvent> {
+        val versions = creations.distinctBy { it.content to it.tags.map { tag -> tag.toList() } }
+        return if (versions.size > 1 || isChosenMissing) versions else emptyList()
+    }
+
+    private fun PaymentReceiptEvent.counts(key: OrderKey) = isAuthorizedIn(key) && amountInSats() != null && paymentProofs().isNotEmpty()
+
     private class State(
         val key: OrderKey,
+        val creation: OrderCreationEvent?,
+        /** The buyer says they paid, wherever their clock put it: a cancellation must not hide that. */
+        val claimed: Boolean,
     ) {
-        var creation: OrderCreationEvent? = null
         var status: OrderStatus? = null
         var statusMessage: OrderStatusEvent? = null
         var unsupportedStatus: String? = null
@@ -103,8 +129,6 @@ object OrderReducer {
         val requests = ArrayList<PaymentRequestEvent>()
         val serviceRequests = ArrayList<PaymentRequestEvent>()
         val receipts = ArrayList<PaymentReceiptEvent>()
-
-        private var claimed = false
 
         private val confirmed get() = status != null && status != OrderStatus.PENDING && status != OrderStatus.CANCELLED
 
@@ -121,9 +145,7 @@ object OrderReducer {
 
         private fun create(message: OrderCreationEvent): IgnoredReason? {
             if (!message.isAuthorizedIn(key)) return IgnoredReason.WRONG_ROLE
-            if (creation != null) return IgnoredReason.REPEATED_ORDER
-            creation = message
-            return null
+            return if (message.id == creation?.id) null else IgnoredReason.REPEATED_ORDER
         }
 
         private fun request(message: PaymentRequestEvent): IgnoredReason? {
@@ -141,9 +163,7 @@ object OrderReducer {
         private fun receipt(message: PaymentReceiptEvent): IgnoredReason? {
             if (!message.isAuthorizedIn(key)) return IgnoredReason.WRONG_ROLE
             if (message.amountInSats() == null || message.paymentProofs().isEmpty()) return IgnoredReason.MALFORMED
-            // Kept after a cancellation too: money that moved must not disappear.
             receipts.add(message)
-            if (message.claimsPayment()) claimed = true
             return null
         }
 
@@ -167,13 +187,8 @@ object OrderReducer {
             if (!message.isAuthorizedIn(key)) return IgnoredReason.WRONG_ROLE
             if (next == OrderStatus.CANCELLED) return cancel(message, author)
 
-            if (status == OrderStatus.CANCELLED) {
-                // The payment was already on its way when the order was cancelled, and the merchant took it.
-                if (!claimed || next == OrderStatus.PENDING) return IgnoredReason.AFTER_CANCELLATION
-                cancellation = cancellation?.copy(afterPayment = true)
-            } else if ((status?.ordinal ?: -1) > next.ordinal) {
-                return IgnoredReason.BACKWARDS
-            }
+            if (status == OrderStatus.CANCELLED) return IgnoredReason.AFTER_CANCELLATION
+            if ((status?.ordinal ?: -1) > next.ordinal) return IgnoredReason.BACKWARDS
             status = next
             statusMessage = message
             unsupportedStatus = null

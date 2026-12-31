@@ -253,4 +253,24 @@ class OrderReducerTest {
         assertEquals(emptySet(), reduce(*placed, me = STRANGER).actions(now))
         assertEquals(setOf(OrderAction.UPDATE_SHIPPING), reduce(*placed, status(OrderStatus.COMPLETED, T0 + 30), me = MERCHANT).actions(now))
     }
+
+    @Test
+    fun aBackdatedOrderCannotPassForTheOneThatWasPaid() {
+        // Same id, same total, written "before" the real one and sent after the payment.
+        val swap = order(at = T0 - 100, items = 9)
+        val order = reduce(order(), request(), receipt(), swap, me = MERCHANT)
+        assertTrue(OrderAction.CONFIRM_PAYMENT !in order.actions(T0 + 30))
+        val confirmed = reduce(order(), request(), receipt(), status(OrderStatus.CONFIRMED, T0 + 30), swap, me = MERCHANT)
+        assertTrue(OrderAction.UPDATE_SHIPPING !in confirmed.actions(T0 + 40))
+        assertEquals(2, confirmed.versions.size)
+        assertEquals(OrderStep.CHOOSE_VERSION, confirmed.nextStep(T0 + 40))
+    }
+
+    @Test
+    fun aCancellationDoesNotHideAPaymentThatSortsAfterIt() {
+        val order = reduce(order(), request(), status(OrderStatus.CANCELLED, T0 + 15), receipt(at = T0 + 20), me = MERCHANT)
+        assertEquals(true, order.cancellation?.afterPayment)
+        assertEquals(false, order.isCancelled)
+        assertEquals(OrderStep.VERIFY_PAYMENT, order.nextStep(T0 + 30))
+    }
 }

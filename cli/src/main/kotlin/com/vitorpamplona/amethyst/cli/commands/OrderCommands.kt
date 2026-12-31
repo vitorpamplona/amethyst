@@ -129,6 +129,8 @@ object OrderCommands {
         |        [--message T]
         |  order status ORDER $STATUSES
         |        [--message T]                         (seller) `confirmed` says you checked the payment
+        |  order choose ORDER VERSION                  (seller) follow one of the versions a buyer sent
+        |                                              under the same order id (`versions` in show)
         |  order ship ORDER $SHIPPING
         |        [--tracking T] [--carrier C]          (seller)
         |        [--eta WHEN] [--message T]
@@ -145,7 +147,7 @@ object OrderCommands {
         route(
             "order",
             tail,
-            "order <quote|place|list|show|request|pay|receipt|status|ship|cancel> …",
+            "order <quote|place|list|show|request|pay|receipt|status|ship|cancel|choose> …",
             help = USAGE,
             routes =
                 mapOf(
@@ -159,6 +161,7 @@ object OrderCommands {
                     "status" to { rest -> status(dataDir, rest) },
                     "ship" to { rest -> ship(dataDir, rest) },
                     "cancel" to { rest -> cancel(dataDir, rest) },
+                    "choose" to { rest -> choose(dataDir, rest) },
                 ),
         )
 
@@ -172,11 +175,15 @@ object OrderCommands {
     /** Every order in the inbox, after asking its relays what is new. */
     private suspend fun load(
         ctx: Context,
+        dataDir: DataDir,
         timeoutMs: Long,
     ): Loaded {
         val sync = DmInbox.sync(ctx, DmInbox.relays(ctx), timeoutMs)
         sync.warnIfStale()
         val book = OrderBook(ctx.signer.pubKey)
+        // The inbox is on disk already: list all of it.
+        book.isKnown = { true }
+        book.settle(store(dataDir).versions())
         book.addAll(DmInboxReader(ctx.signer).newest(DmInbox.storedWraps(ctx)) { it is OrderMessageEvent }.mapNotNull { it.rumor as? OrderMessageEvent })
         return Loaded(book, sync.stale)
     }
@@ -212,7 +219,7 @@ object OrderCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val other = with?.let { ctx.requireUserHex(it) }
-            val loaded = load(ctx, timeoutMs)
+            val loaded = load(ctx, dataDir, timeoutMs)
             val orders =
                 loaded.book
                     .newestFirst()
@@ -233,7 +240,7 @@ object OrderCommands {
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val loaded = load(ctx, timeoutMs)
+            val loaded = load(ctx, dataDir, timeoutMs)
             val order = find(loaded.book, which)
             Output.emit(
                 describe(order) +
@@ -273,6 +280,16 @@ object OrderCommands {
             "cancelled_by" to order.cancellation?.let { if (it.by == OrderRole.MERCHANT) "seller" else "buyer" },
             "cancelled_after_payment" to order.cancellation?.afterPayment,
             "shipping" to order.shipping?.let { mapOf("status" to it.statusCode(), "tracking" to it.tracking(), "carrier" to it.carrier(), "eta" to it.eta()) },
+            "versions" to
+                order.versions.map { version ->
+                    mapOf(
+                        "id" to version.id,
+                        "items" to version.items().map { mapOf("listing" to it.address.toValue(), "quantity" to it.quantity) },
+                        "proposed_sats" to version.amountInSats(),
+                        "address" to (version.address()?.toOneLine() ?: version.freeFormAddress()),
+                        "note" to version.content.ifBlank { null },
+                    )
+                },
             "next_step" to order.nextStep().name.lowercase(),
             "actions" to order.actions().map { it.name.lowercase() },
             "created_at" to order.createdAt,
@@ -483,7 +500,7 @@ object OrderCommands {
                     notes = note,
                 )
             val key = OrderKey(ctx.signer.pubKey, draft.merchant, draft.orderId)
-            return send(ctx, OrderBook(ctx.signer.pubKey), key, strict, mapOf("amount_sats" to total)) { it.place(draft) }
+            return send(ctx, dataDir, OrderBook(ctx.signer.pubKey), key, strict, mapOf("amount_sats" to total)) { it.place(draft) }
         }
     }
 
@@ -502,14 +519,15 @@ object OrderCommands {
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val book = load(ctx, timeoutMs).book
+            val book = load(ctx, dataDir, timeoutMs).book
             val key = find(book, which).key
-            return send(ctx, book, key, strict, extra) { move(it, key) }
+            return send(ctx, dataDir, book, key, strict, extra) { move(it, key) }
         }
     }
 
     private suspend fun send(
         ctx: Context,
+        dataDir: DataDir,
         book: OrderBook,
         key: OrderKey,
         strict: Boolean,
@@ -519,7 +537,7 @@ object OrderCommands {
         val sender = sender(ctx, key, strict)
         return try {
             sender.run(mapOf("order" to key.toValue(), "order_id" to key.orderId) + extra) { port ->
-                val sent = move(OrderActions(ctx.signer.pubKey, book, Nip17DmSender(port)))
+                val sent = move(OrderActions(ctx.signer.pubKey, book, Nip17DmSender(port), store(dataDir)::keepVersion))
                 NIP17Factory.Result(sent.message, sent.wraps)
             }
         } catch (e: UserNoticeException) {
@@ -601,6 +619,31 @@ object OrderCommands {
         return move(dataDir, args, mapOf("status" to status.code)) { actions, key -> actions.updateShipping(key, status, tracking, carrier, eta, message) }
     }
 
+    /** The seller settles an order the buyer sent in two versions. Sends nothing. */
+    private suspend fun choose(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest, booleanFlags = BOOLEANS)
+        val which = args.positional(0, "order")
+        val version = args.positional(1, "version")
+        val timeoutMs = args.timeoutMs(DEFAULT_TIMEOUT_SECS)
+        args.rejectUnknown()
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val book = load(ctx, dataDir, timeoutMs).book
+            val order = find(book, which)
+            val sender = sender(ctx, order.key, strict = false)
+            try {
+                OrderActions(ctx.signer.pubKey, book, Nip17DmSender(sender.port()), store(dataDir)::keepVersion).chooseVersion(order.key, version)
+            } catch (e: UserNoticeException) {
+                return refused(e.notice, order)
+            }
+            Output.emit(describe(book[order.key] ?: order))
+            return 0
+        }
+    }
+
     private suspend fun cancel(
         dataDir: DataDir,
         rest: Array<String>,
@@ -652,7 +695,7 @@ object OrderCommands {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val book = load(ctx, DEFAULT_TIMEOUT_SECS * 1000).book
+            val book = load(ctx, dataDir, DEFAULT_TIMEOUT_SECS * 1000).book
             val order = find(book, which)
             val sender = sender(ctx, order.key, strict)
             val port = sender.port()

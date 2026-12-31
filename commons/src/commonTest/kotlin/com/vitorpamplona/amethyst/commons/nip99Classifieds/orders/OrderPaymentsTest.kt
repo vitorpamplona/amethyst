@@ -520,6 +520,31 @@ class OrderPaymentsTest {
         }
 
     @Test
+    fun anAnsweredOrderIsNotReplacedAfterARestart() =
+        runTest {
+            val shop = shop()
+            val real = shop.book[shop.key]!!.creation!!
+            val store = MarketDeviceStore(shop.disk)
+            val book = OrderBook(shop.merchant.pubKey).also { it.add(real) }
+            OrderActions(shop.merchant.pubKey, book, Nip17DmSender(Port(shop.merchant)), store::keepVersion) { T0 }.setStatus(shop.key, OrderStatus.PENDING)
+
+            val swap = RumorAssembler.assembleRumor(shop.buyer.pubKey, OrderTemplates.order(OrderDraft(shop.merchant.pubKey, shop.book[shop.key]!!.items.map { it.copy(quantity = 9) }, 21_000, orderId = "o1"), T0 - 500))
+            val restarted = OrderBook(shop.merchant.pubKey)
+            restarted.settle(MarketDeviceStore(MutableStateFlow(MarketDeviceState.decode(shop.disk.value.encode())!!)).versions())
+            restarted.addAll(listOf(swap, real))
+            assertEquals(real.id, restarted[shop.key]?.creation?.id)
+
+            // On a device that never answered it, the seller chooses.
+            val fresh = OrderBook(shop.merchant.pubKey).also { it.addAll(listOf(swap, real)) }
+            val actions = OrderActions(shop.merchant.pubKey, fresh, Nip17DmSender(Port(shop.merchant))) { T0 }
+            assertFailsWith<UserNoticeException> { actions.setStatus(shop.key, OrderStatus.CONFIRMED) }
+            assertFailsWith<UserNoticeException> { actions.chooseVersion(shop.key, "00") }
+            actions.chooseVersion(shop.key, real.id)
+            assertEquals(false, fresh[shop.key]?.hasConflict)
+            actions.setStatus(shop.key, OrderStatus.CONFIRMED)
+        }
+
+    @Test
     fun theMerchantsInvoiceMustBeForTheAmount() =
         runTest {
             val shop = shop()
