@@ -56,7 +56,6 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeToMessage
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.MarketFactLine
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.locationCollection
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.locationText
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.messageToSeller
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.summaryBesideDescription
