@@ -11848,18 +11848,17 @@
         <item quantity="other">%1$d sur %2$d relais</item>
     </plurals>
     <string name="relay_settings_connected_explainer">En plus de vos propres listes, l'application se connecte aux relais où publient les personnes que vous suivez.</string>
-    <plurals name="connection_limit_brave_notice">
-        <item quantity="one">Brave Shields ne permet à Amethyst de se connecter qu'à %1$d relais à la fois, donc certaines publications peuvent arriver en retard ou manquer.</item>
-        <item quantity="many">Brave Shields ne permet à Amethyst de se connecter qu'à %1$d de relais à la fois, donc certaines publications peuvent arriver en retard ou manquer.</item>
-        <item quantity="other">Brave Shields ne permet à Amethyst de se connecter qu'à %1$d relais à la fois, donc certaines publications peuvent arriver en retard ou manquer.</item>
-    </plurals>
-    <string name="connection_limit_brave_fix">Cliquez sur l'icône Shields (Boucliers) dans la barre d'adresse, désactivez « Bloquer la capture d'empreinte numérique » pour ce site et actualisez la page. Le blocage des publicités reste actif.</string>
-    <plurals name="connection_limit_browser_notice">
-        <item quantity="one">Votre navigateur ne permet à Amethyst de se connecter qu'à %1$d relais à la fois, donc certaines publications peuvent arriver en retard ou manquer.</item>
-        <item quantity="many">Votre navigateur ne permet à Amethyst de se connecter qu'à %1$d de relais à la fois, donc certaines publications peuvent arriver en retard ou manquer.</item>
-        <item quantity="other">Votre navigateur ne permet à Amethyst de se connecter qu'à %1$d relais à la fois, donc certaines publications peuvent arriver en retard ou manquer.</item>
-    </plurals>
-    <string name="connection_limit_firefox_fix">Pour augmenter la limite, ouvrez %1$s dans Firefox, augmentez %2$s et actualisez la page.</string>
+    <string name="connection_limit_brave_title">Brave Shields limite vos relais</string>
+    <string name="connection_limit_browser_title">Votre navigateur limite vos relais</string>
+    <string name="connection_limit_effect">Certaines publications peuvent arriver en retard ou manquer.</string>
+    <string name="connection_limit_how_to_fix">Comment y remédier</string>
+    <string name="connection_limit_brave_step_lion">Cliquez sur le lion orange dans la barre d'adresse.</string>
+    <string name="connection_limit_brave_step_options">Ouvrez « Paramètres avancés ».</string>
+    <string name="connection_limit_brave_step_fingerprinting">Désactivez « Bloquer la capture d'empreinte numérique ».</string>
+    <string name="connection_limit_brave_note">La page s'actualise d'elle-même. Le blocage des publicités reste actif.</string>
+    <string name="connection_limit_firefox_step_open">Ouvrez cette page dans un nouvel onglet :</string>
+    <string name="connection_limit_firefox_step_raise">Augmentez ce paramètre, par exemple à 1000 :</string>
+    <string name="connection_limit_firefox_step_reload">Revenez ici et actualisez la page.</string>
     <string name="connection_limit_other_fix">Amethyst pour Android et pour ordinateur peut se connecter à davantage de relais.</string>
     <plurals name="connection_limit_waiting">
         <item quantity="one">%1$d relais attend son tour pour se connecter.</item>

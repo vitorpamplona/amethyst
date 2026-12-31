@@ -11837,16 +11837,17 @@
         <item quantity="other">%1$d / %2$d átjátszó</item>
     </plurals>
     <string name="relay_settings_connected_explainer">A saját listáin kívül az alkalmazás azokhoz az átjátszókhoz is kapcsolódik, ahol a követettjei posztolnak.</string>
-    <plurals name="connection_limit_brave_notice">
-        <item quantity="one">A Brave Shields miatt az Amethyst egyszerre csak %1$d átjátszóhoz tud kapcsolódni, ezért egyes bejegyzések késhetnek vagy hiányozhatnak.</item>
-        <item quantity="other">A Brave Shields miatt az Amethyst egyszerre csak %1$d átjátszóhoz tud kapcsolódni, ezért egyes bejegyzések késhetnek vagy hiányozhatnak.</item>
-    </plurals>
-    <string name="connection_limit_brave_fix">Kattintson a Shields ikonra a címsorban, kapcsolja ki az „Ujjlenyomat-leolvasás letiltása” beállítást ennél a webhelynél, majd töltse újra az oldalt. A hirdetésblokkolás bekapcsolva marad.</string>
-    <plurals name="connection_limit_browser_notice">
-        <item quantity="one">A böngésző miatt az Amethyst egyszerre csak %1$d átjátszóhoz tud kapcsolódni, ezért egyes bejegyzések késhetnek vagy hiányozhatnak.</item>
-        <item quantity="other">A böngésző miatt az Amethyst egyszerre csak %1$d átjátszóhoz tud kapcsolódni, ezért egyes bejegyzések késhetnek vagy hiányozhatnak.</item>
-    </plurals>
-    <string name="connection_limit_firefox_fix">A korlát növeléséhez nyissa meg a Firefoxban ezt: %1$s, növelje ezt az értéket: %2$s, majd töltse újra az oldalt.</string>
+    <string name="connection_limit_brave_title">A Brave Shields korlátozza az átjátszóit</string>
+    <string name="connection_limit_browser_title">A böngészője korlátozza az átjátszóit</string>
+    <string name="connection_limit_effect">Egyes bejegyzések késhetnek vagy hiányozhatnak.</string>
+    <string name="connection_limit_how_to_fix">Hogyan javítható</string>
+    <string name="connection_limit_brave_step_lion">Kattintson a narancssárga oroszlánra a címsorban.</string>
+    <string name="connection_limit_brave_step_options">Nyissa meg a „Speciális beállítások” részt.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Kapcsolja ki az „Ujjlenyomat-leolvasás letiltása” beállítást.</string>
+    <string name="connection_limit_brave_note">Az oldal magától újratöltődik. A hirdetésblokkolás bekapcsolva marad.</string>
+    <string name="connection_limit_firefox_step_open">Nyissa meg ezt az oldalt egy új lapon:</string>
+    <string name="connection_limit_firefox_step_raise">Növelje ezt a beállítást, például 1000-re:</string>
+    <string name="connection_limit_firefox_step_reload">Térjen vissza ide, és töltse újra az oldalt.</string>
     <string name="connection_limit_other_fix">Az Amethyst androidos és asztali számítógépes változata több átjátszóhoz tud kapcsolódni.</string>
     <plurals name="connection_limit_waiting">
         <item quantity="one">%1$d átjátszó várja, hogy sorra kerüljön a kapcsolódásban.</item>

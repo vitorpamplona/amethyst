@@ -11356,14 +11356,17 @@
         <item quantity="other">%2$d 個中 %1$d 個の relay</item>
     </plurals>
     <string name="relay_settings_connected_explainer">アプリは自分のリストの relay に加えて、フォロー中の人が投稿する relay にも接続します。</string>
-    <plurals name="connection_limit_brave_notice">
-        <item quantity="other">Brave Shieldsの制限により、Amethyst が同時に接続できる relay は %1$d 個までです。そのため、一部の投稿が遅れたり表示されなかったりすることがあります。</item>
-    </plurals>
-    <string name="connection_limit_brave_fix">アドレスバーの Shields アイコンをクリックし、このサイトの「フィンガープリンティングをブロック」をオフにして、ページを再読み込みしてください。広告ブロックはオンのままです。</string>
-    <plurals name="connection_limit_browser_notice">
-        <item quantity="other">ブラウザの制限により、Amethyst が同時に接続できる relay は %1$d 個までです。そのため、一部の投稿が遅れたり表示されなかったりすることがあります。</item>
-    </plurals>
-    <string name="connection_limit_firefox_fix">上限を上げるには、Firefox で %1$s を開き、%2$s の値を大きくして、ページを再読み込みしてください。</string>
+    <string name="connection_limit_brave_title">Brave Shields が relay への接続を制限しています</string>
+    <string name="connection_limit_browser_title">ブラウザが relay への接続を制限しています</string>
+    <string name="connection_limit_effect">一部の投稿が遅れたり表示されなかったりすることがあります。</string>
+    <string name="connection_limit_how_to_fix">解決方法</string>
+    <string name="connection_limit_brave_step_lion">アドレスバーのオレンジ色のライオンをクリックします。</string>
+    <string name="connection_limit_brave_step_options">「詳細設定」を開きます。</string>
+    <string name="connection_limit_brave_step_fingerprinting">「フィンガープリンティングをブロック」をオフにします。</string>
+    <string name="connection_limit_brave_note">ページは自動で再読み込みされます。広告ブロックはオンのままです。</string>
+    <string name="connection_limit_firefox_step_open">新しいタブでこのページを開きます:</string>
+    <string name="connection_limit_firefox_step_raise">この設定の値を大きくします（例: 1000）:</string>
+    <string name="connection_limit_firefox_step_reload">ここに戻ってページを再読み込みします。</string>
     <string name="connection_limit_other_fix">Android 版とデスクトップ版の Amethyst は、より多くの relay に接続できます。</string>
     <plurals name="connection_limit_waiting">
         <item quantity="other">%1$d 個の relay が接続の順番を待っています。</item>

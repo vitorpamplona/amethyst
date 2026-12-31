@@ -41,7 +41,7 @@ const SHOWN = 90_000
 const LOOK_EVERY = 5_000
 // The app may try its luck now and then: Shields can be turned off while the page is open.
 const REFUSALS_A_MINUTE = 10
-const BRAVE_NOTICE = 'Brave Shields lets Amethyst connect to only'
+const BRAVE_NOTICE = 'Brave Shields is limiting your relays'
 
 const sleep = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds))
 const scratch = mkdtempSync(join(tmpdir(), 'amethyst-limits-'))

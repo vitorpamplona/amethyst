@@ -4545,16 +4545,17 @@
         <item quantity="other">%1$d di %2$d relay</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Oltre alle tue liste, l'app si connette ai relay in cui pubblicano le persone che segui.</string>
-    <plurals name="connection_limit_brave_notice">
-        <item quantity="one">Le Protezioni Brave (Brave Shields) permettono ad Amethyst di connettersi a %1$d solo relay alla volta, quindi alcuni post potrebbero arrivare in ritardo o mancare.</item>
-        <item quantity="other">Le Protezioni Brave (Brave Shields) permettono ad Amethyst di connettersi a soli %1$d relay alla volta, quindi alcuni post potrebbero arrivare in ritardo o mancare.</item>
-    </plurals>
-    <string name="connection_limit_brave_fix">Fai clic sull'icona delle Protezioni nella barra degli indirizzi, disattiva “Blocca il fingerprinting” per questo sito e ricarica la pagina. Il blocco degli annunci resta attivo.</string>
-    <plurals name="connection_limit_browser_notice">
-        <item quantity="one">Il tuo browser permette ad Amethyst di connettersi a %1$d solo relay alla volta, quindi alcuni post potrebbero arrivare in ritardo o mancare.</item>
-        <item quantity="other">Il tuo browser permette ad Amethyst di connettersi a soli %1$d relay alla volta, quindi alcuni post potrebbero arrivare in ritardo o mancare.</item>
-    </plurals>
-    <string name="connection_limit_firefox_fix">Per aumentare il limite, apri %1$s in Firefox, aumenta %2$s e ricarica la pagina.</string>
+    <string name="connection_limit_brave_title">Brave Shields limita i tuoi relay</string>
+    <string name="connection_limit_browser_title">Il tuo browser limita i tuoi relay</string>
+    <string name="connection_limit_effect">Alcuni post potrebbero arrivare in ritardo o mancare.</string>
+    <string name="connection_limit_how_to_fix">Come risolvere</string>
+    <string name="connection_limit_brave_step_lion">Fai clic sul leone arancione nella barra degli indirizzi.</string>
+    <string name="connection_limit_brave_step_options">Apri “Opzioni avanzate”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Disattiva “Blocca il fingerprinting”.</string>
+    <string name="connection_limit_brave_note">La pagina si ricarica da sola. Il blocco degli annunci resta attivo.</string>
+    <string name="connection_limit_firefox_step_open">Apri questa pagina in una nuova scheda:</string>
+    <string name="connection_limit_firefox_step_raise">Aumenta questa impostazione, ad esempio a 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Torna qui e ricarica la pagina.</string>
     <string name="connection_limit_other_fix">Amethyst per Android e per computer desktop può connettersi a più relay.</string>
     <plurals name="connection_limit_waiting">
         <item quantity="one">%1$d relay è in attesa del proprio turno per connettersi.</item>

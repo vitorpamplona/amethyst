@@ -11837,16 +11837,17 @@
         <item quantity="other">%1$d van %2$d relays</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Naast je eigen lijsten maakt de app verbinding met de relays waar mensen die je volgt posten.</string>
-    <plurals name="connection_limit_brave_notice">
-        <item quantity="one">Brave Shields laat Amethyst met maar %1$d relay tegelijk verbinden, dus sommige posts kunnen te laat komen of ontbreken.</item>
-        <item quantity="other">Brave Shields laat Amethyst met maar %1$d relays tegelijk verbinden, dus sommige posts kunnen te laat komen of ontbreken.</item>
-    </plurals>
-    <string name="connection_limit_brave_fix">Klik op het Shields-pictogram in de adresbalk, zet “Fingerprinting blokkeren” uit voor deze site en laad de pagina opnieuw. Advertenties blijven geblokkeerd.</string>
-    <plurals name="connection_limit_browser_notice">
-        <item quantity="one">Je browser laat Amethyst met maar %1$d relay tegelijk verbinden, dus sommige posts kunnen te laat komen of ontbreken.</item>
-        <item quantity="other">Je browser laat Amethyst met maar %1$d relays tegelijk verbinden, dus sommige posts kunnen te laat komen of ontbreken.</item>
-    </plurals>
-    <string name="connection_limit_firefox_fix">Om de limiet te verhogen, open je %1$s in Firefox, verhoog je %2$s en laad je de pagina opnieuw.</string>
+    <string name="connection_limit_brave_title">Brave Shields beperkt je relays</string>
+    <string name="connection_limit_browser_title">Je browser beperkt je relays</string>
+    <string name="connection_limit_effect">Sommige posts kunnen te laat komen of ontbreken.</string>
+    <string name="connection_limit_how_to_fix">Zo los je het op</string>
+    <string name="connection_limit_brave_step_lion">Klik op de oranje leeuw in de adresbalk.</string>
+    <string name="connection_limit_brave_step_options">Open “Geavanceerde instellingen”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Zet “Fingerprinting blokkeren” uit.</string>
+    <string name="connection_limit_brave_note">De pagina laadt vanzelf opnieuw. Advertenties blijven geblokkeerd.</string>
+    <string name="connection_limit_firefox_step_open">Open deze pagina in een nieuw tabblad:</string>
+    <string name="connection_limit_firefox_step_raise">Verhoog deze instelling, bijvoorbeeld naar 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Kom hier terug en laad de pagina opnieuw.</string>
     <string name="connection_limit_other_fix">Amethyst voor Android en voor desktopcomputers kan met meer relays verbinden.</string>
     <plurals name="connection_limit_waiting">
         <item quantity="one">%1$d relay wacht op zijn beurt om verbinding te maken.</item>

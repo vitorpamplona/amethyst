@@ -13148,16 +13148,17 @@
         <item quantity="other">%1$d of %2$d relays</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Besides your own lists, the app connects to the relays where people you follow post.</string>
-    <plurals name="connection_limit_brave_notice">
-        <item quantity="one">Brave Shields lets Amethyst connect to only %1$d relay at a time, so some posts may be late or missing.</item>
-        <item quantity="other">Brave Shields lets Amethyst connect to only %1$d relays at a time, so some posts may be late or missing.</item>
-    </plurals>
-    <string name="connection_limit_brave_fix">Click the Shields icon in the address bar, turn off “Block fingerprinting” for this site and reload the page. Ad blocking stays on.</string>
-    <plurals name="connection_limit_browser_notice">
-        <item quantity="one">Your browser lets Amethyst connect to only %1$d relay at a time, so some posts may be late or missing.</item>
-        <item quantity="other">Your browser lets Amethyst connect to only %1$d relays at a time, so some posts may be late or missing.</item>
-    </plurals>
-    <string name="connection_limit_firefox_fix">To raise the limit, open %1$s in Firefox, increase %2$s and reload the page.</string>
+    <string name="connection_limit_brave_title">Brave Shields is limiting your relays</string>
+    <string name="connection_limit_browser_title">Your browser is limiting your relays</string>
+    <string name="connection_limit_effect">Some posts may be late or missing.</string>
+    <string name="connection_limit_how_to_fix">How to fix</string>
+    <string name="connection_limit_brave_step_lion">Click the orange lion in the address bar.</string>
+    <string name="connection_limit_brave_step_options">Open “Advanced options”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Turn off “Block fingerprinting”.</string>
+    <string name="connection_limit_brave_note">The page reloads by itself. Ad blocking stays on.</string>
+    <string name="connection_limit_firefox_step_open">Open this page in a new tab:</string>
+    <string name="connection_limit_firefox_step_raise">Raise this setting, for example to 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Come back here and reload the page.</string>
     <string name="connection_limit_other_fix">Amethyst for Android and for desktop computers can connect to more relays.</string>
     <plurals name="connection_limit_waiting">
         <item quantity="one">%1$d relay is waiting for its turn to connect.</item>

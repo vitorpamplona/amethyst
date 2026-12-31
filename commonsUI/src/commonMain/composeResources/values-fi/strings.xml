@@ -4564,16 +4564,17 @@
         <item quantity="other">%1$d/%2$d relayta</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Omien listojesi lisäksi sovellus yhdistää relayihin, joihin seurattavasi julkaisevat.</string>
-    <plurals name="connection_limit_brave_notice">
-        <item quantity="one">Brave Shields antaa Amethystin yhdistää vain %1$d relayhin kerrallaan, joten osa julkaisuista voi viivästyä tai puuttua.</item>
-        <item quantity="other">Brave Shields antaa Amethystin yhdistää vain %1$d relayhin kerrallaan, joten osa julkaisuista voi viivästyä tai puuttua.</item>
-    </plurals>
-    <string name="connection_limit_brave_fix">Napsauta osoiterivin Shields-kuvaketta (Suojaukset), poista ”Estä sormenjälkitunnistus” käytöstä tällä sivustolla ja lataa sivu uudelleen. Mainosten esto pysyy käytössä.</string>
-    <plurals name="connection_limit_browser_notice">
-        <item quantity="one">Selaimesi antaa Amethystin yhdistää vain %1$d relayhin kerrallaan, joten osa julkaisuista voi viivästyä tai puuttua.</item>
-        <item quantity="other">Selaimesi antaa Amethystin yhdistää vain %1$d relayhin kerrallaan, joten osa julkaisuista voi viivästyä tai puuttua.</item>
-    </plurals>
-    <string name="connection_limit_firefox_fix">Voit nostaa rajaa avaamalla Firefoxissa osoitteen %1$s, suurentamalla arvoa %2$s ja lataamalla sivun uudelleen.</string>
+    <string name="connection_limit_brave_title">Brave Shields rajoittaa relay-yhteyksiäsi</string>
+    <string name="connection_limit_browser_title">Selaimesi rajoittaa relay-yhteyksiäsi</string>
+    <string name="connection_limit_effect">Osa julkaisuista voi viivästyä tai puuttua.</string>
+    <string name="connection_limit_how_to_fix">Näin korjaat sen</string>
+    <string name="connection_limit_brave_step_lion">Napsauta osoiterivin oranssia leijonaa.</string>
+    <string name="connection_limit_brave_step_options">Avaa ”Edistyneet vaihtoehdot”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Poista ”Estä sormenjälkitunnistus” käytöstä.</string>
+    <string name="connection_limit_brave_note">Sivu latautuu uudelleen itsestään. Mainosten esto pysyy käytössä.</string>
+    <string name="connection_limit_firefox_step_open">Avaa tämä sivu uudessa välilehdessä:</string>
+    <string name="connection_limit_firefox_step_raise">Suurenna tätä asetusta, esimerkiksi arvoon 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Palaa tänne ja lataa sivu uudelleen.</string>
     <string name="connection_limit_other_fix">Amethystin Android- ja työpöytäversiot voivat yhdistää useampiin relayihin.</string>
     <plurals name="connection_limit_waiting">
         <item quantity="one">%1$d relay odottaa vuoroaan yhdistää.</item>

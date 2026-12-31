@@ -4657,16 +4657,17 @@
         <item quantity="other">%1$d / %2$d relay</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Uygulama, kendi listelerinizin yanı sıra takip ettiğiniz kişilerin paylaşım yaptığı relay'lere de bağlanır.</string>
-    <plurals name="connection_limit_brave_notice">
-        <item quantity="one">Brave Shields, Amethyst'in aynı anda yalnızca %1$d relay'e bağlanmasına izin veriyor; bu yüzden bazı gönderiler gecikebilir veya eksik olabilir.</item>
-        <item quantity="other">Brave Shields, Amethyst'in aynı anda yalnızca %1$d relay'e bağlanmasına izin veriyor; bu yüzden bazı gönderiler gecikebilir veya eksik olabilir.</item>
-    </plurals>
-    <string name="connection_limit_brave_fix">Adres çubuğundaki Brave Shields simgesine tıklayın, bu site için “Parmak izi kontrolünü engelle” seçeneğini kapatın ve sayfayı yeniden yükleyin. Reklam engelleme açık kalır.</string>
-    <plurals name="connection_limit_browser_notice">
-        <item quantity="one">Tarayıcınız, Amethyst'in aynı anda yalnızca %1$d relay'e bağlanmasına izin veriyor; bu yüzden bazı gönderiler gecikebilir veya eksik olabilir.</item>
-        <item quantity="other">Tarayıcınız, Amethyst'in aynı anda yalnızca %1$d relay'e bağlanmasına izin veriyor; bu yüzden bazı gönderiler gecikebilir veya eksik olabilir.</item>
-    </plurals>
-    <string name="connection_limit_firefox_fix">Sınırı yükseltmek için Firefox'ta %1$s sayfasını açın, %2$s değerini artırın ve sayfayı yeniden yükleyin.</string>
+    <string name="connection_limit_brave_title">Brave Shields relay'lerinizi sınırlıyor</string>
+    <string name="connection_limit_browser_title">Tarayıcınız relay'lerinizi sınırlıyor</string>
+    <string name="connection_limit_effect">Bazı gönderiler gecikebilir veya eksik olabilir.</string>
+    <string name="connection_limit_how_to_fix">Nasıl düzeltilir</string>
+    <string name="connection_limit_brave_step_lion">Adres çubuğundaki turuncu aslana tıklayın.</string>
+    <string name="connection_limit_brave_step_options">“Gelişmiş seçenekler” bölümünü açın.</string>
+    <string name="connection_limit_brave_step_fingerprinting">“Parmak izi kontrolünü engelle” seçeneğini kapatın.</string>
+    <string name="connection_limit_brave_note">Sayfa kendiliğinden yeniden yüklenir. Reklam engelleme açık kalır.</string>
+    <string name="connection_limit_firefox_step_open">Bu sayfayı yeni bir sekmede açın:</string>
+    <string name="connection_limit_firefox_step_raise">Bu ayarı yükseltin, örneğin 1000 yapın:</string>
+    <string name="connection_limit_firefox_step_reload">Buraya dönüp sayfayı yeniden yükleyin.</string>
     <string name="connection_limit_other_fix">Android ve masaüstü bilgisayarlar için Amethyst daha fazla relay'e bağlanabilir.</string>
     <plurals name="connection_limit_waiting">
         <item quantity="one">%1$d relay bağlanmak için sırasını bekliyor.</item>

@@ -12066,18 +12066,17 @@
         <item quantity="other">%1$d de %2$d relés</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Además de tus propias listas, la app se conecta a los relés donde publican las personas que sigues.</string>
-    <plurals name="connection_limit_brave_notice">
-        <item quantity="one">Brave Shields solo permite que Amethyst se conecte a %1$d relé a la vez, así que algunas publicaciones pueden llegar tarde o faltar.</item>
-        <item quantity="many">Brave Shields solo permite que Amethyst se conecte a %1$d de relés a la vez, así que algunas publicaciones pueden llegar tarde o faltar.</item>
-        <item quantity="other">Brave Shields solo permite que Amethyst se conecte a %1$d relés a la vez, así que algunas publicaciones pueden llegar tarde o faltar.</item>
-    </plurals>
-    <string name="connection_limit_brave_fix">Haz clic en el ícono de Shields (Escudos) en la barra de direcciones, desactiva “Bloquear huellas digitales” para este sitio y recarga la página. El bloqueo de anuncios sigue activo.</string>
-    <plurals name="connection_limit_browser_notice">
-        <item quantity="one">Tu navegador solo permite que Amethyst se conecte a %1$d relé a la vez, así que algunas publicaciones pueden llegar tarde o faltar.</item>
-        <item quantity="many">Tu navegador solo permite que Amethyst se conecte a %1$d de relés a la vez, así que algunas publicaciones pueden llegar tarde o faltar.</item>
-        <item quantity="other">Tu navegador solo permite que Amethyst se conecte a %1$d relés a la vez, así que algunas publicaciones pueden llegar tarde o faltar.</item>
-    </plurals>
-    <string name="connection_limit_firefox_fix">Para aumentar el límite, abre %1$s en Firefox, aumenta %2$s y recarga la página.</string>
+    <string name="connection_limit_brave_title">Brave Shields limita tus relés</string>
+    <string name="connection_limit_browser_title">Tu navegador limita tus relés</string>
+    <string name="connection_limit_effect">Algunas publicaciones pueden llegar tarde o faltar.</string>
+    <string name="connection_limit_how_to_fix">Cómo solucionarlo</string>
+    <string name="connection_limit_brave_step_lion">Haz clic en el león naranja de la barra de direcciones.</string>
+    <string name="connection_limit_brave_step_options">Abre “Opciones avanzadas”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Desactiva “Bloquear huellas digitales”.</string>
+    <string name="connection_limit_brave_note">La página se recarga sola. El bloqueo de anuncios sigue activo.</string>
+    <string name="connection_limit_firefox_step_open">Abre esta página en una pestaña nueva:</string>
+    <string name="connection_limit_firefox_step_raise">Aumenta este ajuste, por ejemplo a 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Vuelve aquí y recarga la página.</string>
     <string name="connection_limit_other_fix">Amethyst para Android y para computadoras de escritorio puede conectarse a más relés.</string>
     <plurals name="connection_limit_waiting">
         <item quantity="one">%1$d relé está esperando su turno para conectarse.</item>

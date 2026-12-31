@@ -12801,20 +12801,17 @@
         <item quantity="other">%1$d из %2$d relay</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Кроме relay из ваших списков, приложение подключается к тем, где публикуются люди из ваших подписок.</string>
-    <plurals name="connection_limit_brave_notice">
-        <item quantity="one">Защита Brave (Brave Shields) позволяет Amethyst одновременно подключаться только к %1$d relay, поэтому некоторые публикации могут появляться с опозданием или не появляться вовсе.</item>
-        <item quantity="few">Защита Brave (Brave Shields) позволяет Amethyst одновременно подключаться только к %1$d relay, поэтому некоторые публикации могут появляться с опозданием или не появляться вовсе.</item>
-        <item quantity="many">Защита Brave (Brave Shields) позволяет Amethyst одновременно подключаться только к %1$d relay, поэтому некоторые публикации могут появляться с опозданием или не появляться вовсе.</item>
-        <item quantity="other">Защита Brave (Brave Shields) позволяет Amethyst одновременно подключаться только к %1$d relay, поэтому некоторые публикации могут появляться с опозданием или не появляться вовсе.</item>
-    </plurals>
-    <string name="connection_limit_brave_fix">Нажмите на значок Защиты (Shields) в адресной строке, отключите «Блокировать цифровые отпечатки» (Block fingerprinting) для этого сайта и перезагрузите страницу. Блокировка рекламы останется включённой.</string>
-    <plurals name="connection_limit_browser_notice">
-        <item quantity="one">Ваш браузер позволяет Amethyst одновременно подключаться только к %1$d relay, поэтому некоторые публикации могут появляться с опозданием или не появляться вовсе.</item>
-        <item quantity="few">Ваш браузер позволяет Amethyst одновременно подключаться только к %1$d relay, поэтому некоторые публикации могут появляться с опозданием или не появляться вовсе.</item>
-        <item quantity="many">Ваш браузер позволяет Amethyst одновременно подключаться только к %1$d relay, поэтому некоторые публикации могут появляться с опозданием или не появляться вовсе.</item>
-        <item quantity="other">Ваш браузер позволяет Amethyst одновременно подключаться только к %1$d relay, поэтому некоторые публикации могут появляться с опозданием или не появляться вовсе.</item>
-    </plurals>
-    <string name="connection_limit_firefox_fix">Чтобы увеличить лимит, откройте %1$s в Firefox, увеличьте значение %2$s и перезагрузите страницу.</string>
+    <string name="connection_limit_brave_title">Brave Shields ограничивает ваши relay</string>
+    <string name="connection_limit_browser_title">Ваш браузер ограничивает ваши relay</string>
+    <string name="connection_limit_effect">Некоторые публикации могут появляться с опозданием или не появляться вовсе.</string>
+    <string name="connection_limit_how_to_fix">Как исправить</string>
+    <string name="connection_limit_brave_step_lion">Нажмите на оранжевого льва в адресной строке.</string>
+    <string name="connection_limit_brave_step_options">Откройте «Дополнительные параметры».</string>
+    <string name="connection_limit_brave_step_fingerprinting">Отключите «Блокировать цифровые отпечатки».</string>
+    <string name="connection_limit_brave_note">Страница перезагрузится сама. Блокировка рекламы останется включённой.</string>
+    <string name="connection_limit_firefox_step_open">Откройте эту страницу в новой вкладке:</string>
+    <string name="connection_limit_firefox_step_raise">Увеличьте этот параметр, например до 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Вернитесь сюда и перезагрузите страницу.</string>
     <string name="connection_limit_other_fix">Amethyst для Android и для компьютеров может подключаться к большему числу relay.</string>
     <plurals name="connection_limit_waiting">
         <item quantity="one">%1$d relay ожидает своей очереди на подключение.</item>
