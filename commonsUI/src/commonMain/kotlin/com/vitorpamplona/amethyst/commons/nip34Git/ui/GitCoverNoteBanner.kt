@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
@@ -52,6 +53,7 @@ import com.vitorpamplona.amethyst.commons.resources.git_cover_note
 import com.vitorpamplona.amethyst.commons.resources.git_summary_edited_by
 import com.vitorpamplona.amethyst.commons.ui.components.GenericLoadable
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
+import com.vitorpamplona.amethyst.commons.ui.content.LocalCompactMarkdown
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
@@ -168,18 +170,20 @@ private fun CoverNoteBox(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         val tags = remember(cover) { cover.tags.toImmutableListOfLists() }
-        TranslatableRichTextViewer(
-            content = cover.content,
-            canPreview = canPreview,
-            quotesLeft = quotesLeft,
-            modifier = Modifier.fillMaxWidth(),
-            tags = tags,
-            backgroundColor = backgroundColor,
-            id = cover.id,
-            authorPubKey = cover.pubKey,
-            accountViewModel = accountViewModel,
-            nav = nav,
-        )
+        CompositionLocalProvider(LocalCompactMarkdown provides true) {
+            TranslatableRichTextViewer(
+                content = cover.content,
+                canPreview = canPreview,
+                quotesLeft = quotesLeft,
+                modifier = Modifier.fillMaxWidth(),
+                tags = tags,
+                backgroundColor = backgroundColor,
+                id = cover.id,
+                authorPubKey = cover.pubKey,
+                accountViewModel = accountViewModel,
+                nav = nav,
+            )
+        }
 
         // As a kind-1 edit, the new summary says nothing of itself when its author wrote it: the
         // header's pencil marks it. A maintainer's rewrite names them, since it is not the author's

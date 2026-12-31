@@ -109,6 +109,23 @@ val DefaultHeadingStyle: HeadingStyle = { level, textStyle ->
     }
 }
 
+/**
+ * Headings for markdown that sits inside a card under its own title (a git issue, pull request or
+ * patch): close to the 16sp body and never larger than that title, so `## Summary` reads as a
+ * section, not a page headline.
+ */
+val CompactHeadingStyle: HeadingStyle = { level, textStyle ->
+    when (level) {
+        1 -> Typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
+        2 -> Typography.titleMedium.copy(fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold)
+        3 -> Typography.titleMedium.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+        4 -> Typography.titleSmall.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)
+        5 -> Typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
+        6 -> Typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
+        else -> textStyle
+    }
+}
+
 val RichTextDefaults = RichTextStyle().resolveDefaults()
 
 /**
@@ -240,3 +257,17 @@ val MarkDownStyleOnLight =
 
 val ColorScheme.markdownStyle: RichTextStyle
     get() = if (isLight) MarkDownStyleOnLight else MarkDownStyleOnDark
+
+private fun RichTextStyle.compact(): RichTextStyle =
+    copy(
+        paragraphSpacing = 12.sp,
+        headingStyle = CompactHeadingStyle,
+        listStyle = listStyle?.copy(itemSpacing = 6.sp),
+    )
+
+private val CompactMarkDownStyleOnDark = MarkDownStyleOnDark.compact()
+private val CompactMarkDownStyleOnLight = MarkDownStyleOnLight.compact()
+
+/** [markdownStyle] with smaller headings and tighter spacing, for markdown inside a card. */
+val ColorScheme.compactMarkdownStyle: RichTextStyle
+    get() = if (isLight) CompactMarkDownStyleOnLight else CompactMarkDownStyleOnDark

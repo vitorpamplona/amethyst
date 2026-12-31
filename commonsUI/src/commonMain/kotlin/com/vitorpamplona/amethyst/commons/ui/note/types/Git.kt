@@ -37,6 +37,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -102,6 +103,7 @@ import com.vitorpamplona.amethyst.commons.richtext.TextRendering
 import com.vitorpamplona.amethyst.commons.ui.components.GenericLoadable
 import com.vitorpamplona.amethyst.commons.ui.components.SensitivityWarning
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
+import com.vitorpamplona.amethyst.commons.ui.content.LocalCompactMarkdown
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.canOpen
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.GitDiffStatSummary
@@ -418,20 +420,22 @@ private fun GitMarkdownBody(
             ) {
                 val tags = remember(note) { note.event?.tags?.toImmutableListOfLists() ?: EmptyTagList }
 
-                TranslatableRichTextViewer(
-                    content = body,
-                    canPreview = canPreview && !makeItShort,
-                    quotesLeft = quotesLeft,
-                    modifier = Modifier.fillMaxWidth(),
-                    tags = tags,
-                    backgroundColor = backgroundColor,
-                    id = note.idHex,
-                    callbackUri = callbackUri,
-                    accountViewModel = accountViewModel,
-                    nav = nav,
-                    // Issues and pull requests are markdown (NIP-34); a patch keeps the guess.
-                    rendering = TextRendering.of(note.event),
-                )
+                CompositionLocalProvider(LocalCompactMarkdown provides true) {
+                    TranslatableRichTextViewer(
+                        content = body,
+                        canPreview = canPreview && !makeItShort,
+                        quotesLeft = quotesLeft,
+                        modifier = Modifier.fillMaxWidth(),
+                        tags = tags,
+                        backgroundColor = backgroundColor,
+                        id = note.idHex,
+                        callbackUri = callbackUri,
+                        accountViewModel = accountViewModel,
+                        nav = nav,
+                        // Issues and pull requests are markdown (NIP-34); a patch keeps the guess.
+                        rendering = TextRendering.of(note.event),
+                    )
+                }
             }
 
             // The `t` tags are the item's labels, already drawn under its title.
