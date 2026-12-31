@@ -41,9 +41,12 @@ import okio.IOException
  * this table is a compatibility surface: renaming an entry silently resets that
  * feed for everyone who had customised it.
  *
- * Defaults are not uniform and the differences are deliberate — [PRODUCTS] and
- * [GEOCACHES] open to what is physically nearby, [BADGES] and
- * [RELAY_GROUPS_DISCOVERY] to the user's own, most others to Global.
+ * Defaults are not uniform and the differences are deliberate — [GEOCACHES]
+ * opens to what is physically nearby, [BADGES] and [RELAY_GROUPS_DISCOVERY] to
+ * the user's own, most others to Global. [PRODUCTS] opened nearby too, and so
+ * opened empty: without a location, or with nothing for sale around, there was
+ * no product to show. An account saved back then has that choice stored, and
+ * nothing tells it from one the user made, so it stays.
  */
 enum class FollowListSlot(
     val prefKey: String,
@@ -62,7 +65,7 @@ enum class FollowListSlot(
     GIT_REPOSITORIES("defaultGitRepositoriesFollowList", TopFilter.Global),
     HIGHLIGHTS("defaultHighlightsFollowList", TopFilter.Global),
     CALENDARS("defaultCalendarsFollowList", TopFilter.Global),
-    PRODUCTS("defaultProductsFollowList", TopFilter.AroundMe),
+    PRODUCTS("defaultProductsFollowList", TopFilter.Global),
     GEOCACHES("defaultGeocachesFollowList", TopFilter.AroundMe),
     BOUNTIES("defaultBountiesFollowList", TopFilter.Global),
     SHORTS("defaultShortsFollowList", TopFilter.Global),
