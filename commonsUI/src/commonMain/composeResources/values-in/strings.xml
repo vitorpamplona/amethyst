@@ -13597,4 +13597,8 @@
     <string name="market_pay_option_not_checkable">Tidak bisa diperiksa di sini. Tanyakan ke penjual sebelum memakainya</string>
     <string name="market_pay_option_broken">Tidak bisa dibayar</string>
     <string name="market_pay_expires">Sampai %1$s</string>
+    <string name="market_unconfirmed_help">Belum ada relay yang mengonfirmasi pesanan, jadi penjual mungkin belum menerimanya. Kirim lagi sebelum Anda membayar. Ini tidak akan terhitung dua kali.</string>
+    <string name="market_unconfirmed_still">Masih belum ada jawaban dari relay. Periksa koneksi Anda lalu coba lagi.</string>
+    <string name="market_notice_payment_running">Pembayaran ini masih berlangsung, jadi tidak dihapus. Tunggu sampai selesai, lalu periksa dompet Anda lagi.</string>
+    <string name="market_checkout_shipping_not_loaded">Ongkos kirim penjual tidak berhasil dimuat, jadi belum termasuk dalam total. Penjual mungkin menambahkannya ke permintaan pembayaran.</string>
 </resources>

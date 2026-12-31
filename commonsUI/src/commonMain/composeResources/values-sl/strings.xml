@@ -15289,4 +15289,8 @@
     <string name="market_pay_option_not_checkable">Tu ni mogoče preveriti. Pred uporabo vprašaj prodajalca</string>
     <string name="market_pay_option_broken">Ni mogoče plačati</string>
     <string name="market_pay_expires">Do %1$s</string>
+    <string name="market_unconfirmed_help">Noben rele ni potrdil naročila, zato ga prodajalec morda nima. Pred plačilom ga pošlji znova. Ne bo šteto dvakrat.</string>
+    <string name="market_unconfirmed_still">Še vedno ni odgovora od nobenega releja. Preveri povezavo in poskusi znova.</string>
+    <string name="market_notice_payment_running">To plačilo še poteka, zato ni bilo počiščeno. Počakaj, da se konča, nato znova preveri denarnico.</string>
+    <string name="market_checkout_shipping_not_loaded">Prodajalčev strošek dostave se ni naložil, zato ga skupni znesek ne vključuje. Prodajalec ga lahko doda v zahtevek za plačilo.</string>
 </resources>

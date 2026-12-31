@@ -14161,4 +14161,8 @@
     <string name="market_pay_option_not_checkable">Kan hier niet worden gecontroleerd. Vraag de verkoper voordat je dit gebruikt</string>
     <string name="market_pay_option_broken">Kan niet worden betaald</string>
     <string name="market_pay_expires">Tot %1$s</string>
+    <string name="market_unconfirmed_help">Geen enkele relay heeft de bestelling bevestigd, dus de verkoper heeft haar mogelijk niet. Verzend haar opnieuw voordat je betaalt. Ze telt niet dubbel.</string>
+    <string name="market_unconfirmed_still">Nog steeds geen antwoord van een relay. Controleer je verbinding en probeer het opnieuw.</string>
+    <string name="market_notice_payment_running">Deze betaling loopt nog, dus ze is niet gewist. Wacht tot ze klaar is en controleer dan opnieuw je wallet.</string>
+    <string name="market_checkout_shipping_not_loaded">De verzendkosten van de verkoper zijn niet geladen, dus ze zitten niet in het totaal. De verkoper telt ze mogelijk op bij het betaalverzoek.</string>
 </resources>

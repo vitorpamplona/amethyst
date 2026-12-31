@@ -14161,4 +14161,8 @@
     <string name="market_pay_option_not_checkable">Δεν μπορεί να ελεγχθεί εδώ. Ρωτήστε τον πωλητή πριν το χρησιμοποιήσετε</string>
     <string name="market_pay_option_broken">Δεν μπορεί να πληρωθεί</string>
     <string name="market_pay_expires">Έως %1$s</string>
+    <string name="market_unconfirmed_help">Κανένα relay δεν έχει επιβεβαιώσει την παραγγελία, οπότε ο πωλητής μπορεί να μην την έχει. Στείλτε την ξανά πριν πληρώσετε. Δεν θα μετρήσει δύο φορές.</string>
+    <string name="market_unconfirmed_still">Καμία απάντηση ακόμη από κάποιο relay. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.</string>
+    <string name="market_notice_payment_running">Αυτή η πληρωμή είναι ακόμη σε εξέλιξη, οπότε δεν διαγράφηκε. Περιμένετε να τελειώσει και μετά ελέγξτε ξανά το πορτοφόλι σας.</string>
+    <string name="market_checkout_shipping_not_loaded">Το κόστος αποστολής του πωλητή δεν φορτώθηκε, οπότε δεν περιλαμβάνεται στο σύνολο. Ο πωλητής μπορεί να το προσθέσει στο αίτημα πληρωμής.</string>
 </resources>

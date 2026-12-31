@@ -14161,4 +14161,8 @@
     <string name="market_pay_option_not_checkable">Bu yerda tekshirib bo'lmaydi. Ishlatishdan oldin sotuvchidan so'rang</string>
     <string name="market_pay_option_broken">To'lab bo'lmaydi</string>
     <string name="market_pay_expires">%1$s gacha</string>
+    <string name="market_unconfirmed_help">Hech bir relay buyurtmani tasdiqlamadi, shuning uchun u sotuvchida bo'lmasligi mumkin. To'lashdan oldin uni qayta yuboring. U ikki marta hisoblanmaydi.</string>
+    <string name="market_unconfirmed_still">Hali ham hech bir relaydan javob yo'q. Ulanishni tekshirib, qayta urinib ko'ring.</string>
+    <string name="market_notice_payment_running">Bu to'lov hali davom etmoqda, shuning uchun u tozalanmadi. Tugashini kuting, keyin hamyoningizni yana tekshiring.</string>
+    <string name="market_checkout_shipping_not_loaded">Sotuvchining yetkazib berish narxi yuklanmadi, shuning uchun u jamiga kirmagan. Sotuvchi uni to'lov so'roviga qo'shishi mumkin.</string>
 </resources>

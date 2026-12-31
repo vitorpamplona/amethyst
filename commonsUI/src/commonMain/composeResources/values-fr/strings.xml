@@ -14175,4 +14175,8 @@
     <string name="market_pay_option_not_checkable">Impossible à vérifier ici. Demandez au vendeur avant de l'utiliser</string>
     <string name="market_pay_option_broken">Impossible à payer</string>
     <string name="market_pay_expires">Jusqu'à %1$s</string>
+    <string name="market_unconfirmed_help">Aucun relais n'a confirmé la commande, le vendeur ne l'a donc peut-être pas. Renvoyez-la avant de payer. Elle ne comptera pas deux fois.</string>
+    <string name="market_unconfirmed_still">Toujours aucune réponse d'un relais. Vérifiez votre connexion et réessayez.</string>
+    <string name="market_notice_payment_running">Ce paiement est toujours en cours, il n'a donc pas été effacé. Attendez qu'il se termine, puis vérifiez à nouveau votre portefeuille.</string>
+    <string name="market_checkout_shipping_not_loaded">Les frais de livraison du vendeur n'ont pas pu être chargés, le total ne les inclut donc pas. Le vendeur les ajoutera peut-être à la demande de paiement.</string>
 </resources>

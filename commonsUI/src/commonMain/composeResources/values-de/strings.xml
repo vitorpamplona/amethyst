@@ -14200,4 +14200,8 @@
     <string name="market_pay_option_not_checkable">Hier nicht prüfbar. Frag den Verkäufer, bevor du es nutzt</string>
     <string name="market_pay_option_broken">Nicht bezahlbar</string>
     <string name="market_pay_expires">Bis %1$s</string>
+    <string name="market_unconfirmed_help">Kein Relay hat die Bestellung bestätigt, daher hat der Verkäufer sie vielleicht nicht. Sende sie erneut, bevor du bezahlst. Sie zählt nicht doppelt.</string>
+    <string name="market_unconfirmed_still">Noch immer keine Antwort von einem Relay. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="market_notice_payment_running">Diese Zahlung läuft noch, daher wurde sie nicht zurückgesetzt. Warte, bis sie beendet ist, und prüfe dann erneut deine Wallet.</string>
+    <string name="market_checkout_shipping_not_loaded">Die Versandkosten des Verkäufers konnten nicht geladen werden, daher fehlen sie in der Gesamtsumme. Der Verkäufer fügt sie möglicherweise der Zahlungsanforderung hinzu.</string>
 </resources>

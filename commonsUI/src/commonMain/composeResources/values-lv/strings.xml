@@ -14722,4 +14722,8 @@
     <string name="market_pay_option_not_checkable">Šeit nevar pārbaudīt. Pirms lietojat, pajautājiet pārdevējam</string>
     <string name="market_pay_option_broken">Nevar apmaksāt</string>
     <string name="market_pay_expires">Līdz %1$s</string>
+    <string name="market_unconfirmed_help">Neviens relay pasūtījumu nav apstiprinājis, tāpēc pārdevējam tā var nebūt. Pirms maksājat, nosūtiet to vēlreiz. Tas netiks ieskaitīts divreiz.</string>
+    <string name="market_unconfirmed_still">Joprojām neviens relay nav atbildējis. Pārbaudiet savienojumu un mēģiniet vēlreiz.</string>
+    <string name="market_notice_payment_running">Šis maksājums vēl notiek, tāpēc tas netika notīrīts. Pagaidiet, līdz tas beidzas, un tad vēlreiz pārbaudiet maku.</string>
+    <string name="market_checkout_shipping_not_loaded">Pārdevēja piegādes cena netika ielādēta, tāpēc kopsummā tā nav iekļauta. Pārdevējs var to pieskaitīt maksājuma pieprasījumam.</string>
 </resources>

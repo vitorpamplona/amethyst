@@ -13597,4 +13597,8 @@
     <string name="market_pay_option_not_checkable">ตรวจสอบที่นี่ไม่ได้ ถามผู้ขายก่อนใช้</string>
     <string name="market_pay_option_broken">ชำระไม่ได้</string>
     <string name="market_pay_expires">ถึง %1$s</string>
+    <string name="market_unconfirmed_help">ยังไม่มี relay ยืนยันคำสั่งซื้อ ผู้ขายจึงอาจยังไม่ได้รับ ส่งอีกครั้งก่อนชำระ จะไม่ถูกนับซ้ำ</string>
+    <string name="market_unconfirmed_still">ยังไม่มีคำตอบจาก relay ใดเลย ตรวจการเชื่อมต่อแล้วลองอีกครั้ง</string>
+    <string name="market_notice_payment_running">การชำระเงินนี้ยังดำเนินการอยู่ จึงยังไม่ถูกล้างออก รอจนกว่าจะสิ้นสุด แล้วตรวจกระเป๋าเงินอีกครั้ง</string>
+    <string name="market_checkout_shipping_not_loaded">โหลดค่าจัดส่งของผู้ขายไม่สำเร็จ ยอดรวมจึงยังไม่รวมค่านี้ ผู้ขายอาจบวกเพิ่มในคำขอชำระเงิน</string>
 </resources>

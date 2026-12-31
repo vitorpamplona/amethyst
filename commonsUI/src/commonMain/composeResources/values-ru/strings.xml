@@ -15289,4 +15289,8 @@
     <string name="market_pay_option_not_checkable">Здесь проверить нельзя. Спросите продавца, прежде чем использовать</string>
     <string name="market_pay_option_broken">Нельзя оплатить</string>
     <string name="market_pay_expires">До %1$s</string>
+    <string name="market_unconfirmed_help">Ни один relay не подтвердил заказ, поэтому продавец мог его не получить. Отправьте его снова перед оплатой. Он не засчитается дважды.</string>
+    <string name="market_unconfirmed_still">По-прежнему нет ответа ни от одного relay. Проверьте соединение и повторите попытку.</string>
+    <string name="market_notice_payment_running">Этот платёж ещё выполняется, поэтому он не был сброшен. Дождитесь его завершения и снова проверьте кошелёк.</string>
+    <string name="market_checkout_shipping_not_loaded">Стоимость доставки продавца не загрузилась, поэтому итог её не включает. Продавец может добавить её в запрос на оплату.</string>
 </resources>

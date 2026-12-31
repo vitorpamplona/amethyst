@@ -15289,4 +15289,8 @@
     <string name="market_pay_option_not_checkable">Zde nelze ověřit. Před použitím se zeptejte prodejce</string>
     <string name="market_pay_option_broken">Nelze zaplatit</string>
     <string name="market_pay_expires">Platí do %1$s</string>
+    <string name="market_unconfirmed_help">Objednávku nepotvrdil žádný relay, takže ji prodejce nemusí mít. Než zaplatíte, odešlete ji znovu. Nezapočítá se dvakrát.</string>
+    <string name="market_unconfirmed_still">Žádný relay stále neodpověděl. Zkontrolujte připojení a zkuste to znovu.</string>
+    <string name="market_notice_payment_running">Tato platba stále probíhá, proto nebyla vymazána. Počkejte, až skončí, a pak znovu zkontrolujte peněženku.</string>
+    <string name="market_checkout_shipping_not_loaded">Cenu dopravy prodejce se nepodařilo načíst, proto v celkové částce chybí. Prodejce ji může přičíst do žádosti o platbu.</string>
 </resources>

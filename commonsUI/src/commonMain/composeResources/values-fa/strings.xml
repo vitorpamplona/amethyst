@@ -14161,4 +14161,8 @@
     <string name="market_pay_option_not_checkable">اینجا قابل بررسی نیست. پیش از استفاده از فروشنده بپرسید</string>
     <string name="market_pay_option_broken">قابل پرداخت نیست</string>
     <string name="market_pay_expires">تا %1$s</string>
+    <string name="market_unconfirmed_help">هیچ رله\u200Cای سفارش را تأیید نکرده است، بنابراین ممکن است به فروشنده نرسیده باشد. پیش از پرداخت دوباره ارسالش کنید. دو بار حساب نمی\u200Cشود.</string>
+    <string name="market_unconfirmed_still">هنوز هیچ رله\u200Cای پاسخ نداده است. اتصال خود را بررسی کنید و دوباره امتحان کنید.</string>
+    <string name="market_notice_payment_running">این پرداخت هنوز در حال انجام است، بنابراین پاک نشد. صبر کنید تا تمام شود، سپس کیف پول خود را دوباره بررسی کنید.</string>
+    <string name="market_checkout_shipping_not_loaded">هزینهٔ ارسال فروشنده بارگیری نشد، بنابراین در مبلغ کل نیامده است. ممکن است فروشنده آن را به درخواست پرداخت اضافه کند.</string>
 </resources>

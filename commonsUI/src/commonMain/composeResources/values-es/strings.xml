@@ -14179,4 +14179,8 @@
     <string name="market_pay_option_not_checkable">No se puede verificar aquí. Pregunta al vendedor antes de usarla</string>
     <string name="market_pay_option_broken">No se puede pagar</string>
     <string name="market_pay_expires">Hasta %1$s</string>
+    <string name="market_unconfirmed_help">Ningún relé ha confirmado el pedido, así que puede que el vendedor no lo tenga. Envíalo de nuevo antes de pagar. No contará dos veces.</string>
+    <string name="market_unconfirmed_still">Ningún relé ha respondido todavía. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="market_notice_payment_running">Este pago sigue en curso, así que no se borró. Espera a que termine y vuelve a revisar tu billetera.</string>
+    <string name="market_checkout_shipping_not_loaded">No se cargó el costo de envío del vendedor, así que el total no lo incluye. Es posible que el vendedor lo agregue a la solicitud de pago.</string>
 </resources>

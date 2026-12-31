@@ -14725,4 +14725,8 @@
     <string name="market_pay_option_not_checkable">Ne može da se proveri ovde. Pitajte prodavca pre korišćenja</string>
     <string name="market_pay_option_broken">Ne može da se plati</string>
     <string name="market_pay_expires">Do %1$s</string>
+    <string name="market_unconfirmed_help">Nijedan relay nije potvrdio narudžbinu, pa je prodavac možda nema. Pošaljite je ponovo pre nego što platite. Neće se računati dvaput.</string>
+    <string name="market_unconfirmed_still">I dalje nema odgovora ni od jednog relay-a. Proverite vezu i pokušajte ponovo.</string>
+    <string name="market_notice_payment_running">Ovo plaćanje je još u toku, pa nije obrisano. Sačekajte da se završi, pa ponovo proverite novčanik.</string>
+    <string name="market_checkout_shipping_not_loaded">Cena dostave prodavca nije učitana, pa nije uključena u ukupan iznos. Prodavac je može dodati u zahtev za plaćanje.</string>
 </resources>

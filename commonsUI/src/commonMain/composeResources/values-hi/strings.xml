@@ -14161,4 +14161,8 @@
     <string name="market_pay_option_not_checkable">यहाँ जाँचा नहीं जा सकता। उपयोग से पूर्व विक्रेता से पूछें</string>
     <string name="market_pay_option_broken">भुगतान नहीं हो सकता</string>
     <string name="market_pay_expires">%1$s तक</string>
+    <string name="market_unconfirmed_help">किसी पुनःप्रसारक ने ऑर्डर की पुष्टि नहीं की, अतः सम्भव है विक्रेता को यह न मिला हो। भुगतान से पूर्व इसे पुनः भेजें। यह दो बार नहीं गिना जाएगा।</string>
+    <string name="market_unconfirmed_still">अभी तक किसी पुनःप्रसारक से उत्तर नहीं मिला। अपना संयोजन जाँचें तथा पुनःप्रयास करें।</string>
+    <string name="market_notice_payment_running">यह भुगतान अभी चल रहा है, अतः इसे हटाया नहीं गया। इसके समाप्त होने तक प्रतीक्षा करें, फिर अपना धनकोष पुनः जाँचें।</string>
+    <string name="market_checkout_shipping_not_loaded">विक्रेता का परिवहन शुल्क लोड नहीं हुआ, अतः कुल राशि में यह सम्मिलित नहीं है। सम्भव है कि विक्रेता इसे भुगतान अनुरोध में जोडें।</string>
 </resources>

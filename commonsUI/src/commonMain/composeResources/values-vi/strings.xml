@@ -14068,4 +14068,8 @@
     <string name="market_pay_option_not_checkable">Không kiểm tra được ở đây. Hãy hỏi người bán trước khi dùng</string>
     <string name="market_pay_option_broken">Không trả được</string>
     <string name="market_pay_expires">Đến %1$s</string>
+    <string name="market_unconfirmed_help">Chưa relay nào xác nhận đơn, nên người bán có thể chưa nhận được. Hãy gửi lại đơn trước khi thanh toán. Nó sẽ không bị tính hai lần.</string>
+    <string name="market_unconfirmed_still">Vẫn chưa có relay nào trả lời. Hãy kiểm tra kết nối và thử lại.</string>
+    <string name="market_notice_payment_running">Khoản thanh toán này vẫn đang được xử lý nên chưa bị xóa. Hãy đợi đến khi nó kết thúc rồi kiểm tra lại ví của bạn.</string>
+    <string name="market_checkout_shipping_not_loaded">Không tải được phí vận chuyển của người bán nên tổng tiền chưa gồm phí này. Người bán có thể cộng vào yêu cầu thanh toán.</string>
 </resources>

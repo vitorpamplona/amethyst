@@ -14161,4 +14161,8 @@
     <string name="market_pay_option_not_checkable">Kan inte kontrolleras här. Fråga säljaren innan du använder det</string>
     <string name="market_pay_option_broken">Kan inte betalas</string>
     <string name="market_pay_expires">Till %1$s</string>
+    <string name="market_unconfirmed_help">Inget relä har bekräftat beställningen, så säljaren har kanske inte fått den. Skicka den igen innan du betalar. Den räknas inte två gånger.</string>
+    <string name="market_unconfirmed_still">Fortfarande inget svar från något relä. Kontrollera anslutningen och försök igen.</string>
+    <string name="market_notice_payment_running">Den här betalningen pågår fortfarande, så den har inte rensats. Vänta tills den är klar och kontrollera sedan din plånbok igen.</string>
+    <string name="market_checkout_shipping_not_loaded">Säljarens fraktkostnad kunde inte läsas in, så den ingår inte i totalsumman. Säljaren kan lägga till den i betalningsbegäran.</string>
 </resources>

@@ -14161,4 +14161,8 @@
     <string name="market_pay_option_not_checkable">Itt nem ellenőrizhető. Használat előtt kérdezze meg az eladót</string>
     <string name="market_pay_option_broken">Nem fizethető ki</string>
     <string name="market_pay_expires">Eddig: %1$s</string>
+    <string name="market_unconfirmed_help">Egyik átjátszó sem igazolta vissza a rendelést, így lehet, hogy az eladó nem kapta meg. Fizetés előtt küldje el újra. Nem számít kétszer.</string>
+    <string name="market_unconfirmed_still">Még mindig egyik átjátszó sem válaszolt. Ellenőrizze a kapcsolatot, és próbálja újra.</string>
+    <string name="market_notice_payment_running">Ez a fizetés még folyamatban van, ezért nem lett törölve. Várja meg, amíg véget ér, majd ellenőrizze újra a pénztárcáját.</string>
+    <string name="market_checkout_shipping_not_loaded">Az eladó szállítási díja nem töltődött be, ezért a végösszeg nem tartalmazza. Az eladó hozzáadhatja a fizetési kérelemhez.</string>
 </resources>

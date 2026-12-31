@@ -13597,4 +13597,8 @@
     <string name="market_pay_option_not_checkable">無法在此查核。使用前請先詢問賣家</string>
     <string name="market_pay_option_broken">無法支付</string>
     <string name="market_pay_expires">有效期限至 %1$s</string>
+    <string name="market_unconfirmed_help">沒有任何中繼確認收到訂單，賣家可能沒有收到。付款前請重新傳送訂單。不會重複計算。</string>
+    <string name="market_unconfirmed_still">仍然沒有任何中繼回應。請檢查網路連線後再試一次。</string>
+    <string name="market_notice_payment_running">這筆付款仍在進行中，因此沒有被清除。請等它結束後，再次查看您的錢包。</string>
+    <string name="market_checkout_shipping_not_loaded">未能載入賣家的運費，因此總計不包含運費。賣家可能會將它加入付款請求中。</string>
 </resources>

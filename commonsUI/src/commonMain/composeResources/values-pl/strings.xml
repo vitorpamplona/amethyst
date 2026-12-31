@@ -15289,4 +15289,8 @@
     <string name="market_pay_option_not_checkable">Nie można tu sprawdzić. Zapytaj sprzedawcę przed użyciem</string>
     <string name="market_pay_option_broken">Nie można zapłacić</string>
     <string name="market_pay_expires">Do %1$s</string>
+    <string name="market_unconfirmed_help">Żaden transmiter nie potwierdził zamówienia, więc sprzedawca może go nie mieć. Wyślij je ponownie, zanim zapłacisz. Nie zostanie policzone dwa razy.</string>
+    <string name="market_unconfirmed_still">Nadal brak odpowiedzi od transmitera. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="market_notice_payment_running">Ta płatność nadal trwa, więc nie została wyczyszczona. Poczekaj, aż się zakończy, a potem ponownie sprawdź portfel.</string>
+    <string name="market_checkout_shipping_not_loaded">Nie udało się wczytać kosztu wysyłki sprzedawcy, więc suma go nie obejmuje. Sprzedawca może doliczyć go do prośby o płatność.</string>
 </resources>

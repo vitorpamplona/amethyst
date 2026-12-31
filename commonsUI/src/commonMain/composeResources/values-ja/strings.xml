@@ -13597,4 +13597,8 @@
     <string name="market_pay_option_not_checkable">ここでは検証できません。使う前に出品者に確認してください</string>
     <string name="market_pay_option_broken">支払えません</string>
     <string name="market_pay_expires">%1$sまで有効</string>
+    <string name="market_unconfirmed_help">どのリレーも注文を確認していないため、出品者に届いていない可能性があります。支払う前に注文をもう一度送信してください。二重に扱われることはありません。</string>
+    <string name="market_unconfirmed_still">まだどのリレーからも応答がありません。接続を確認してもう一度お試しください。</string>
+    <string name="market_notice_payment_running">この支払いはまだ処理中のため、消去されませんでした。終わるまで待ってから、もう一度ウォレットを確認してください。</string>
+    <string name="market_checkout_shipping_not_loaded">出品者の送料を読み込めなかったため、合計には含まれていません。出品者が支払いリクエストに加算する場合があります。</string>
 </resources>

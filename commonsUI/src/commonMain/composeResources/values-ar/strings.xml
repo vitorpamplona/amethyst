@@ -16417,4 +16417,8 @@
     <string name="market_pay_option_not_checkable">لا يمكن التحقق منه هنا. اسأل البائع قبل استخدامه</string>
     <string name="market_pay_option_broken">لا يمكن دفعه</string>
     <string name="market_pay_expires">حتى %1$s</string>
+    <string name="market_unconfirmed_help">لم يؤكد أي مرحّل الطلب، لذا قد لا يكون وصل إلى البائع. أرسله مجددًا قبل أن تدفع. لن يُحتسب مرتين.</string>
+    <string name="market_unconfirmed_still">لا يوجد رد من أي مرحّل حتى الآن. تحقق من اتصالك وحاول مجددًا.</string>
+    <string name="market_notice_payment_running">لا تزال هذه الدفعة قيد التنفيذ، لذا لم تُمسح. انتظر حتى تنتهي، ثم تحقق من محفظتك مجددًا.</string>
+    <string name="market_checkout_shipping_not_loaded">لم يتم تحميل تكلفة الشحن لدى البائع، لذا لا يشملها الإجمالي. قد يضيفها البائع إلى طلب الدفع.</string>
 </resources>

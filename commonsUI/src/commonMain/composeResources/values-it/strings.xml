@@ -14174,4 +14174,8 @@
     <string name="market_pay_option_not_checkable">Non si può verificare qui. Chiedi al venditore prima di usarla</string>
     <string name="market_pay_option_broken">Non si può pagare</string>
     <string name="market_pay_expires">Fino al %1$s</string>
+    <string name="market_unconfirmed_help">Nessun relay ha confermato l'ordine, quindi il venditore potrebbe non averlo. Invialo di nuovo prima di pagare. Non conterà due volte.</string>
+    <string name="market_unconfirmed_still">Ancora nessuna risposta da un relay. Controlla la connessione e riprova.</string>
+    <string name="market_notice_payment_running">Questo pagamento è ancora in corso, quindi non è stato rimosso. Aspetta che finisca, poi controlla di nuovo il portafoglio.</string>
+    <string name="market_checkout_shipping_not_loaded">Il costo di spedizione del venditore non è stato caricato, quindi il totale non lo include. Il venditore potrebbe aggiungerlo alla richiesta di pagamento.</string>
 </resources>

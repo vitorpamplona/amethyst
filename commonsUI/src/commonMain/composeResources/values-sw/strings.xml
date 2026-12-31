@@ -14161,4 +14161,8 @@
     <string name="market_pay_option_not_checkable">Haiwezi kukaguliwa hapa. Muulize muuzaji kabla ya kuitumia</string>
     <string name="market_pay_option_broken">Haiwezi kulipwa</string>
     <string name="market_pay_expires">Hadi %1$s</string>
+    <string name="market_unconfirmed_help">Hakuna relay iliyothibitisha oda, kwa hivyo huenda muuzaji hana. Itume tena kabla ya kulipa. Haitahesabiwa mara mbili.</string>
+    <string name="market_unconfirmed_still">Bado hakuna jibu kutoka kwa relay yoyote. Angalia muunganisho wako kisha ujaribu tena.</string>
+    <string name="market_notice_payment_running">Malipo haya bado yanaendelea, kwa hivyo hayajafutwa. Subiri yaishe, kisha uangalie mkoba wako tena.</string>
+    <string name="market_checkout_shipping_not_loaded">Gharama ya usafirishaji ya muuzaji haikupakiwa, kwa hivyo haimo kwenye jumla. Muuzaji anaweza kuiongeza kwenye ombi la malipo.</string>
 </resources>
