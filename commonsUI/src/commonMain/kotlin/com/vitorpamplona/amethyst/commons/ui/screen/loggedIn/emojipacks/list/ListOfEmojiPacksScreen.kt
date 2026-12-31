@@ -20,7 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.emojipacks.list
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -545,20 +548,24 @@ private fun EmojiPackCard(
     nav: INav,
 ) {
     LoadPack(packId, owned, accountViewModel) { packNote, title, emojiUrls ->
-        Surface(
-            modifier = modifier.fillMaxWidth(),
-            shape = CardShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            onClick = { onOpen(packNote) },
+        // One surface per pack: the emoji sheet is the tile, on the page's own lightest tone with
+        // a hairline, so the emojis keep their colours; the title row sits under it, unboxed.
+        Column(
+            modifier
+                .fillMaxWidth()
+                .clip(CardShape)
+                .clickable { onOpen(packNote) }
+                .padding(4.dp),
         ) {
-            Column(Modifier.padding(8.dp)) {
+            Column {
                 // The pack's sheet: a few emojis large, or two rows of a big pack, at one height.
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .height(SheetHeight)
                         .clip(SheetShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, SheetShape)
                         .padding(12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -566,7 +573,7 @@ private fun EmojiPackCard(
                 }
 
                 Row(
-                    Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 10.dp, bottom = 4.dp),
+                    Modifier.fillMaxWidth().padding(start = 4.dp, end = 0.dp, top = 10.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     packNote.author?.let {
@@ -687,7 +694,8 @@ private fun ReorderRow(
         Surface(
             modifier = Modifier.draggableRelayItem(index, dragState).fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
             Row(
                 Modifier.fillMaxWidth().relayDragHandle(index, dragState).padding(horizontal = 12.dp, vertical = 10.dp),
