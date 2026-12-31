@@ -31,6 +31,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.OkMessage
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip42RelayAuth.RelayAuthEvent
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -81,12 +82,17 @@ internal class LateLogins(
             }
         }
 
+    init {
+        // Before the RelayAuthenticator adds its own listener: listeners run in order, and once its
+        // state says a login is over, the record here must already say whose it was.
+        client.addConnectionListener(authAnswers)
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     fun start(
         scope: CoroutineScope,
         authStates: StateFlow<Map<NormalizedRelayUrl, RelayAuthSnapshot>>,
     ) {
-        client.addConnectionListener(authAnswers)
         job =
             scope.launch {
                 registered
@@ -94,7 +100,16 @@ internal class LateLogins(
                         // A relay list may load, or change, after its account registered.
                         val relayLists = screens.map { it.account.trustedRelays.flow }
                         combine(relayLists + authStates + connections) { }
-                    }.collect { reconnectWhereNeeded(authStates.value) }
+                    }.collect {
+                        try {
+                            reconnectWhereNeeded(authStates.value)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            // One relay's failure must not end this for the rest of the session.
+                            Log.w("LateLogins", "Could not reconnect for a late login", e)
+                        }
+                    }
             }
     }
 
@@ -107,12 +122,15 @@ internal class LateLogins(
 
     fun unregister(screen: ScreenAuthAccount) = registered.update { it - screen }
 
-    /** [accounts] have their turn at [challenge]. */
+    /** [accounts] have their turn at [challenge]: the start of a connection's record. */
     fun asked(
         relay: NormalizedRelayUrl,
         challenge: String?,
         accounts: List<HexKey>,
-    ) = update(relay, challenge) { it.copy(asked = it.asked + accounts) }
+    ) = connections.update { all ->
+        val current = all[relay]?.takeIf { it.challenge == challenge } ?: ConnectionLogins(challenge)
+        all + (relay to current.copy(asked = current.asked + accounts))
+    }
 
     /** [auths], the accounts' answers to [challenge], are about to go out. */
     fun answering(
@@ -132,12 +150,13 @@ internal class LateLogins(
         }
     }
 
+    /** Changes [relay]'s record if it is still [challenge]'s: a slow signer may answer for a connection that is gone. */
     private fun update(
         relay: NormalizedRelayUrl,
         challenge: String?,
         change: (ConnectionLogins) -> ConnectionLogins,
     ) = connections.update { all ->
-        val current = all[relay]?.takeIf { it.challenge == challenge } ?: ConnectionLogins(challenge)
+        val current = all[relay]?.takeIf { it.challenge == challenge } ?: return@update all
         all + (relay to change(current))
     }
 
@@ -146,6 +165,9 @@ internal class LateLogins(
         val present = screens.mapTo(HashSet()) { it.account.pubKey }
         val onScreen = screens.filter { !it.inBackground && it.account.signer.isWriteable() }.map { it.account }
         connections.value.forEach { (relay, logins) ->
+            // Only an account's login is worth replacing. A signer's client key alone may be waiting for
+            // a signature on this very connection.
+            if (logins.accepted.isEmpty()) return@forEach
             val state = states[relay]
             if (state == null || state.successCount == 0 || state.inFlight) return@forEach
             // Forgotten first, so one connection is given up once; the next challenge starts a new record.

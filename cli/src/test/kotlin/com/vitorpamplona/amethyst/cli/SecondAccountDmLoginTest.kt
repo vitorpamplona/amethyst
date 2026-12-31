@@ -77,6 +77,9 @@ class SecondAccountDmLoginTest {
     private val client = rig.client()
     private val coordinator = AuthCoordinator(client, rig.scope)
 
+    /** Runs as the relay lets a key in, before its OK goes out. */
+    private var onLogin: (HexKey) -> Unit = {}
+
     @AfterTest
     fun tearDown() = rig.close()
 
@@ -102,6 +105,7 @@ class SecondAccountDmLoginTest {
         override suspend fun authorize(event: RelayAuthEvent) {
             if (oneLogin && isAuthenticated()) throw IllegalStateException("error: already authenticated")
             logins.add(event.pubKey)
+            onLogin(event.pubKey)
         }
 
         override fun accept(cmd: ReqCmd): PolicyResult<ReqCmd> {
@@ -239,6 +243,38 @@ class SecondAccountDmLoginTest {
     /** The old account logs in first on the new connection too, so the new one needs another once it left. */
     @Test
     fun anOverlappingSwitchWorksWhereASecondLoginIsRefused() = overlappingSwitch(oneLogin = true, expectedConnections = 3)
+
+    /** The old account leaves just as the new one is let in: that login stands, no further reconnect. */
+    @Test
+    fun anAccountLeavingDuringTheNewLoginCostsNoSecondReconnect() =
+        runBlocking {
+            start()
+            val a = signedIn()
+            val b = Person()
+            sendDmTo(b)
+            onLogin = { if (it == b.pubkey) coordinator.unsubscribe(a.screen) }
+            coordinator.subscribe(b.screen)
+            b.openInbox()
+            assertEquals(1, b.awaitDm())
+            settle()
+            assertEquals(2, connections.get())
+        }
+
+    /** Only a remote signer's client key is logged in: reconnecting could drop a signature on its way. */
+    @Test
+    fun aRelayLoggedInWithASignersKeyIsLeftAlone() =
+        runBlocking {
+            start()
+            val clientKey = NostrSignerInternal(KeyPair())
+            coordinator.open({ setOf(relay) }, clientKey)
+            Person().openInbox()
+            withTimeoutOrNull(6_000) { while (clientKey.pubKey !in logins) delay(20) }
+            assertEquals(listOf(clientKey.pubKey), logins.toList())
+            settle()
+            coordinator.subscribe(Person().screen)
+            settle()
+            assertEquals(1, connections.get())
+        }
 
     /** Both stay: one of them is refused for good, and must not make the app reconnect over and over. */
     @Test
