@@ -4657,6 +4657,22 @@
         <item quantity="other">%2$d ரிலேக்களில் %1$d</item>
     </plurals>
     <string name="relay_settings_connected_explainer">உங்கள் சொந்தப் பட்டியல்களுடன், நீங்கள் பின்தொடர்பவர்கள் இடுகையிடும் ரிலேக்களுடனும் செயலி இணைகிறது.</string>
+    <string name="connection_limit_brave_title">Brave Shields உங்கள் ரிலேக்களைக் கட்டுப்படுத்துகிறது</string>
+    <string name="connection_limit_browser_title">உங்கள் உலாவி உங்கள் ரிலேக்களைக் கட்டுப்படுத்துகிறது</string>
+    <string name="connection_limit_effect">சில இடுகைகள் தாமதமாகலாம் அல்லது விடுபடலாம்.</string>
+    <string name="connection_limit_how_to_fix">எப்படிச் சரிசெய்வது</string>
+    <string name="connection_limit_brave_step_lion">முகவரிப் பட்டியில் உள்ள ஆரஞ்சு நிறச் சிங்கத்தைக் கிளிக் செய்யவும்.</string>
+    <string name="connection_limit_brave_step_options">“மேம்பட்ட கட்டுப்பாடுகள்” என்பதைத் திறக்கவும்.</string>
+    <string name="connection_limit_brave_step_fingerprinting">“கைவிரல் ரேகை பதிவை தடுக்கவும்” என்பதை அணைக்கவும்.</string>
+    <string name="connection_limit_brave_note">பக்கம் தானாகவே மீண்டும் ஏற்றப்படும். விளம்பரத் தடுப்பு இயக்கத்திலேயே இருக்கும்.</string>
+    <string name="connection_limit_firefox_step_open">புதிய தாவலில் இந்தப் பக்கத்தைத் திறக்கவும்:</string>
+    <string name="connection_limit_firefox_step_raise">இந்த அமைப்பை உயர்த்தவும், எடுத்துக்காட்டாக 1000:</string>
+    <string name="connection_limit_firefox_step_reload">இங்கே திரும்பி வந்து பக்கத்தை மீண்டும் ஏற்றவும்.</string>
+    <string name="connection_limit_other_fix">Android மற்றும் கணினிகளுக்கான Amethyst கூடுதல் ரிலேக்களுடன் இணைய முடியும்.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d ரிலே இணைவதற்குத் தன் முறைக்காகக் காத்திருக்கிறது.</item>
+        <item quantity="other">%1$d ரிலேக்கள் இணைவதற்குத் தங்கள் முறைக்காகக் காத்திருக்கின்றன.</item>
+    </plurals>
     <string name="relay_settings_board_relay">ரிலே</string>
     <string name="relay_settings_board_hint">ஒரு ரிலேக்குப் பணி தர அல்லது அதைத் திரும்பப் பெற, ஒரு கட்டத்தைக் கிளிக் செய்யவும். கோடிட்ட எல்லை கொண்ட கட்டங்கள் செயலியின் இயல்புநிலைகள்.</string>
     <string name="assistant_card_sync_between">%1$s முதல் %2$s வரையிலான நிகழ்வுகள் மட்டும்</string>
@@ -13192,7 +13208,6 @@
     <string name="composer_option_pow">வேலைச் சான்று</string>
     <string name="zap_split_you">நீங்கள்</string>
     <string name="zap_split_keep_share">உங்களுக்கு ஒரு பங்கை வைத்திருங்கள்</string>
-    <string name="zap_split_keep_share_subtitle">முடக்கம்: ஒவ்வொரு ஜாப்பும் பட்டியலிட்டவர்களுக்குச் செல்லும்</string>
     <string name="zap_split_add_mentioned">உரையில் குறிப்பிட்ட அனைவரையும் சேர்</string>
     <string name="zap_split_summary_empty">ஜாப்கள் யாருக்குச் செல்லும் எனச் சேர்க்கவும்</string>
     <string name="zap_split_summary_you">நீங்கள் %1$s</string>

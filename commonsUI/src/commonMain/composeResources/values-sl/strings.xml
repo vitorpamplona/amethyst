@@ -12801,6 +12801,24 @@
         <item quantity="other">%1$d od %2$d relejev</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Poleg relejev s tvojih seznamov se aplikacija poveže tudi z releji, na katerih objavljajo ljudje, ki jim slediš.</string>
+    <string name="connection_limit_brave_title">Brave Shields omejuje tvoje releje</string>
+    <string name="connection_limit_browser_title">Tvoj brskalnik omejuje tvoje releje</string>
+    <string name="connection_limit_effect">Nekatere objave lahko zamujajo ali manjkajo.</string>
+    <string name="connection_limit_how_to_fix">Kako to popraviti</string>
+    <string name="connection_limit_brave_step_lion">Klikni oranžnega leva v naslovni vrstici.</string>
+    <string name="connection_limit_brave_step_options">Odpri »Napredne nastavitve«.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Izklopi »Prstni odtisi blokov«.</string>
+    <string name="connection_limit_brave_note">Stran se naloži znova sama. Blokiranje oglasov ostane vklopljeno.</string>
+    <string name="connection_limit_firefox_step_open">Odpri to stran v novem zavihku:</string>
+    <string name="connection_limit_firefox_step_raise">Povečaj to nastavitev, na primer na 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Vrni se sem in znova naloži stran.</string>
+    <string name="connection_limit_other_fix">Amethyst za Android in za namizne računalnike se lahko poveže z več releji.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d rele čaka, da pride na vrsto za povezavo.</item>
+        <item quantity="two">%1$d releja čakata, da prideta na vrsto za povezavo.</item>
+        <item quantity="few">%1$d releji čakajo, da pridejo na vrsto za povezavo.</item>
+        <item quantity="other">%1$d relejev čaka, da pridejo na vrsto za povezavo.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Rele</string>
     <string name="relay_settings_board_hint">Klikni celico, da releju dodeliš nalogo ali mu jo odvzameš. Obrobljene celice so privzete nastavitve aplikacije.</string>
     <string name="assistant_card_sync_between">Samo dogodki od %1$s do %2$s</string>
@@ -14252,7 +14270,6 @@
     <string name="composer_option_pow">Dokaz o delu</string>
     <string name="zap_split_you">Ti</string>
     <string name="zap_split_keep_share">Obdrži delež zase</string>
-    <string name="zap_split_keep_share_subtitle">Izklopljeno: vsak zap gre navedenim osebam</string>
     <string name="zap_split_add_mentioned">Dodaj vse, omenjene v besedilu</string>
     <string name="zap_split_summary_empty">Dodaj, komu gredo zapi</string>
     <string name="zap_split_summary_you">Ti %1$s</string>

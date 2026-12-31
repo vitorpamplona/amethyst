@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.relayClient.user
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.vitorpamplona.amethyst.commons.model.User
@@ -57,9 +58,22 @@ val LocalUserFinderAccount =
  * buffer), this naturally means "load metadata only for users currently on
  * screen" — the [LifecycleAwareKeyDataSourceSubscription] unsubscribes as soon
  * as the row leaves composition, and ~30s after the app is backgrounded.
+ *
+ * Inside a card that already subscribes [user] ([LocalUserFinderSubscribedUser]) it adds nothing.
  */
 @Composable
 fun UserFinderFilterAssemblerSubscription(
+    user: User,
+    account: UserFinderAccount,
+    dataSource: UserFinderFilterAssembler,
+) {
+    if (LocalUserFinderSubscribedUser.current?.covers(user, account, dataSource) != true) {
+        SubscribeUser(user, account, dataSource)
+    }
+}
+
+@Composable
+private fun SubscribeUser(
     user: User,
     account: UserFinderAccount,
     dataSource: UserFinderFilterAssembler,
@@ -69,6 +83,41 @@ fun UserFinderFilterAssemblerSubscription(
     val state = remember(user, account) { UserFinderQueryState(user, account) }
 
     LifecycleAwareKeyDataSourceSubscription(state, dataSource)
+}
+
+/** The user a [rememberUserFinderSubscribedUser] keeps subscribed, with the account and source it used. */
+@Immutable
+class UserFinderSubscribedUser(
+    val user: User,
+    val account: UserFinderAccount,
+    val dataSource: UserFinderFilterAssembler,
+) {
+    fun covers(
+        user: User,
+        account: UserFinderAccount,
+        dataSource: UserFinderFilterAssembler,
+    ) = this.user === user && this.account === account && this.dataSource === dataSource
+}
+
+/**
+ * The user the enclosing card already subscribes, or null outside one: its observers skip their
+ * own subscription. Static, as [LocalEventFinderSubscribedNote][com.vitorpamplona.amethyst.commons.relayClient.event.LocalEventFinderSubscribedNote] is.
+ */
+val LocalUserFinderSubscribedUser = staticCompositionLocalOf<UserFinderSubscribedUser?> { null }
+
+/**
+ * Subscribes [user] once for a card whose picture, score and name each observe them, and returns
+ * what to provide as [LocalUserFinderSubscribedUser] around that card.
+ */
+@Composable
+fun rememberUserFinderSubscribedUser(
+    user: User,
+    account: UserFinderAccount,
+    dataSource: UserFinderFilterAssembler,
+): UserFinderSubscribedUser {
+    SubscribeUser(user, account, dataSource)
+
+    return remember(user, account, dataSource) { UserFinderSubscribedUser(user, account, dataSource) }
 }
 
 /**

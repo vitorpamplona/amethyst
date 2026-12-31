@@ -13148,6 +13148,22 @@
         <item quantity="other">%1$d of %2$d relays</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Besides your own lists, the app connects to the relays where people you follow post.</string>
+    <string name="connection_limit_brave_title">Brave Shields is limiting your relays</string>
+    <string name="connection_limit_browser_title">Your browser is limiting your relays</string>
+    <string name="connection_limit_effect">Some posts may be late or missing.</string>
+    <string name="connection_limit_how_to_fix">How to fix</string>
+    <string name="connection_limit_brave_step_lion">Click the orange lion in the address bar.</string>
+    <string name="connection_limit_brave_step_options">Open “Advanced options”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Turn off “Block fingerprinting”.</string>
+    <string name="connection_limit_brave_note">The page reloads by itself. Ad blocking stays on.</string>
+    <string name="connection_limit_firefox_step_open">Open this page in a new tab:</string>
+    <string name="connection_limit_firefox_step_raise">Raise this setting, for example to 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Come back here and reload the page.</string>
+    <string name="connection_limit_other_fix">Amethyst for Android and for desktop computers can connect to more relays.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay is waiting for its turn to connect.</item>
+        <item quantity="other">%1$d relays are waiting for their turn to connect.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Click a cell to give a relay a job, or take it away. Outlined cells are the app's defaults.</string>
     <string name="assistant_card_sync_between">Only events from %1$s to %2$s</string>
@@ -13332,7 +13348,6 @@
     <string name="composer_option_pow">Proof of work</string>
     <string name="zap_split_you">You</string>
     <string name="zap_split_keep_share">Keep a share for yourself</string>
-    <string name="zap_split_keep_share_subtitle">Off: every zap goes to the people listed</string>
     <string name="zap_split_add_mentioned">Add everyone mentioned in the text</string>
     <string name="zap_split_summary_empty">Add who the zaps go to</string>
     <string name="zap_split_summary_you">You %1$s</string>

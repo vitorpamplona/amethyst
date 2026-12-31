@@ -40,6 +40,7 @@ import coil3.asImage
 import coil3.decode.DataSource
 import coil3.intercept.Interceptor
 import coil3.request.SuccessResult
+import com.sun.management.ThreadMXBean
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
 import com.vitorpamplona.amethyst.commons.feeds.LoadedFeedState
 import com.vitorpamplona.amethyst.commons.model.Note
@@ -74,12 +75,18 @@ import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.EncodedImageFormat
 import org.junit.Assume.assumeTrue
 import java.io.File
+import java.lang.management.ManagementFactory
 import java.util.concurrent.LinkedBlockingDeque
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 
 private val MS = 1_000_000L
+
+private val threads = ManagementFactory.getThreadMXBean() as ThreadMXBean
+
+/** Collections so far and the milliseconds they took. */
+private fun gcTotals(): Pair<Long, Long> = ManagementFactory.getGarbageCollectorMXBeans().let { b -> b.sumOf { it.collectionCount } to b.sumOf { it.collectionTime } }
 
 /** The UI thread's event queue: what a coroutine resumes on it runs between frames, as on AWT's. */
 private class UiQueue : CoroutineDispatcher() {
@@ -114,7 +121,7 @@ private class UiQueue : CoroutineDispatcher() {
 
 /**
  * The home feed over a fixed set of notes, scrolled a fixed distance a frame in an off-screen scene:
- * what a card costs the UI thread, without the live feed's differences between boots
+ * what a card costs the UI thread in time and in garbage, without the live feed's differences between boots
  * ([ScrollBenchmark] is the app itself). No window, so nothing of AWT's or of the present.
  *
  * Skipped unless `AMETHYST_CARD_BENCH` names a JSONL file of events; `tools/desktop-run/README.md`
@@ -179,7 +186,7 @@ private fun scrollCards(
     feed.sortByDescending { it.event!!.createdAt }
     println("corpus ${events.size} events, ${feed.size} feed notes")
 
-    val frames = StringBuilder("pass\tframe\twork_ms\trender_ms\tprefetch_ms\tlate\tfirst\tlist_ms\n")
+    val frames = StringBuilder("pass\tframe\twork_ms\trender_ms\tprefetch_ms\tlate\tfirst\tlist_ms\talloc_kb\n")
     passes.forEachIndexed { p, (from, count) ->
         val notes = feed.drop(from).take(count)
         val state = FeedState.Loaded(MutableStateFlow(LoadedFeedState(notes.toImmutableList(), false)))
@@ -212,6 +219,7 @@ private fun scrollCards(
             }
         var step = 0f
         var listed = 0L
+        var uiAllocated = 0L
         val origin = System.nanoTime()
         var due = origin
 
@@ -229,6 +237,7 @@ private fun scrollCards(
             val prefetched = FramePrefetchScheduler.spentNanos
             step = px
             listed = 0
+            val allocated = threads.currentThreadAllocatedBytes
             val t0 = System.nanoTime()
             scene.render(System.nanoTime()).close()
             val render = System.nanoTime() - t0
@@ -240,8 +249,10 @@ private fun scrollCards(
             ui.runUntil(due)
             val prefetch = FramePrefetchScheduler.spentNanos - prefetched
             val work = render + ui.busy - prefetch
+            val alloc = threads.currentThreadAllocatedBytes - allocated
             if (record) {
-                frames.append("$p\t$i\t${work / 1e6}\t${render / 1e6}\t${prefetch / 1e6}\t${if (late) 1 else 0}\t$first\t${listed / 1e6}\n")
+                uiAllocated += alloc
+                frames.append("$p\t$i\t${work / 1e6}\t${render / 1e6}\t${prefetch / 1e6}\t${if (late) 1 else 0}\t$first\t${listed / 1e6}\t${alloc / 1024}\n")
             }
         }
         // The reader looks at the top for 2 s.
@@ -253,6 +264,8 @@ private fun scrollCards(
         }
         shot("start")
         val t = System.nanoTime()
+        val gcBefore = gcTotals()
+        val allBefore = threads.totalThreadAllocatedBytes
         var i = 0
         val scroller =
             scrollScope.launch {
@@ -271,6 +284,12 @@ private fun scrollCards(
             if (i == 120) shot("moving")
         }
         println("pass $p: $i frames in ${(System.nanoTime() - t) / 1e9} s")
+        val gc = gcTotals()
+        println(
+            "pass $p: allocated ${uiAllocated / 1024 / count} KB a note on the UI thread, " +
+                "${(threads.totalThreadAllocatedBytes - allBefore) / 1024 / count} KB on every thread; " +
+                "${gc.first - gcBefore.first} collections, ${gc.second - gcBefore.second} ms",
+        )
         scroller.cancel()
         val end = System.nanoTime() + 500 * MS
         while (System.nanoTime() < end) frame(0f, false, 0)

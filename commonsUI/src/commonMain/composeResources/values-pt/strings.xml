@@ -12997,6 +12997,22 @@
         <item quantity="other">%1$d de %2$d relays</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Além das suas próprias listas, o app se conecta aos relays onde as pessoas que você segue publicam.</string>
+    <string name="connection_limit_brave_title">O Brave Shields está limitando seus relays</string>
+    <string name="connection_limit_browser_title">Seu navegador está limitando seus relays</string>
+    <string name="connection_limit_effect">Alguns posts podem atrasar ou não aparecer.</string>
+    <string name="connection_limit_how_to_fix">Como resolver</string>
+    <string name="connection_limit_brave_step_lion">Clique no leão laranja na barra de endereços.</string>
+    <string name="connection_limit_brave_step_options">Abra “Opções avançadas”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Desative “Bloquear impressões digitais”.</string>
+    <string name="connection_limit_brave_note">A página recarrega sozinha. O bloqueio de anúncios continua ativado.</string>
+    <string name="connection_limit_firefox_step_open">Abra esta página em uma nova aba:</string>
+    <string name="connection_limit_firefox_step_raise">Aumente esta configuração, por exemplo para 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Volte aqui e recarregue a página.</string>
+    <string name="connection_limit_other_fix">O Amethyst para Android e para computadores pode se conectar a mais relays.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay está esperando a vez de se conectar.</item>
+        <item quantity="other">%1$d relays estão esperando a vez de se conectar.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Clique em uma célula para dar uma função a um relay ou para retirá-la. As células com contorno são os padrões do app.</string>
     <string name="assistant_card_sync_between">Somente eventos de %1$s até %2$s</string>
@@ -13202,7 +13218,6 @@
     <string name="composer_option_pow">Prova de trabalho</string>
     <string name="zap_split_you">Você</string>
     <string name="zap_split_keep_share">Ficar com uma parte</string>
-    <string name="zap_split_keep_share_subtitle">Desligado: todo zap vai para as pessoas listadas</string>
     <string name="zap_split_add_mentioned">Adicionar todos os mencionados no texto</string>
     <string name="zap_split_summary_empty">Adicione para quem vão os zaps</string>
     <string name="zap_split_summary_you">Você %1$s</string>

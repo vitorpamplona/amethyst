@@ -46,7 +46,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -103,7 +102,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.audio.FloatingRecordingIndicator
 import com.vitorpamplona.amethyst.commons.emojicoder.EmojiCoder
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -131,6 +129,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteRepostCou
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteReposts
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteRepostsBy
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteZaps
+import com.vitorpamplona.amethyst.commons.relayClient.eventFinderOf
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.event.EventFinderFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.nwc.NWCFinderFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
@@ -201,6 +200,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header.Paym
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header.paymentTargetStyleFor
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.OnchainZapSendDialog
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.navigateToReloadMint
+import com.vitorpamplona.amethyst.commons.ui.state.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
 import com.vitorpamplona.amethyst.commons.ui.theme.Font14SP
@@ -285,7 +285,7 @@ fun ReactionsRow(
     val wantsToSeeReactions = rememberSaveable(baseNote) { mutableStateOf(false) }
 
     // One relay subscription for the row's dozen observers of baseNote.
-    EventFinderNoteScope(baseNote, accountViewModel.account, accountViewModel.dataSources().eventFinder) {
+    EventFinderNoteScope(baseNote, accountViewModel.account, eventFinderOf(accountViewModel)) {
         InnerReactionRow(baseNote, showReactionDetail, addPadding, alignToText, wantsToSeeReactions, editState, accountViewModel, nav)
 
         LoadAndDisplayZapraiser(baseNote, showReactionDetail, wantsToSeeReactions, accountViewModel, alignToText)
@@ -1317,7 +1317,7 @@ fun ZapReaction(
         modifier =
             iconSizeModifier.combinedClickable(
                 role = Role.Button,
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = null,
                 indication = ripple24dp,
                 onClick = {
                     scope.launch {
@@ -1616,29 +1616,35 @@ fun ObserveZapIconState(
             }
         }
 
-        LaunchedEffect(key1 = zapsState, key2 = hasPendingPaymentRequest) {
-            // A cashu melt is registered with no request or receipt on the note: alone it must
-            // still ask whether this account zapped.
-            val hasZapData =
+        // A cashu melt is registered with no request or receipt on the note: alone it must
+        // still ask whether this account zapped.
+        val hasZapData =
+            remember(zapsState) {
                 zapsState?.note?.zapPayments?.isNotEmpty() == true ||
                     zapsState?.note?.cashuMeltZaps?.isNotEmpty() == true ||
                     zapsState?.note?.zaps?.isNotEmpty() == true ||
                     zapsState?.note?.nutzaps?.isNotEmpty() == true ||
                     zapsState?.note?.onchainZaps?.isNotEmpty() == true ||
                     zapsState?.note?.bolt12Zaps?.isNotEmpty() == true
-            val wasZapped =
-                if (hasZapData) {
-                    accountViewModel.calculateIfNoteWasZappedByAccount(baseNote, afterTimeInSeconds)
-                } else {
-                    false
+            }
+
+        // Nothing to ask for a note nobody zapped, unless the icon still shows a zap that is gone.
+        if (hasZapData || zapIconState.value.hasPendingPaymentRequest) {
+            LaunchedEffect(key1 = zapsState, key2 = hasPendingPaymentRequest) {
+                val wasZapped =
+                    if (hasZapData) {
+                        accountViewModel.calculateIfNoteWasZappedByAccount(baseNote, afterTimeInSeconds)
+                    } else {
+                        false
+                    }
+                val newState =
+                    ZapIconState(
+                        wasZappedByLoggedInUser = wasZapped,
+                        hasPendingPaymentRequest = hasPendingPaymentRequest && !wasZapped,
+                    )
+                if (zapIconState.value != newState) {
+                    zapIconState.value = newState
                 }
-            val newState =
-                ZapIconState(
-                    wasZappedByLoggedInUser = wasZapped,
-                    hasPendingPaymentRequest = hasPendingPaymentRequest && !wasZapped,
-                )
-            if (zapIconState.value != newState) {
-                zapIconState.value = newState
             }
         }
     }

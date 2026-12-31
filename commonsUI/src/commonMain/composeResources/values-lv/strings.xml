@@ -4730,6 +4730,23 @@
         <item quantity="other">%1$d no %2$d relay</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Papildus relay no jūsu sarakstiem lietotne pieslēdzas arī tiem, kuros publicē cilvēki, kuriem sekojat.</string>
+    <string name="connection_limit_brave_title">Brave Shields ierobežo jūsu relay</string>
+    <string name="connection_limit_browser_title">Jūsu pārlūkprogramma ierobežo jūsu relay</string>
+    <string name="connection_limit_effect">Daži ieraksti var kavēties vai trūkt.</string>
+    <string name="connection_limit_how_to_fix">Kā to novērst</string>
+    <string name="connection_limit_brave_step_lion">Noklikšķiniet uz oranžā lauvas adreses joslā.</string>
+    <string name="connection_limit_brave_step_options">Atveriet „Papildu opcijas”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Izslēdziet „Bloķēt identificējošās ciparvirknes veidošanu”.</string>
+    <string name="connection_limit_brave_note">Lapa pārlādējas pati. Reklāmu bloķēšana paliek ieslēgta.</string>
+    <string name="connection_limit_firefox_step_open">Atveriet šo lapu jaunā cilnē:</string>
+    <string name="connection_limit_firefox_step_raise">Palieliniet šo iestatījumu, piemēram, līdz 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Atgriezieties šeit un pārlādējiet lapu.</string>
+    <string name="connection_limit_other_fix">Amethyst Android ierīcēm un datoriem var pieslēgties vairāk relay.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="zero">%1$d relay gaida savu kārtu, lai izveidotu savienojumu.</item>
+        <item quantity="one">%1$d relay gaida savu kārtu, lai izveidotu savienojumu.</item>
+        <item quantity="other">%1$d relay gaida savu kārtu, lai izveidotu savienojumu.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Noklikšķiniet uz šūnas, lai piešķirtu relay uzdevumu vai to noņemtu. Ierāmētās šūnas ir lietotnes noklusējuma iestatījumi.</string>
     <string name="assistant_card_sync_between">Tikai notikumi no %1$s līdz %2$s</string>
@@ -13719,7 +13736,6 @@
     <string name="composer_option_pow">Darba pierādījums</string>
     <string name="zap_split_you">Tu</string>
     <string name="zap_split_keep_share">Paturēt daļu sev</string>
-    <string name="zap_split_keep_share_subtitle">Izslēgts: katrs zap aiziet uzskaitītajām personām</string>
     <string name="zap_split_add_mentioned">Pievienot visus tekstā pieminētos</string>
     <string name="zap_split_summary_empty">Pievieno, kam aiziet zapi</string>
     <string name="zap_split_summary_you">Tu %1$s</string>

@@ -25,13 +25,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.privateChats.holdsRemoteMedia
 import com.vitorpamplona.amethyst.commons.model.privateChats.isMessageRequest
 import com.vitorpamplona.amethyst.commons.model.privateChats.messageRequestFlow
 import com.vitorpamplona.amethyst.commons.ui.components.LocalRemoteMediaGate
 import com.vitorpamplona.amethyst.commons.ui.components.RemoteMediaGate
+import com.vitorpamplona.amethyst.commons.ui.state.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable

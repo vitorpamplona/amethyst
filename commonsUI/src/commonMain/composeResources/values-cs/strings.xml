@@ -14039,6 +14039,24 @@
         <item quantity="other">%1$d z %2$d relé</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Kromě vašich vlastních seznamů se aplikace připojuje k relé, kam přispívají lidé, které sledujete.</string>
+    <string name="connection_limit_brave_title">Brave Shields omezuje vaše relé</string>
+    <string name="connection_limit_browser_title">Váš prohlížeč omezuje vaše relé</string>
+    <string name="connection_limit_effect">Některé příspěvky se mohou zpozdit nebo chybět.</string>
+    <string name="connection_limit_how_to_fix">Jak to opravit</string>
+    <string name="connection_limit_brave_step_lion">Klikněte na oranžového lva v adresním řádku.</string>
+    <string name="connection_limit_brave_step_options">Otevřete „Pokročilé možnosti“.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Vypněte „Blokovat otisky prstů“.</string>
+    <string name="connection_limit_brave_note">Stránka se sama znovu načte. Blokování reklam zůstane zapnuté.</string>
+    <string name="connection_limit_firefox_step_open">Otevřete tuto stránku na nové kartě:</string>
+    <string name="connection_limit_firefox_step_raise">Zvyšte toto nastavení, například na 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Vraťte se sem a znovu načtěte stránku.</string>
+    <string name="connection_limit_other_fix">Amethyst pro Android a pro počítače se dokáže připojit k více relé.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relé čeká, až na něj přijde řada s připojením.</item>
+        <item quantity="few">%1$d relé čekají, až na ně přijde řada s připojením.</item>
+        <item quantity="many">%1$d relé čeká, až na ně přijde řada s připojením.</item>
+        <item quantity="other">%1$d relé čeká, až na ně přijde řada s připojením.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relé</string>
     <string name="relay_settings_board_hint">Kliknutím na buňku relé přidělíte úlohu, nebo mu ji odeberete. Orámované buňky jsou výchozí nastavení aplikace.</string>
     <string name="assistant_card_sync_between">Jen události od %1$s do %2$s</string>
@@ -14252,7 +14270,6 @@
     <string name="composer_option_pow">Proof of work</string>
     <string name="zap_split_you">Vy</string>
     <string name="zap_split_keep_share">Ponechat si podíl</string>
-    <string name="zap_split_keep_share_subtitle">Vypnuto: každý zap jde uvedeným lidem</string>
     <string name="zap_split_add_mentioned">Přidat všechny zmíněné v textu</string>
     <string name="zap_split_summary_empty">Přidejte, komu zapy půjdou</string>
     <string name="zap_split_summary_you">Vy %1$s</string>

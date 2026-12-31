@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.viewmodels
 
 import com.vitorpamplona.amethyst.commons.audio.AnonymizedResult
 import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
+import com.vitorpamplona.amethyst.commons.relayClient.connectionlimit.ConnectionLimit
 import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyCheckpoints
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
 import com.vitorpamplona.amethyst.commons.relays.health.RelayHealthStore
@@ -46,6 +47,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import okio.Path
 
+private val NoConnectionLimit: StateFlow<ConnectionLimit?> = MutableStateFlow(null)
+private val NoticeDismissed: StateFlow<Boolean> = MutableStateFlow(true)
+
 /**
  * What the account's ViewModel needs from the process it runs in: app-wide services that outlive
  * any one account, and the few actions only the platform can perform. Android implements it over
@@ -66,6 +70,14 @@ interface AccountViewModelHost {
 
     /** How fast each relay answers and which ones are slow, for the relay screens; null where not measured. */
     val relayHealth: RelayHealthStore? get() = null
+
+    /** The relay connections the browser allows, once it has refused one; null where nothing limits them. */
+    val connectionLimit: StateFlow<ConnectionLimit?> get() = NoConnectionLimit
+
+    /** Whether the user closed the notice about [connectionLimit]; the relay screens still say it. */
+    val connectionLimitNoticeDismissed: StateFlow<Boolean> get() = NoticeDismissed
+
+    fun dismissConnectionLimitNotice() = Unit
 
     /**
      * Opens sockets for the throwaway clients of crawls (Event Sync, Cashu discovery) and of the

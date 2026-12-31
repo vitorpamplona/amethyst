@@ -42,12 +42,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.nipCDSlashCommands.SlashCommandCompletion
 import com.vitorpamplona.amethyst.commons.model.nipCDSlashCommands.SlashCommandTarget
 import com.vitorpamplona.amethyst.commons.model.nipCDSlashCommands.usage
 import com.vitorpamplona.amethyst.commons.ui.note.types.slashCommands.LoadInstalledSlashCommands
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.observeUserNameByHex
+import com.vitorpamplona.amethyst.commons.ui.state.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nipCDSlashCommands.definition.SlashCommandEvent

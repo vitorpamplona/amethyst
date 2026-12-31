@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.ui.note.elements
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -73,8 +72,8 @@ enum class TimeAgoStyle {
  * - Uses [remember] (not `rememberSaveable`): the toggle is a transient peek, not state
  *   worth saving to the SavedStateRegistry for every visible+scrolled-past note in the
  *   feed. Recycling resets to relative, which matches how peeking should work.
- * - A single [MutableInteractionSource] per item, no ripple — tiny timestamp Text
- *   doesn't benefit from the indication.
+ * - No ripple: tiny timestamp Text doesn't benefit from the indication. No interaction source
+ *   of its own either: `clickable` makes one only when it is pressed.
  *
  * Stable params: all values, so the Compose compiler can skip this entirely when nothing changes.
  */
@@ -94,7 +93,6 @@ fun ToggleableTimeAgoText(
     val timeOfDay = rememberTimeOfDayFormatter()
     val nowState = LocalNowSeconds.current
     val labels = rememberTimeAgoLabels()
-    val interactionSource = remember { MutableInteractionSource() }
     var showAbsolute by remember(timestamp) { mutableStateOf(false) }
 
     val text by
@@ -128,7 +126,7 @@ fun ToggleableTimeAgoText(
         modifier =
             if (toggleable) {
                 modifier.clickable(
-                    interactionSource = interactionSource,
+                    interactionSource = null,
                     indication = null,
                 ) { showAbsolute = !showAbsolute }
             } else {

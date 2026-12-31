@@ -36,7 +36,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSet
 import com.vitorpamplona.amethyst.commons.muteSets.MuteSetSubscriptionToggle
@@ -53,6 +52,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets.MuteSetSub
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets.muteSetCountUpdated
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets.muteSetTitle
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets.toastReadOnly
+import com.vitorpamplona.amethyst.commons.ui.state.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.Size25dp
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn

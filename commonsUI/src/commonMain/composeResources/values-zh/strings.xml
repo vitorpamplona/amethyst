@@ -11393,6 +11393,21 @@
         <item quantity="other">%1$d/%2$d 个中继</item>
     </plurals>
     <string name="relay_settings_connected_explainer">除了你自己列表中的中继，应用还会连接你关注的人发帖所用的中继。</string>
+    <string name="connection_limit_brave_title">Brave Shields 正在限制你的中继</string>
+    <string name="connection_limit_browser_title">你的浏览器正在限制你的中继</string>
+    <string name="connection_limit_effect">部分帖子可能会延迟或缺失。</string>
+    <string name="connection_limit_how_to_fix">如何解决</string>
+    <string name="connection_limit_brave_step_lion">点击地址栏中的橙色狮子。</string>
+    <string name="connection_limit_brave_step_options">打开“高级选项”。</string>
+    <string name="connection_limit_brave_step_fingerprinting">关闭“阻止指纹识别”。</string>
+    <string name="connection_limit_brave_note">页面会自动重新加载。广告拦截会保持开启。</string>
+    <string name="connection_limit_firefox_step_open">在新标签页中打开此页面：</string>
+    <string name="connection_limit_firefox_step_raise">调高此设置，例如 1000：</string>
+    <string name="connection_limit_firefox_step_reload">回到这里并重新加载页面。</string>
+    <string name="connection_limit_other_fix">Android 版和桌面版 Amethyst 可以连接更多中继。</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="other">%1$d 个中继正在排队等待连接。</item>
+    </plurals>
     <string name="relay_settings_board_relay">中继</string>
     <string name="relay_settings_board_hint">点击单元格可为中继指定或取消用途。带边框的单元格是应用的默认设置。</string>
     <string name="assistant_card_sync_between">仅限 %1$s 至 %2$s 的事件</string>
@@ -12699,7 +12714,6 @@
     <string name="composer_option_pow">工作量证明</string>
     <string name="zap_split_you">你</string>
     <string name="zap_split_keep_share">为自己保留一份</string>
-    <string name="zap_split_keep_share_subtitle">关闭：每笔打闪都发给列出的人</string>
     <string name="zap_split_add_mentioned">添加正文中提到的所有人</string>
     <string name="zap_split_summary_empty">添加打闪的接收者</string>
     <string name="zap_split_summary_you">你 %1$s</string>

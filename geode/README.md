@@ -39,6 +39,9 @@ deploys. To build the image yourself, from the repo root:
 docker build -f geode/Dockerfile -t geode:local .
 ```
 
+`:<version>-lnvps` is the same geode packaged for LNVPS's managed apps
+([`packaging/lnvps/`](packaging/lnvps/README.md)); use the plain tags anywhere else.
+
 ### Debian/Ubuntu (`.deb`) and Fedora/RHEL (`.rpm`)
 
 Download `geode-<version>-linux-x64.deb` (or `.rpm`) from the

@@ -24,6 +24,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -238,11 +239,19 @@ fun GenericCommentPostScreen(
     }
 }
 
+/**
+ * The comment composer's content. [inline] draws it inside the feed it posts to instead of on its
+ * own screen (InlineCommentComposer): as tall as its content, with no scrolling of its own, without
+ * the place or post it comments on (the feed around it is that), and [trailing] (Expand, Post) at
+ * the end of the tools.
+ */
 @Composable
-private fun GenericCommentPostBody(
+internal fun GenericCommentPostBody(
     postViewModel: CommentPostViewModel,
     accountViewModel: AccountViewModel,
     nav: INav,
+    inline: Boolean = false,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val scrollState = rememberScrollState()
     val audienceLists = rememberAudienceLists(accountViewModel)
@@ -251,7 +260,7 @@ private fun GenericCommentPostBody(
     var wantsPowOptions by remember { mutableStateOf(false) }
     val showPowCard = wantsPowOptions || postViewModel.powOverride != null
 
-    Column(Modifier.fillMaxSize()) {
+    Column(if (inline) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) {
         // Hosted outside the scrolling content: the sheet is its own window, so
         // it survives wherever the composer scrolls to.
         if (postViewModel.wantsToManageAudience) {
@@ -284,10 +293,10 @@ private fun GenericCommentPostBody(
                     .padding(
                         start = Size10dp,
                         end = Size10dp,
-                    ).then(composerBody()),
+                    ).then(if (inline) Modifier else composerBody()),
         ) {
-            Column(Modifier.fillMaxWidth().keyboardVerticalScroll(scrollState, reverseScrolling = true)) {
-                postViewModel.externalIdentity?.let {
+            Column(Modifier.fillMaxWidth().then(if (inline) Modifier else Modifier.keyboardVerticalScroll(scrollState, reverseScrolling = true))) {
+                postViewModel.externalIdentity?.takeIf { !inline }?.let {
                     if (it is GeohashId) {
                         // Geo-post: the interactive location channel (with retarget) replaces
                         // the static external-id marker so there's a single location control.
@@ -305,7 +314,7 @@ private fun GenericCommentPostBody(
                     GitCodeLocationBanner(it, Modifier.padding(bottom = 8.dp))
                 }
 
-                postViewModel.replyingTo?.let {
+                postViewModel.replyingTo?.takeIf { !inline }?.let {
                     Row {
                         NoteCompose(
                             baseNote = it,
@@ -384,6 +393,8 @@ private fun GenericCommentPostBody(
                         onContentReceived = { postViewModel.selectImage(it) },
                         mediaBlocks = rememberAttachedMediaBlocks(postViewModel.media, accountViewModel.mediaUploader) { postViewModel.mediaUploadTracker.isUploading },
                         refocusKey = postViewModel.media.attachCount.takeIf { it > 0 },
+                        // Inline, the feed opens without its keyboard: the field waits for a click.
+                        requestFocus = !inline,
                     )
                 }
 
@@ -459,6 +470,7 @@ private fun GenericCommentPostBody(
                     wantsPowOptions = true
                 }
             },
+            trailing = trailing,
         )
     }
 }
@@ -518,8 +530,26 @@ private fun BottomRowActions(
     postViewModel: CommentPostViewModel,
     powActive: Boolean,
     onTogglePow: () -> Unit,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    ComposerToolbar { _ ->
+    if (trailing == null) {
+        ComposerTools(postViewModel, powActive, onTogglePow, Modifier)
+    } else {
+        Row(Modifier.fillMaxWidth().padding(end = Size10dp), verticalAlignment = CenterVertically) {
+            ComposerTools(postViewModel, powActive, onTogglePow, Modifier.weight(1f))
+            trailing()
+        }
+    }
+}
+
+@Composable
+private fun ComposerTools(
+    postViewModel: CommentPostViewModel,
+    powActive: Boolean,
+    onTogglePow: () -> Unit,
+    modifier: Modifier,
+) {
+    ComposerToolbar(modifier) { _ ->
         ComposerMediaTools(postViewModel)
 
         EmojiPickerButton(postViewModel.emojiSuggestions?.emojiPacks, postViewModel.message)

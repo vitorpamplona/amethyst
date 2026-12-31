@@ -68,6 +68,7 @@ class KindSamplerViewModel(
     private val relays: () -> Set<NormalizedRelayUrl>,
     private val clientBuilder: () -> INostrClient,
     private val canDial: (NormalizedRelayUrl) -> Boolean,
+    private val relaysAtOnce: (Int) -> Int = { it },
 ) : ViewModel() {
     private val _state = MutableStateFlow(KindSamplerState())
     val state: StateFlow<KindSamplerState> = _state
@@ -95,7 +96,7 @@ class KindSamplerViewModel(
             viewModelScope.launch(Dispatchers.IO) {
                 val client = clientBuilder()
                 try {
-                    KindSampler.sample(kind, client, targets) { next -> _state.update { if (currentRun === run) next else it } }
+                    KindSampler.sample(kind, client, targets, relaysAtOnce(RelayProbeViewModel.PARALLEL_RELAYS)) { next -> _state.update { if (currentRun === run) next else it } }
                 } finally {
                     client.close()
                 }

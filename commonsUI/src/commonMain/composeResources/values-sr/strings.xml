@@ -4710,6 +4710,23 @@
         <item quantity="other">%1$d od %2$d relay-a</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Osim relay-a sa vaših lista, aplikacija se povezuje i sa relay-ima na kojima objavljuju ljudi koje pratite.</string>
+    <string name="connection_limit_brave_title">Brave Shields ograničava vaše relay-e</string>
+    <string name="connection_limit_browser_title">Vaš pregledač ograničava vaše relay-e</string>
+    <string name="connection_limit_effect">Neke objave mogu da kasne ili nedostaju.</string>
+    <string name="connection_limit_how_to_fix">Kako to popraviti</string>
+    <string name="connection_limit_brave_step_lion">Kliknite na narandžastog lava u adresnoj traci.</string>
+    <string name="connection_limit_brave_step_options">Otvorite „Napredne opcije“ (Advanced options).</string>
+    <string name="connection_limit_brave_step_fingerprinting">Isključite „Blokiraj otiskivanje“ (Block fingerprinting).</string>
+    <string name="connection_limit_brave_note">Stranica se sama ponovo učitava. Blokiranje reklama ostaje uključeno.</string>
+    <string name="connection_limit_firefox_step_open">Otvorite ovu stranicu u novoj kartici:</string>
+    <string name="connection_limit_firefox_step_raise">Povećajte ovo podešavanje, na primer na 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Vratite se ovde i ponovo učitajte stranicu.</string>
+    <string name="connection_limit_other_fix">Amethyst za Android i za računare može da se poveže sa više relay-a.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay čeka svoj red za povezivanje.</item>
+        <item quantity="few">%1$d relay-a čekaju svoj red za povezivanje.</item>
+        <item quantity="other">%1$d relay-a čeka svoj red za povezivanje.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Kliknite na ćeliju da relay-u dodelite zadatak ili da ga uklonite. Uokvirene ćelije su podrazumevana podešavanja aplikacije.</string>
     <string name="assistant_card_sync_between">Samo događaji od %1$s do %2$s</string>
@@ -13722,7 +13739,6 @@
     <string name="composer_option_pow">Dokaz rada</string>
     <string name="zap_split_you">Vi</string>
     <string name="zap_split_keep_share">Zadržite deo za sebe</string>
-    <string name="zap_split_keep_share_subtitle">Isključeno: svaki zap ide navedenim osobama</string>
     <string name="zap_split_add_mentioned">Dodaj sve pomenute u tekstu</string>
     <string name="zap_split_summary_empty">Dodajte kome idu zap-ovi</string>
     <string name="zap_split_summary_you">Vi %1$s</string>
