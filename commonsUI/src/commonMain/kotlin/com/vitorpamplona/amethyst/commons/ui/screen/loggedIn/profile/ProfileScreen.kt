@@ -66,6 +66,9 @@ import com.vitorpamplona.amethyst.commons.feeds.FeedState
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.browse.ProfileShop
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.browse.ProfileShopViewModel
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.browse.TabShop
 import com.vitorpamplona.amethyst.commons.profile.apps.dal.UserProfileAppsFeedViewModel
 import com.vitorpamplona.amethyst.commons.profile.bookmarks.dal.UserProfileBookmarksFeedViewModel
 import com.vitorpamplona.amethyst.commons.profile.conversations.dal.UserProfileConversationsFeedViewModel
@@ -85,6 +88,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.profile.UserProfileFilterA
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.observeAccountIsHiddenUser
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.gallery
+import com.vitorpamplona.amethyst.commons.resources.market_shop_tab
 import com.vitorpamplona.amethyst.commons.resources.mutual
 import com.vitorpamplona.amethyst.commons.resources.notes
 import com.vitorpamplona.amethyst.commons.resources.profile_tab_apps
@@ -539,13 +543,19 @@ private fun RenderScreen(
     val loadedLists = (listsFeedState as? FeedState.Loaded)?.feed?.collectAsStateWithLifecycle()?.value
     val showListsTab = !loadedLists?.list.isNullOrEmpty()
 
+    // And a shop: most people sell nothing.
+    val shopViewModel: ProfileShopViewModel = rememberViewModel(key = baseUser.pubkeyHex + "ProfileShopViewModel") { ProfileShopViewModel(baseUser.pubkeyHex) }
+    val shop by shopViewModel.shop.collectAsStateWithLifecycle()
+    val showShopTab = !shop.isEmpty
+
     val visibleTabs =
-        remember(showFollowersTab, showZapsTab, showGitReposTab, showListsTab) {
+        remember(showFollowersTab, showZapsTab, showGitReposTab, showListsTab, showShopTab) {
             buildList {
                 add(ProfileTab.Notes)
                 add(ProfileTab.Replies)
                 add(ProfileTab.Mutual)
                 add(ProfileTab.Gallery)
+                if (showShopTab) add(ProfileTab.Shop)
                 add(ProfileTab.Apps)
                 if (showGitReposTab) add(ProfileTab.GitRepos)
                 add(ProfileTab.Follows)
@@ -612,6 +622,7 @@ private fun RenderScreen(
                 reportsFeedViewModel,
                 appsFeedViewModel,
                 listsFeedViewModel,
+                shop,
                 accountViewModel,
                 nav,
             )
@@ -624,6 +635,7 @@ private enum class ProfileTab {
     Replies,
     Mutual,
     Gallery,
+    Shop,
     Apps,
     GitRepos,
     Follows,
@@ -653,6 +665,7 @@ private fun CreateAndRenderPages(
     reportsFeedViewModel: UserProfileReportFeedViewModel,
     appsFeedViewModel: UserProfileAppsFeedViewModel,
     listsFeedViewModel: UserProfileListsFeedViewModel,
+    shop: ProfileShop,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
@@ -688,6 +701,10 @@ private fun CreateAndRenderPages(
 
         ProfileTab.Gallery -> {
             TabGallery(galleryFeedViewModel, accountViewModel, nav)
+        }
+
+        ProfileTab.Shop -> {
+            if (isHidden) HiddenUserFeed(baseUser, accountViewModel, nav) else TabShop(shop, accountViewModel, nav)
         }
 
         ProfileTab.Apps -> {
@@ -775,6 +792,7 @@ private fun CreateAndRenderTabs(
                     ProfileTab.Replies -> Text(text = stringRes(Res.string.replies))
                     ProfileTab.Mutual -> Text(text = stringRes(Res.string.mutual))
                     ProfileTab.Gallery -> Text(text = stringRes(Res.string.gallery))
+                    ProfileTab.Shop -> Text(text = stringRes(Res.string.market_shop_tab))
                     ProfileTab.Apps -> Text(text = stringRes(Res.string.profile_tab_apps))
                     ProfileTab.GitRepos -> Text(text = stringRes(Res.string.profile_tab_repos))
                     ProfileTab.Follows -> FollowTabHeader(followsFeedViewModel, accountViewModel)

@@ -72,6 +72,7 @@ import com.vitorpamplona.amethyst.commons.music.dal.MusicPlaylistsFeedFilter
 import com.vitorpamplona.amethyst.commons.music.dal.MusicTracksFeedFilter
 import com.vitorpamplona.amethyst.commons.nests.dal.NestsFeedFilter
 import com.vitorpamplona.amethyst.commons.nip64Chess.dal.ChessLobbyFeedFilter
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.browse.MarketBrowser
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.dal.NipsFeedFilter
 import com.vitorpamplona.amethyst.commons.notifications.CardFeedContentState
 import com.vitorpamplona.amethyst.commons.notifications.NotificationSummaryState
@@ -254,6 +255,11 @@ class AccountFeedContentStates(
     val calendarAppointmentsFeed = FeedContentState(CalendarAppointmentsFeedFilter(account), scope, LocalCache, lazy = true)
     val calendarCollectionsFeed = FeedContentState(CalendarCollectionsFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val productsFeed = FeedContentState(ProductsFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
+
+    private val lazyMarketplace = lazy { MarketBrowser.of(account, productsFeed, scope) }
+
+    /** The marketplace over [productsFeed], as the shopper last filtered it. */
+    val marketplace by lazyMarketplace
     val geocachesFeed = FeedContentState(GeocachesFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val geocacheFindsFeed = FeedContentState(GeocacheFindsFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
     val geocacheMineFeed = FeedContentState(GeocacheMineFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
@@ -926,6 +932,7 @@ class AccountFeedContentStates(
         highlightsFeed.updateFeedWith(newNotes)
         relayGroupsDiscoveryFeed.updateFeedWith(newNotes)
         productsFeed.updateFeedWith(newNotes)
+        if (lazyMarketplace.isInitialized()) marketplace.onNewNotes(newNotes)
         geocachesFeed.updateFeedWith(newNotes)
         geocacheFindsFeed.updateFeedWith(newNotes)
         geocacheMineFeed.updateFeedWith(newNotes)
@@ -1070,6 +1077,7 @@ class AccountFeedContentStates(
         calendarAppointmentsFeed.trimToSize(maxItems)
         calendarCollectionsFeed.trimToSize(maxItems)
         productsFeed.trimToSize(maxItems)
+        if (lazyMarketplace.isInitialized()) marketplace.forgetPages()
         geocachesFeed.trimToSize(maxItems)
         geocacheFindsFeed.trimToSize(maxItems)
         geocacheMineFeed.trimToSize(maxItems)

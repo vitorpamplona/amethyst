@@ -1015,19 +1015,25 @@ class CashuWalletOps(
      * Mint a token of [amountSats] using a swap of [available] proofs, encode
      * the resulting "send" proofs as a `cashuB` string, and roll over any
      * change into a new kind:7375.
+     *
+     * [onToken] gets the token before any event lets go of the proofs it replaced: a caller that must
+     * not lose it writes it down there. Between the mint's answer and that call only the wallet's seed
+     * gets it back, which [unsaved] notes.
      */
     suspend fun sendAsToken(
         mintUrl: String,
         amountSats: Long,
         available: List<TokenEntry>,
         memo: String? = null,
-    ): SendTokenCompleted = unsaved.track { mintToken(mintUrl, amountSats, available, memo) }
+        onToken: suspend (String) -> Unit = {},
+    ): SendTokenCompleted = unsaved.track { mintToken(mintUrl, amountSats, available, memo, onToken) }
 
     private suspend fun mintToken(
         mintUrl: String,
         amountSats: Long,
         available: List<TokenEntry>,
         memo: String?,
+        onToken: suspend (String) -> Unit,
     ): SendTokenCompleted {
         if (amountSats <= 0) throw IllegalArgumentException("Amount must be positive")
         // First op of a session can be this one: the seed has to be warm
@@ -1042,6 +1048,7 @@ class CashuWalletOps(
         val swap = withFreshOutputs(mintUrl) { it.swap(inputs, targetSplit = amountSats) }
 
         val tokenString = V4Encoder.encode(mintUrl, swap.send, memo = memo)
+        onToken(tokenString)
 
         val newKeepEvent =
             if (swap.keep.isNotEmpty()) {

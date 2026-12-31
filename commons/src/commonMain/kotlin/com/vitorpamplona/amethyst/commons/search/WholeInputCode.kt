@@ -42,4 +42,22 @@ fun wholeInputNip19(text: String?): String? {
     return trimmed
 }
 
+/**
+ * [text], or only the link in it when all the reader did was paste one after [prefill], the filter
+ * the screen they came from put in the box. The link already names one post or product; behind
+ * `kind:classified` it would be searched for as words. A person's code stays a word: "listings by"
+ * is a filter somebody may be typing.
+ */
+fun linkPastedAfter(
+    prefill: String?,
+    text: String,
+): String {
+    val seeded = prefill?.trim()
+    if (seeded.isNullOrEmpty() || !text.trimStart().startsWith(seeded)) return text
+    val link = wholeInputNip19(text.trimStart().removePrefix(seeded)) ?: return text
+    return if (POST_PREFIXES.any { link.startsWith(it, ignoreCase = true) }) link else text
+}
+
+private val POST_PREFIXES = listOf("note1", "nevent1", "naddr1")
+
 private val NIP19_PREFIXES = listOf("npub1", "nprofile1", "note1", "nevent1", "naddr1", "nsec1")

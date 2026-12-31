@@ -20,11 +20,15 @@
  */
 package com.vitorpamplona.amethyst.commons.model.preferences
 
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MarketDeviceState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.runTest
 import okio.Path.Companion.toOkioPath
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -208,6 +212,88 @@ class AccountSecretsStoreTest {
 
             assertEquals(filled, subject.loadSecrets(npub))
         }
+
+    // ── a marketplace state that can't be read ────────────────────────
+
+    private val paid = """{"payments":[{"order":"o","medium":"lightning","reference":"r","amountInSats":1,"state":"PAYING","startedAt":1}]}"""
+
+    /** What the app writes after it started on what it read. */
+    private fun startedOn(saved: String?) = filled.copy(marketState = MarketDeviceState.restore(saved, 50).encode())
+
+    @Test
+    fun anInstallThatNeverSavedAMarketStateHasNothingToWarnAbout() =
+        runTest {
+            val subject = stores()
+            assertNull(subject.loadMarketState(npub))
+            subject.saveSecrets(npub, AccountSecrets())
+            assertNull(subject.loadSecrets(npub)!!.marketState)
+            assertNull(MarketDeviceState.restore(null).paymentsLostAt)
+        }
+
+    @Test
+    fun aDamagedMarketStateIsKeptAsideAndSaysSo() =
+        runTest {
+            val subject = stores()
+            subject.saveSecrets(npub, filled.copy(marketState = paid))
+            val key = AccountSecretKeys.marketState
+            subject.getDataStore(npub).edit { put(key, "not a state") }
+            val garbled = subject.loadSecrets(npub)!!.marketState
+            assertEquals(50L, MarketDeviceState.restore(garbled, 50).paymentsLostAt)
+
+            subject.saveSecrets(npub, startedOn(garbled))
+            subject.saveSecrets(npub, startedOn(subject.loadSecrets(npub)!!.marketState))
+            assertEquals("not a state", subject.getDataStore(npub).get(AccountSecretKeys.marketStateAside("1")))
+            assertNull("only what was damaged", subject.getDataStore(npub).get(AccountSecretKeys.marketStateAside("2")))
+            assertEquals(50L, MarketDeviceState.restore(subject.loadSecrets(npub)!!.marketState, 99).paymentsLostAt)
+        }
+
+    /** The rest of the group still loads, so nothing of it is lost either. */
+    @Test
+    fun aMarketStateThatCannotBeDecryptedIsKeptAsItWas() =
+        runTest {
+            val root = File(folder.root, "undecryptable").apply { mkdirs() }
+
+            fun open(scope: CoroutineScope) = AccountSecretsEncryptedStores({ root.toOkioPath() }, scope, SecretEncryption(File(root, "secret.key")))
+            val before = CoroutineScope(Dispatchers.IO + SupervisorJob())
+            open(before).saveSecrets(npub, filled.copy(marketState = paid))
+            before.coroutineContext.job.cancelAndJoin()
+
+            // One character of the value, whose key is the last thing written before it.
+            val file = open(before).file(npub).toFile()
+            val bytes = file.readBytes()
+            val at = bytes.decodeToString().let { text -> text.indexOf("marketState") + 60 }
+            bytes[at] = if (bytes[at] == 'A'.code.toByte()) 'B'.code.toByte() else 'A'.code.toByte()
+            file.writeBytes(bytes)
+
+            val subject = open(CoroutineScope(Dispatchers.IO + SupervisorJob()))
+            val loaded = subject.loadSecrets(npub)!!
+            assertEquals(filled.nwcWalletsJson, loaded.nwcWalletsJson)
+            assertEquals(50L, MarketDeviceState.restore(loaded.marketState, 50).paymentsLostAt)
+            subject.saveSecrets(npub, startedOn(loaded.marketState))
+            assertTrue(subject.getDataStore(npub).contains(AccountSecretKeys.marketStateAside("1")))
+        }
+
+    @Test
+    fun aDamagedFileIsKeptAsideAndLosesItsPaymentsOutLoud() =
+        runTest {
+            val subject = stores()
+            val file = subject.file(npub).toFile()
+            file.parentFile.mkdirs()
+            val garbage = ByteArray(200) { 0x7F }
+            file.writeBytes(garbage)
+
+            assertNull(subject.loadSecrets(npub))
+            val state = subject.loadMarketState(npub)
+            assertEquals(50L, MarketDeviceState.restore(state, 50).paymentsLostAt)
+            subject.saveSecrets(npub, startedOn(state))
+
+            val aside = File(file.path + ".damaged1")
+            assertArrayEquals(garbage, aside.readBytes())
+            assertEquals(50L, MarketDeviceState.restore(subject.loadSecrets(npub)!!.marketState, 99).paymentsLostAt)
+            subject.removeAccount(npub)
+            assertFalse("a removed account leaves nothing", aside.exists())
+        }
+
     // ── the location-chat identity ────────────────────────────────────
 
     @Test

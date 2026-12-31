@@ -96,6 +96,7 @@ import com.vitorpamplona.amethyst.commons.notices.CashuRedeemNotice
 import com.vitorpamplona.amethyst.commons.notices.ConcordNotice
 import com.vitorpamplona.amethyst.commons.notices.EmojiListNotice
 import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
+import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.notices.MarmotNotice
 import com.vitorpamplona.amethyst.commons.notices.NoWalletFound
 import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
@@ -224,6 +225,7 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.mapNotNullAsync
 import com.vitorpamplona.quartz.utils.plus
+import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
@@ -354,6 +356,14 @@ open class BaseAccountViewModel(
         viewModelScope.launch {
             account.concord.concordJoinFailures.collect { name ->
                 notices.notify(ConcordNotice.JoinNotSaved(name))
+            }
+        }
+
+        if (account.marketStore.lossIsUntold) {
+            viewModelScope.launch {
+                notices.notify(MarketNotice.SavedPaymentsLost)
+                runCatchingCancellable { account.marketStore.toldOfLoss() }
+                    .onFailure { Log.w("AccountViewModel", "Could not note that the buyer was told", it) }
             }
         }
     }

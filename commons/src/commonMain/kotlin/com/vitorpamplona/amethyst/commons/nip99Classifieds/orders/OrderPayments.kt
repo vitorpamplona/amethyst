@@ -44,12 +44,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** Ecash taken out of the wallet for someone else: bearer money. */
-class EcashSent(
-    val mintUrl: String,
-    val token: String,
-)
-
 /** What pays an order: the account's own payers in the app, whatever amy has in a terminal. */
 interface OrderWallet {
     /** Whether an in-app payer can pay an invoice. Without one, the invoice goes to another wallet. */
@@ -67,13 +61,30 @@ interface OrderWallet {
     ): String
 
     /**
-     * Takes [sats] out of the ecash wallet at one of [mints] (any mint when empty).
-     * @throws UserNoticeException when no mint can pay it. Nothing left the wallet then.
+     * The one of [mints] (any mint when empty) whose ecash can pay [sats]. Touches nothing.
+     * @throws UserNoticeException when there is none.
      */
-    suspend fun takeEcash(
+    suspend fun ecashMint(
         mints: List<String>,
         sats: Long,
-    ): EcashSent
+    ): String
+
+    /**
+     * Takes [sats] of ecash of [mint] out of the wallet. [keep] gets the token before the wallet lets
+     * go of the ecash it came from, and must have written it down when it returns.
+     * @throws UserNoticeException when nothing left the wallet. After any other failure something may have.
+     */
+    suspend fun takeEcash(
+        mint: String,
+        sats: Long,
+        keep: suspend (String) -> Unit,
+    ): String
+
+    /**
+     * Puts a token of [takeEcash] back into the wallet.
+     * @throws UserNoticeException when it could not.
+     */
+    suspend fun returnEcash(token: String)
 }
 
 /**
@@ -185,7 +196,12 @@ class OrderPayments(
 
             val seen = PaymentRequestCheck.of(request, book[key], now())
             // This device remembers a payment even when its receipt isn't loaded.
-            val check = if (seen.isPayable && paidBefore(key) { true } != null) seen.copy(warnings = seen.warnings + RequestWarning.PAID_BEFORE) else seen
+            val known =
+                buildSet {
+                    if (paidBefore(key) { true } != null) add(RequestWarning.PAID_BEFORE)
+                    if (mayBePaidUnrecorded(key)) add(RequestWarning.SAVED_PAYMENTS_LOST)
+                }
+            val check = if (seen.isPayable) seen.copy(warnings = seen.warnings + known) else seen
             val amount = check.amountInSats
             if (!check.isPayable || amount == null || check.option(option)?.isPayable != true) return@paying OrderPaymentOutcome.Blocked(check)
             if (!accepted.containsAll(check.warnings)) return@paying OrderPaymentOutcome.NeedsConfirmation(check)
@@ -195,15 +211,18 @@ class OrderPayments(
 
     /**
      * Pays the order's proposed total to the seller's Lightning address without waiting for a
-     * request, for sellers who ask for that (`payment_preference` lud16).
+     * request, for sellers who ask for that (`payment_preference` lud16). [walletChecked]: the buyer
+     * was told [MarketNotice.SavedPaymentsLost], looked in their wallet and pays anyway.
      */
     suspend fun payDirectly(
         key: OrderKey,
         lightningAddress: String,
+        walletChecked: Boolean = false,
     ): OrderPaymentOutcome =
         paying {
             unsettled(key, null)?.let { return@paying it }
             paidBefore(key) { true }?.let { return@paying it }
+            if (!walletChecked && mayBePaidUnrecorded(key)) return@paying OrderPaymentOutcome.NotPaid(MarketNotice.SavedPaymentsLost)
             val amount = directAmount(key)
             payOption(key, null, PaymentOptionTag(PaymentMedium.LIGHTNING, lightningAddress), amount, null)
         }
@@ -212,10 +231,12 @@ class OrderPayments(
     suspend fun payDirectlyWithEcash(
         key: OrderKey,
         mints: List<String>,
+        walletChecked: Boolean = false,
     ): OrderPaymentOutcome =
         paying {
             unsettled(key, null)?.let { return@paying it }
             paidBefore(key) { true }?.let { return@paying it }
+            if (!walletChecked && mayBePaidUnrecorded(key)) return@paying OrderPaymentOutcome.NotPaid(MarketNotice.SavedPaymentsLost)
             payEcash(key, null, mints, directAmount(key))
         }
 
@@ -223,7 +244,7 @@ class OrderPayments(
     suspend fun checkAgain(key: OrderKey): OrderPaymentOutcome? =
         paying {
             val record = store.paymentOf(key)?.takeIf { it.isUnclear && it.isLightning } ?: return@paying null
-            if (!wallet.canPayInvoices()) return@paying OrderPaymentOutcome.Unclear(record, MarketNotice.PaymentUnclear)
+            if (!wallet.canPayInvoices()) return@paying OrderPaymentOutcome.Unclear(record, record.unclearNotice())
             payInvoice(record)
         }
 
@@ -270,6 +291,21 @@ class OrderPayments(
             finish(key, record, null)
         }
 
+    /**
+     * Puts ecash taken out for the order back into the wallet, when no receipt went out with it: what a
+     * crash in between leaves. False when there is none.
+     * @throws UserNoticeException when the seller may have it already, or the wallet can't take it.
+     */
+    suspend fun takeBack(key: OrderKey): Boolean =
+        paying {
+            val record = store.paymentOf(key)?.takeIf { it.state == OrderPaymentState.PAID && it.medium == PaymentMedium.ECASH.code } ?: return@paying false
+            val token = record.proof ?: return@paying false
+            if (record.receiptTried) throw UserNoticeException(MarketNotice.NotPossibleNow)
+            wallet.returnEcash(token)
+            store.forgetUnsettled(key)
+            true
+        }
+
     // One payment at a time, and to its end: a cancelled screen must not leave money unaccounted for.
     private suspend fun <T> paying(block: suspend () -> T): T = store.paying.withLock { withContext(NonCancellable) { block() } }
 
@@ -293,12 +329,12 @@ class OrderPayments(
                 if (record.isLightning && invoice != null && invoice.equals(record.reference, ignoreCase = true)) {
                     null
                 } else {
-                    OrderPaymentOutcome.Unclear(record, MarketNotice.PaymentUnclear)
+                    OrderPaymentOutcome.Unclear(record, record.unclearNotice())
                 }
             }
 
             OrderPaymentState.PAYING, OrderPaymentState.UNCLEAR -> {
-                OrderPaymentOutcome.Unclear(record, MarketNotice.PaymentUnclear)
+                OrderPaymentOutcome.Unclear(record, record.unclearNotice())
             }
         }
     }
@@ -421,19 +457,38 @@ class OrderPayments(
         mints: List<String>,
         amount: Long,
     ): OrderPaymentOutcome {
-        val sent =
+        val mint =
             try {
-                wallet.takeEcash(mints, amount)
+                wallet.ecashMint(mints, amount)
             } catch (e: UserNoticeException) {
                 return OrderPaymentOutcome.NotPaid(e.notice)
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                // The seller has nothing until a receipt carries the ecash, so nothing was paid.
-                return OrderPaymentOutcome.NotPaid(InvoicePaymentNotice.NotPaid(PayerFailure.Unexpected(e.message ?: e.toString())))
             }
-        val paid = OrderPaymentRecord(key.toValue(), requestId, PaymentMedium.ECASH.code, sent.mintUrl, amount, OrderPaymentState.PAID, sent.token, now())
-        recordPaid(paid)
-        return finish(key, paid, null)
+        val paying = OrderPaymentRecord(key.toValue(), requestId, PaymentMedium.ECASH.code, mint, amount, OrderPaymentState.PAYING, startedAt = now())
+        store.save(paying)
+
+        var kept: OrderPaymentRecord? = null
+        val failure =
+            try {
+                wallet.takeEcash(mint, amount) { token ->
+                    val paid = paying.copy(state = OrderPaymentState.PAID, proof = token)
+                    kept = paid
+                    recordPaid(paid)
+                }
+                null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "The wallet failed on an ecash payment", e)
+                e
+            }
+
+        // With the token in hand it is the seller's to redeem, whatever the wallet failed at afterwards.
+        kept?.let { return finish(key, it, null) }
+        if (failure is UserNoticeException) {
+            store.forgetUnsettled(key)
+            return OrderPaymentOutcome.NotPaid(failure.notice)
+        }
+        return unclear(paying, MarketNotice.EcashUnclear)
     }
 
     /** The money is gone whatever the disk says: a failed write must not stop the receipt. */
@@ -457,10 +512,12 @@ class OrderPayments(
 
     private suspend fun finish(
         key: OrderKey,
-        record: OrderPaymentRecord,
+        tried: OrderPaymentRecord,
         notice: UserNotice?,
     ): OrderPaymentOutcome =
         try {
+            // From here on the seller may have it, whatever fails: ecash can't be taken back any more.
+            val record = if (tried.receiptTried) tried else tried.copy(receiptTried = true).also { recordPaid(it) }
             val identity = record.toProof().identity()
             // A receipt whose send failed is already in the book: the same message goes out again.
             val earlier = book[key]?.receipts?.firstOrNull { receipt -> receipt.paymentProofs().any { it.identity() == identity } }
@@ -472,8 +529,20 @@ class OrderPayments(
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Could not send the receipt of an order", e)
-            OrderPaymentOutcome.Paid(record, receiptSent = false, MarketNotice.ReceiptNotSent)
+            OrderPaymentOutcome.Paid(tried, receiptSent = false, MarketNotice.ReceiptNotSent)
         }
+
+    /** Ecash whose token was not kept never reached the seller, unless its receipt says it did; any other payment may have. */
+    private fun OrderPaymentRecord.unclearNotice(): MarketNotice {
+        val isLost = isUnclear && medium == PaymentMedium.ECASH.code && key?.let { book[it] }?.hasPaymentClaim != true
+        return if (isLost) MarketNotice.EcashUnclear else MarketNotice.PaymentUnclear
+    }
+
+    /** The saved payments of before a damaged file are gone, and this order is from then: it may be paid already. */
+    private fun mayBePaidUnrecorded(key: OrderKey): Boolean {
+        val lostAt = store.flow.value.paymentsLostAt ?: return false
+        return (book[key]?.creation?.createdAt ?: 0L) <= lostAt
+    }
 
     private val OrderPaymentRecord.isUnclear get() = state == OrderPaymentState.PAYING || state == OrderPaymentState.UNCLEAR
 

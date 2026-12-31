@@ -13525,6 +13525,10 @@
     <string name="market_receipt_not_sent_title">Paid, but the seller doesn't know yet</string>
     <string name="market_notice_receipt_not_sent">Send the receipt again. You won't be charged again.</string>
     <string name="market_notice_payment_unclear">This payment may have gone through. Check your wallet before paying again.</string>
+    <string name="market_notice_ecash_unclear">The payment stopped before the seller got any ecash. If your ecash balance went down, use "Recover from seed" in the Cashu wallet settings.</string>
+    <string name="market_payments_lost_title">Saved payments can't be read</string>
+    <string name="market_notice_payments_lost">Orders you placed before may already be paid. Check your wallet before you pay one of them.</string>
+    <string name="market_wallet_checked_pay">I checked my wallet, pay anyway</string>
     <string name="market_notice_ecash_unreadable">The seller's ecash request can't be read. Pay another way.</string>
     <string name="market_notice_ecash_other_amount">The seller's ecash request is for a different amount. Pay another way.</string>
     <string name="market_notice_ecash_other_unit">The seller's ecash request isn't in sats. Pay another way.</string>
@@ -13670,6 +13674,8 @@
     <string name="market_shop_offline">Could not reach your relays. Some of your shop may be missing.</string>
     <string name="market_orders">Orders</string>
     <string name="market_orders_help">What buyers ordered from you</string>
+    <string name="market_orders_in_messages">Buyers send their orders as private messages.</string>
+    <string name="market_open_messages">Open messages</string>
     <string name="market_shipping_options">Shipping options</string>
     <string name="market_shipping_options_help">Set them up once, then add them to your products</string>
     <string name="market_shipping_name">Name</string>
@@ -13743,6 +13749,129 @@
         <item quantity="one">%1$d product</item>
         <item quantity="other">%1$d products</item>
     </plurals>
+
+    <!-- Open Markets: finding products -->
+    <string name="market_search_products">Search products</string>
+    <string name="market_clear_search">Clear search</string>
+    <string name="market_filters">Filters</string>
+    <plurals name="market_filters_active">
+        <item quantity="one">Filters, %1$d on</item>
+        <item quantity="other">Filters, %1$d on</item>
+    </plurals>
+    <string name="market_remove_filter">Remove filter: %1$s</string>
+    <string name="market_clear_all">Clear all</string>
+    <string name="market_clear_filters">Clear filters</string>
+    <string name="market_filter_any">Any</string>
+    <string name="market_search_chip">“%1$s”</string>
+    <string name="market_sort">Sort by</string>
+    <string name="market_sort_chip">Sort: %1$s</string>
+    <string name="market_sort_recommended">Recommended</string>
+    <string name="market_sort_newest">Newest</string>
+    <string name="market_sort_cheapest">Lowest price</string>
+    <string name="market_sort_priciest">Highest price</string>
+    <string name="market_filter_kind">Type</string>
+    <string name="market_kind_physical">Goods</string>
+    <string name="market_kind_digital">Digital and services</string>
+    <string name="market_filter_category">Category</string>
+    <string name="market_condition">Condition</string>
+    <string name="market_condition_new">New</string>
+    <string name="market_condition_used">Used</string>
+    <string name="market_filter_currency">Price</string>
+    <string name="market_filter_currency_help">Shows only products priced in the currency you choose. Prices in other currencies are not converted.</string>
+    <string name="market_price_from">From</string>
+    <string name="market_price_up_to">Up to</string>
+    <string name="market_price_in">Priced in %1$s</string>
+    <string name="market_price_between">%1$s to %2$s</string>
+    <string name="market_price_at_least">%1$s or more</string>
+    <string name="market_price_at_most">%1$s or less</string>
+    <string name="market_filter_ships_to">Ships to</string>
+    <string name="market_ships_to">Ships to %1$s</string>
+    <string name="market_pick_country">Choose a country</string>
+    <string name="market_filter_ships_to_unknown">Also show products that don't say</string>
+    <string name="market_filter_ships_to_unknown_help">You would have to ask the seller.</string>
+    <string name="market_ask_shipping">Ask if it ships to you</string>
+    <plurals name="market_unknown_shipping">
+        <item quantity="one">%1$d more product doesn't say if it ships there.</item>
+        <item quantity="other">%1$d more products don't say if they ship there.</item>
+    </plurals>
+    <string name="market_show_unknown_shipping">Show them</string>
+    <string name="market_show_sold">Show sold products</string>
+    <plurals name="market_show_products">
+        <item quantity="one">Show %1$d product</item>
+        <item quantity="other">Show %1$d products</item>
+    </plurals>
+    <string name="market_looking_for_more">Looking for more products…</string>
+    <string name="market_no_matches">No products match</string>
+    <string name="market_no_matches_yet">No matches yet</string>
+    <plurals name="market_no_matches_help">
+        <item quantity="one">None of the %1$d product found so far fits what you asked for.</item>
+        <item quantity="other">None of the %1$d products found so far fits what you asked for.</item>
+    </plurals>
+    <string name="market_look_further">Look further back</string>
+    <string name="market_end_of_list">That's everything your relays have.</string>
+    <plurals name="market_also_listed_by">
+        <item quantity="one">Also listed by %1$d other seller</item>
+        <item quantity="other">Also listed by %1$d other sellers</item>
+    </plurals>
+    <string name="market_same_product">Same product, other sellers</string>
+    <string name="market_same_product_help">These listings have the same name, price and picture. Check who the seller is before you pay.</string>
+    <string name="market_relays_switch">Also look in marketplace relays</string>
+    <string name="market_relays_switch_help">relay.conduit.market and relay.plebeian.market. They see your IP address and that you browse products.</string>
+    <string name="market_relays_card_title">Find more products?</string>
+    <string name="market_relays_card_body">Many shops publish to relay.conduit.market and relay.plebeian.market. If you add them, both will see your IP address and that you browse products. Only the marketplace uses them, and you can turn them off in Filters.</string>
+    <string name="market_relays_card_yes">Add them</string>
+    <string name="market_relays_card_no">No thanks</string>
+    <string name="market_save">Save</string>
+    <string name="market_saved_button">Saved</string>
+    <string name="market_save_product">Save %1$s</string>
+    <string name="market_unsave_product">Remove %1$s from saved</string>
+    <string name="market_saved">Saved products</string>
+    <string name="market_saved_empty">Nothing saved yet</string>
+    <string name="market_saved_empty_help">Tap the heart on a product to keep it here. Only you can see what you save.</string>
+    <string name="market_browse_products">Browse products</string>
+    <string name="market_shop_tab">Shop</string>
+    <string name="market_shop_for_sale">For sale</string>
+    <string name="market_shop_collections">Collections</string>
+    <string name="market_shop_sold">Sold</string>
+    <string name="market_show_more_products">Show more</string>
+    <string name="market_reviews">Product reviews</string>
+    <string name="market_reviews_of_seller">Seller reviews</string>
+    <string name="market_reviews_trusted">People you trust</string>
+    <string name="market_reviews_everyone">Everyone</string>
+    <string name="market_reviews_none">No reviews yet.</string>
+    <string name="market_reviews_none_trusted">No reviews from people you trust.</string>
+    <string name="market_reviews_note">Anyone can write a review. Nobody checks that they bought anything.</string>
+    <string name="market_reviews_offline">Couldn't load reviews. Some may be missing.</string>
+    <string name="market_reviews_write">Review this product</string>
+    <string name="market_reviews_write_seller">Review this seller</string>
+    <string name="market_reviews_edit">Edit your review</string>
+    <plurals name="market_review_count">
+        <item quantity="one">%1$d review</item>
+        <item quantity="other">%1$d reviews</item>
+    </plurals>
+    <plurals name="market_reviews_show_all">
+        <item quantity="one">Show %1$d review</item>
+        <item quantity="other">Show all %1$d reviews</item>
+    </plurals>
+    <string name="market_review_earlier_version">For an earlier version of this product. Not in the average.</string>
+    <string name="market_review_title">Your review</string>
+    <string name="market_review_about_seller">Review of</string>
+    <string name="market_review_bad_link">This link doesn't name a product or a seller.</string>
+    <string name="market_review_own">You can't review what you sell.</string>
+    <string name="market_review_failed">The review was not published. Check your connection and try again.</string>
+    <string name="market_review_verdict">Would you recommend it?</string>
+    <string name="market_review_stars">Stars</string>
+    <string name="market_review_stars_help">Optional. Skip what doesn't apply.</string>
+    <plurals name="market_review_star">
+        <item quantity="one">%1$s: %2$d star</item>
+        <item quantity="other">%1$s: %2$d stars</item>
+    </plurals>
+    <string name="market_review_text">What was it like?</string>
+    <string name="market_review_text_hint">Optional</string>
+    <string name="market_review_public">Reviews are public.</string>
+    <string name="market_review_delete">Delete review</string>
+    <string name="market_review_delete_help">This asks relays to remove your review. Copies may remain.</string>
+
     <!-- Open Markets: order screens -->
     <string name="market_my_orders">My orders</string>
     <string name="market_order">Order</string>
@@ -13756,7 +13885,6 @@
     <string name="market_no_orders_help">What you buy in the Marketplace shows up here.</string>
     <string name="market_no_sales">No sales yet</string>
     <string name="market_no_sales_help">When someone orders from your shop, it shows up here.</string>
-    <string name="market_browse_products">Browse products</string>
     <string name="market_load_older_orders">Look for older orders</string>
     <string name="market_no_older_orders">No older orders found</string>
     <string name="market_turn_yours">Your turn</string>

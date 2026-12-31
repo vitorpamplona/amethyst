@@ -176,7 +176,7 @@ class OpenMarketsFactsTest {
         assertNull(listing(arrayOf("location", "Lisbon")).locationCollection())
         val taken = listing(arrayOf("location", "30405:${seller.uppercase()}:summit"))
         assertNull(taken.locationText())
-        assertEquals(Address(30405, seller, "summit"), taken.locationCollection())
+        assertEquals(Address(30405, seller, "summit"), taken.locationCollection()?.normalized())
         assertEquals("Chicago", collection(arrayOf("location", "Chicago")).locationText())
         assertNull(collection(arrayOf("location", "30405:$seller:other")).locationText())
     }

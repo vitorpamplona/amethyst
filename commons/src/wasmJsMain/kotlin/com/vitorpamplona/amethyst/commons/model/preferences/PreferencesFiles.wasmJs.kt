@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.model.preferences
 
 import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.core.okio.OkioStorage
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -39,10 +40,12 @@ import okio.Path
 internal actual fun createPreferencesDataStore(
     scope: CoroutineScope,
     migrations: List<DataMigration<Preferences>>,
+    corruptionHandler: ReplaceFileCorruptionHandler<Preferences>?,
     produceFile: () -> Path,
 ): DataStore<Preferences> =
     PreferenceDataStoreFactory.create(
         storage = OkioStorage(platformFileSystem, PreferencesSerializer, producePath = produceFile),
+        corruptionHandler = corruptionHandler,
         migrations = migrations,
         scope = scope,
     )

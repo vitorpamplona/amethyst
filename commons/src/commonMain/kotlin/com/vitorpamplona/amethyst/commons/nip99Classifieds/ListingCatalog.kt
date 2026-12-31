@@ -32,51 +32,63 @@ fun Note.isCatalogListing(): Boolean {
     return listing.isListable() && listing.isInCatalog()
 }
 
+/** A product with the variations of it that are on sale; [variations] is empty for a plain listing. */
+class ProductGroup(
+    val tile: Note,
+    val variations: List<Note> = emptyList(),
+)
+
+/** A listing, with the ones that are the same product from other sellers. */
+class CopyGroup(
+    val shown: Note,
+    val copies: List<Note> = emptyList(),
+)
+
 /**
- * [items] as the marketplace shows them, newest first, one tile per product:
- *
- * - a variation ("Shirt, blue, L") gives way to the product it varies when [parentNote] has it,
- *   and is left out when that product is itself off the catalog. Until the product is loaded, the
- *   newest of its variations stands for it. Only the seller's own product counts as the parent:
- *   the tag is a claim, and one about somebody else's listing is not followed;
- * - the same title at the same price from different sellers, next to each other, is one listing
- *   copied: the seller the reader's Web of Trust ranks highest keeps the tile. When [rankOf] knows
- *   none of them there is nothing to choose by, and all of them stay.
+ * The marketplace card of the Discover tab, newest first: what is for sale, one tile per product
+ * ([productGroups]) and one per copied listing ([copiesAside]).
  */
 fun arrangeCatalog(
     items: Collection<Note>,
     parentNote: (Address) -> Note?,
     rankOf: (HexKey) -> Int?,
-): List<Note> = collapseCopies(oneTilePerProduct(items, parentNote).sortedByDefaultFeedOrder(), rankOf)
+): List<Note> {
+    val tiles = productGroups(items, parentNote).map { it.tile }.filter { it.isCatalogListing() }
+    return copiesAside(tiles, rankOf).map { it.shown }.toSet().sortedByDefaultFeedOrder()
+}
 
-private fun oneTilePerProduct(
+/**
+ * One group per product. A variation ("Shirt, blue, L") gives way to the product it varies when
+ * [parentNote] has it. Until the product is loaded, the newest of its variations stands for it.
+ * Only the seller's own product counts as the parent: the tag is a claim, and one about somebody
+ * else's listing is not followed.
+ */
+fun productGroups(
     items: Collection<Note>,
     parentNote: (Address) -> Note?,
-): Collection<Note> {
-    if (items.none { it.parentAddress() != null }) return items
+): List<ProductGroup> {
+    if (items.none { it.parentAddress() != null }) return items.map { ProductGroup(it) }
 
-    val tiles = LinkedHashSet<Note>(items.size)
-    val orphans = LinkedHashMap<Address, Note>()
+    val variations = LinkedHashMap<Note, MutableList<Note>>(items.size)
+    val orphans = LinkedHashMap<Address, MutableList<Note>>()
     for (item in items) {
         val parent = item.parentAddress()
         if (parent == null) {
-            tiles.add(item)
+            if (item !in variations) variations[item] = mutableListOf()
             continue
         }
         val parentTile = parentNote(parent)?.takeIf { it.event is ClassifiedsEvent }
-        when {
-            parentTile == null -> {
-                val shown = orphans[parent]
-                if (shown == null || (item.createdAt() ?: 0L) > (shown.createdAt() ?: 0L)) orphans[parent] = item
-            }
-
-            parentTile.isCatalogListing() -> {
-                tiles.add(parentTile)
-            }
+        if (parentTile == null) {
+            orphans.getOrPut(parent) { mutableListOf() }.add(item)
+        } else {
+            variations.getOrPut(parentTile) { mutableListOf() }.add(item)
         }
     }
-    tiles.addAll(orphans.values)
-    return tiles
+    return variations.map { (tile, sold) -> ProductGroup(tile, sold) } +
+        orphans.values.map { siblings ->
+            val newest = siblings.maxBy { it.createdAt() ?: 0L }
+            ProductGroup(newest, siblings.filter { it !== newest })
+        }
 }
 
 private fun Note.parentAddress(): Address? {
@@ -84,36 +96,70 @@ private fun Note.parentAddress(): Address? {
     return listing.parentProduct()?.normalized()?.takeIf { it.pubKeyHex == listing.pubKey }
 }
 
-private fun collapseCopies(
-    sorted: List<Note>,
+/**
+ * [listings] with every product that several sellers list alike as one group, wherever its copies
+ * are in the list. Among sellers the reader's Web of Trust ranks, the best ranked one is shown, and
+ * the same title and price are enough to call the rest copies. When [rankOf] knows none of them
+ * there is nothing to choose by: the picture (or the text, without one) has to be the same too, and
+ * the newest is only the one on top. Either way the group keeps the others, for the tile to say so.
+ */
+fun copiesAside(
+    listings: Collection<Note>,
     rankOf: (HexKey) -> Int?,
-): List<Note> {
-    val out = ArrayList<Note>(sorted.size)
-    var start = 0
-    while (start < sorted.size) {
-        val key = (sorted[start].event as? ClassifiedsEvent)?.copyKey()
-        var end = start + 1
-        while (key != null && end < sorted.size && (sorted[end].event as? ClassifiedsEvent)?.copyKey() == key) end++
-        out.addAll(bestCopies(sorted.subList(start, end), rankOf))
-        start = end
+): List<CopyGroup> {
+    val out = ArrayList<CopyGroup>(listings.size)
+    val alike = LinkedHashMap<String, MutableList<Note>>()
+    for (note in listings) {
+        val key = (note.event as? ClassifiedsEvent)?.copyKey()
+        if (key == null) out.add(CopyGroup(note)) else alike.getOrPut(key) { ArrayList(1) }.add(note)
     }
-    return if (out.size == sorted.size) sorted else out
+    for (group in alike.values) {
+        val sellers = group.sellers()
+        val best = if (sellers.size < 2) null else sellers.filter { rankOf(it) != null }.maxByOrNull { rankOf(it) ?: 0 }
+        if (best != null) {
+            // The seller's own repeats are theirs to make; the copies go with the newest of them.
+            val (own, copies) = group.partition { it.event?.pubKey == best }
+            val newest = own.maxBy { it.createdAt() ?: 0L }
+            own.mapTo(out) { CopyGroup(it, if (it === newest) copies else emptyList()) }
+        } else if (sellers.size < 2) {
+            group.mapTo(out) { CopyGroup(it) }
+        } else {
+            group.groupBy { (it.event as? ClassifiedsEvent)?.lookKey() }.forEach { (look, same) ->
+                if (look == null || same.sellers().size < 2) {
+                    same.mapTo(out) { CopyGroup(it) }
+                } else {
+                    val newest = same.maxBy { it.createdAt() ?: 0L }
+                    out.add(CopyGroup(newest, same.filter { it !== newest }))
+                }
+            }
+        }
+    }
+    return out
 }
 
-/** The listings of the best ranked seller among [run], or all of them when nobody is ranked. */
-private fun bestCopies(
-    run: List<Note>,
-    rankOf: (HexKey) -> Int?,
+/** Other sellers' listings among [listings] that are the same product as [note], newest first. */
+fun copiesOf(
+    note: Note,
+    listings: Collection<Note>,
 ): List<Note> {
-    val sellers = run.mapNotNullTo(LinkedHashSet()) { it.event?.pubKey }
-    if (sellers.size < 2) return run
-    val best = sellers.filter { rankOf(it) != null }.maxByOrNull { rankOf(it) ?: 0 } ?: return run
-    return run.filter { it.event?.pubKey == best }
+    val listing = note.event as? ClassifiedsEvent ?: return emptyList()
+    val key = listing.copyKey() ?: return emptyList()
+    val look = listing.lookKey() ?: return emptyList()
+    return listings
+        .filter { other ->
+            val event = other.event as? ClassifiedsEvent
+            event != null && event.pubKey != listing.pubKey && event.copyKey() == key && event.lookKey() == look && other.isCatalogListing()
+        }.sortedByDefaultFeedOrder()
 }
+
+private fun List<Note>.sellers(): Set<HexKey> = mapNotNullTo(LinkedHashSet()) { it.event?.pubKey }
 
 /** What makes two sellers' listings read as the same one: the title and the price. */
 private fun ClassifiedsEvent.copyKey(): String? {
     val title = title()?.trim()?.lowercase()?.ifEmpty { null } ?: return null
     val price = price() ?: return null
-    return "$title\n${price.amount.trim()}\n${price.currency?.trim()?.lowercase()}"
+    return "$title\n${price.amount.trim()}\n${price.currency?.trim()?.lowercase()}\n${price.frequency?.trim()?.lowercase().orEmpty()}"
 }
+
+/** What it looks like: its first picture, or its text when it has none. */
+private fun ClassifiedsEvent.lookKey(): String? = (image() ?: content).trim().ifEmpty { null }

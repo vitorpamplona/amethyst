@@ -61,6 +61,9 @@ enum class RequestWarning {
 
     /** Somebody asked to cancel after a payment. */
     CANCELLATION_ASKED,
+
+    /** The payments saved here were damaged, and this order is from before: only the buyer's wallet knows whether it is paid. */
+    SAVED_PAYMENTS_LOST,
 }
 
 /** One way to pay, checked. It can be paid when [problems] is empty. */

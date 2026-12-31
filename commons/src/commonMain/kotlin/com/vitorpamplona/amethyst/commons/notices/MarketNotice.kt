@@ -61,6 +61,12 @@ sealed interface MarketNotice : UserNotice {
     /** This order has a payment that may have gone through: paying again could pay twice. */
     data object PaymentUnclear : MarketNotice
 
+    /** The ecash may have left the wallet, but never reached the seller. */
+    data object EcashUnclear : MarketNotice
+
+    /** The payments saved on this device can't be read: an order placed before may already be paid. */
+    data object SavedPaymentsLost : MarketNotice
+
     /** The ecash request can't be paid from here. */
     data class EcashRequestUnsupported(
         val reason: Reason,

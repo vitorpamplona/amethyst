@@ -25,8 +25,10 @@ import com.vitorpamplona.amethyst.commons.chats.ui.NewConversationScreen
 import com.vitorpamplona.amethyst.commons.llamagarden.ui.AddTorrentScreen
 import com.vitorpamplona.amethyst.commons.llamagarden.ui.RequestModelScreen
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.browse.SavedProductsScreen
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.MarketOrderScreen
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.MyOrdersScreen
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.reviews.WriteReviewScreen
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.MyShopScreen
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.ProductCollectionEditorScreen
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.ShippingOptionEditorScreen
@@ -416,6 +418,8 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composerArgs<Route.NewCalendarCollection>(ComposerSize.FORM) { NewCalendarCollectionScreen(nav, accountViewModel, it.dTag) }
     composableFromEnd<Route.Products> { ProductsScreen(accountViewModel, nav) }
     composableFromEnd<Route.MyShop> { MyShopScreen(accountViewModel, nav) }
+    composableFromEnd<Route.SavedProducts> { SavedProductsScreen(accountViewModel, nav) }
+    composerArgs<Route.WriteProductReview>(ComposerSize.FORM) { WriteReviewScreen(it.subject, accountViewModel, nav) }
     composableFromEnd<Route.MyOrders> { MyOrdersScreen(openSelling = false, accountViewModel, nav) }
     composableFromEnd<Route.ShopOrders> { MyOrdersScreen(openSelling = true, accountViewModel, nav) }
     composableFromEndArgs<Route.MarketOrder> { MarketOrderScreen(it.orderKey, accountViewModel, nav) }

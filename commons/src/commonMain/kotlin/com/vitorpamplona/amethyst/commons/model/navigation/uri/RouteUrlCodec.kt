@@ -118,6 +118,7 @@ object RouteUrlCodec {
             "calendars" to Route.Calendars,
             "products" to Route.Products,
             "my-shop" to Route.MyShop,
+            "saved-products" to Route.SavedProducts,
             "my-orders" to Route.MyOrders,
             "bounties" to Route.Bounties(),
             "chats" to Route.PublicChats,

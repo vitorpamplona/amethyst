@@ -20,12 +20,18 @@
  */
 package com.vitorpamplona.amethyst.commons.nip99Classifieds.orders
 
+import com.vitorpamplona.amethyst.commons.cashu.ops.describeMintError
 import com.vitorpamplona.amethyst.commons.cashu.ops.normalizeMintUrl
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.payments.PayerFailure
+import com.vitorpamplona.amethyst.commons.notices.InvoicePaymentNotice
 import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
 import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
+import com.vitorpamplona.quartz.nip60Cashu.token.CashuTokenB64Parser
+import com.vitorpamplona.quartz.utils.runCatchingCancellable
+import kotlinx.coroutines.CancellationException
 
 /** The account's own payers, in the order the user set, and its ecash. */
 class AccountOrderWallet(
@@ -44,23 +50,59 @@ class AccountOrderWallet(
         sats: Long,
     ): String = invoices.lnAddressInvoice(lightningAddress, sats * 1000, "", onProgress = {})
 
-    override suspend fun takeEcash(
+    override suspend fun ecashMint(
         mints: List<String>,
         sats: Long,
-    ): EcashSent {
+    ): String {
         val wallet = account.cashuWalletState
         if (!wallet.hasWallet()) refuse(MarketNotice.EcashRequestUnsupported.Reason.NO_WALLET)
         val accepted = mints.mapTo(HashSet()) { normalizeMintUrl(it) }
         // The fullest mint they take: the likeliest to have the sum and its fees.
-        val mint =
-            wallet.tokenEntries.value
-                .groupBy { it.content.mint }
-                .filterKeys { accepted.isEmpty() || normalizeMintUrl(it) in accepted }
-                .mapValues { (_, entries) -> entries.sumOf { it.content.totalAmount() } }
-                .filterValues { it >= sats }
-                .maxByOrNull { it.value }
-                ?.key ?: refuse(MarketNotice.EcashRequestUnsupported.Reason.NO_FUNDS_AT_THEIR_MINTS)
-        return EcashSent(mint, wallet.sendAsToken(mint, sats).cashuToken)
+        return wallet.tokenEntries.value
+            .groupBy { it.content.mint }
+            .filterKeys { accepted.isEmpty() || normalizeMintUrl(it) in accepted }
+            .mapValues { (_, entries) -> entries.sumOf { it.content.totalAmount() } }
+            .filterValues { it >= sats }
+            .maxByOrNull { it.value }
+            ?.key ?: refuse(MarketNotice.EcashRequestUnsupported.Reason.NO_FUNDS_AT_THEIR_MINTS)
+    }
+
+    override suspend fun takeEcash(
+        mint: String,
+        sats: Long,
+        keep: suspend (String) -> Unit,
+    ): String =
+        try {
+            account.cashuWalletState.sendAsToken(mint, sats, onToken = keep).cashuToken
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (mayHaveSpent(mint)) throw e
+            throw UserNoticeException(InvoicePaymentNotice.NotPaid(PayerFailure.Unexpected(describeMintError(e))))
+        }
+
+    /** The wallet notes what is at stake right before a mint is asked, and drops the note once nothing was made. */
+    private suspend fun mayHaveSpent(mint: String): Boolean =
+        runCatchingCancellable {
+            account.cashuWalletState.ops.unsaved
+                .all()
+                .values
+                .any { it.kind == "send_token" && normalizeMintUrl(it.mint) == normalizeMintUrl(mint) }
+        }.getOrDefault(true)
+
+    override suspend fun returnEcash(token: String) {
+        val groups = CashuTokenB64Parser.parse(token).orEmpty()
+        check(groups.isNotEmpty()) { "The saved ecash can't be read" }
+        try {
+            groups.forEach {
+                account.cashuWalletState.ops
+                    .redeemToken(cashuToken = token, proofs = it.proofs, mintUrl = it.mint)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw UserNoticeException(InvoicePaymentNotice.NotPaid(PayerFailure.Unexpected(describeMintError(e))))
+        }
     }
 
     private fun refuse(reason: MarketNotice.EcashRequestUnsupported.Reason): Nothing = throw UserNoticeException(MarketNotice.EcashRequestUnsupported(reason))

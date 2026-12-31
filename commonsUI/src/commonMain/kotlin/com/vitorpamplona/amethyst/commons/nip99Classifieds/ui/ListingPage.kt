@@ -58,7 +58,10 @@ import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.MarketFactLine
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.locationText
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.messageToSeller
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.normalized
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.summaryBesideDescription
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.browse.SameProductElsewhere
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.browse.SaveListingButton
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.OwnListingActions
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
@@ -159,6 +162,9 @@ fun ListingPageHeader(
 
         ListingLocation(event, accountViewModel, Modifier.padding(top = 5.dp))
 
+        SaveListingButton(note, accountViewModel, Modifier.padding(top = 5.dp))
+        SameProductElsewhere(event, note, accountViewModel, nav)
+
         summary?.let {
             Text(
                 text = it,
@@ -193,7 +199,7 @@ fun ListingLocation(
         MarketFactLine(MaterialSymbols.LocationOn, text, modifier = modifier)
         return
     }
-    val source = remember(event) { event.locationCollection() } ?: return
+    val source = remember(event) { event.locationCollection()?.normalized() } ?: return
     LoadAddressableNote(source) { collectionNote ->
         if (collectionNote == null) return@LoadAddressableNote
         val collection by observeNoteEvent<ProductCollectionEvent>(collectionNote, accountViewModel)

@@ -92,12 +92,29 @@ class OrderPaymentsTest {
             sats: Long,
         ) = fetched
 
-        override suspend fun takeEcash(
+        var beforeKeep: () -> Unit = {}
+        var afterKeep: () -> Unit = {}
+        val returned = ArrayList<String>()
+
+        override suspend fun ecashMint(
             mints: List<String>,
             sats: Long,
-        ): EcashSent {
+        ) = mints.first()
+
+        override suspend fun takeEcash(
+            mint: String,
+            sats: Long,
+            keep: suspend (String) -> Unit,
+        ): String {
             ecash++
-            return EcashSent(mints.first(), "cashuBtoken")
+            beforeKeep()
+            keep("cashuBtoken")
+            afterKeep()
+            return "cashuBtoken"
+        }
+
+        override suspend fun returnEcash(token: String) {
+            returned += token
         }
     }
 
@@ -137,6 +154,11 @@ class OrderPaymentsTest {
     }
 
     private fun shop() = Shop().also { it.place() }
+
+    /** The app dies: nothing after it runs. */
+    private class Killed : Throwable()
+
+    private val mints = listOf("https://mint.example")
 
     @Test
     fun payingSendsTheReceiptWithTheProof() =
@@ -318,6 +340,138 @@ class OrderPaymentsTest {
                     .single()
             assertEquals(PaymentMedium.ECASH, proof.medium)
             assertEquals("cashuBtoken", proof.proof)
+        }
+
+    @Test
+    fun ecashTakenRightBeforeACrashIsSentAfterwards() =
+        runTest {
+            val shop = shop()
+            shop.wallet.afterKeep = { throw Killed() }
+            assertFailsWith<Killed> { shop.payments.payDirectlyWithEcash(shop.key, mints) }
+
+            shop.wallet.afterKeep = {}
+            val restarted = shop.restart()
+            assertEquals("cashuBtoken", restarted.paymentOf(shop.key)?.proof)
+            assertEquals(false, restarted.paymentOf(shop.key)?.isSettled)
+            assertTrue(assertIs<OrderPaymentOutcome.Paid>(restarted.sendReceipt(shop.key)).receiptSent)
+            assertIs<OrderPaymentOutcome.Paid>(restarted.payDirectlyWithEcash(shop.key, mints))
+            assertEquals(1, shop.wallet.ecash)
+            assertEquals(
+                "cashuBtoken",
+                shop.book[shop.key]!!
+                    .receipts
+                    .single()
+                    .paymentProofs()
+                    .single()
+                    .proof,
+            )
+        }
+
+    @Test
+    fun ecashTakenRightBeforeACrashCanGoBack() =
+        runTest {
+            val shop = shop()
+            shop.wallet.afterKeep = { throw Killed() }
+            assertFailsWith<Killed> { shop.payments.payDirectlyWithEcash(shop.key, mints) }
+            val restarted = shop.restart()
+            assertTrue(restarted.takeBack(shop.key))
+            assertEquals(listOf("cashuBtoken"), shop.wallet.returned)
+            assertNull(restarted.paymentOf(shop.key))
+            assertEquals(false, restarted.takeBack(shop.key))
+        }
+
+    @Test
+    fun ecashTheSellerMayHaveDoesNotGoBack() =
+        runTest {
+            val shop = shop()
+            shop.port.fails = true
+            assertIs<OrderPaymentOutcome.Paid>(shop.payments.payDirectlyWithEcash(shop.key, mints))
+            assertFailsWith<UserNoticeException> { shop.restart().takeBack(shop.key) }
+            assertTrue(shop.wallet.returned.isEmpty())
+        }
+
+    @Test
+    fun aCrashBeforeTheEcashIsKeptIsNeverUnpaid() =
+        runTest {
+            val shop = shop()
+            shop.wallet.beforeKeep = { throw Killed() }
+            assertFailsWith<Killed> { shop.payments.payDirectlyWithEcash(shop.key, mints) }
+            shop.wallet.beforeKeep = {}
+            val restarted = shop.restart()
+            assertEquals(OrderPaymentState.PAYING, restarted.paymentOf(shop.key)?.state)
+            assertEquals(MarketNotice.EcashUnclear, assertIs<OrderPaymentOutcome.Unclear>(restarted.payDirectlyWithEcash(shop.key, mints)).notice)
+            assertEquals(1, shop.wallet.ecash)
+            restarted.giveUp(shop.key)
+            assertIs<OrderPaymentOutcome.Paid>(restarted.payDirectlyWithEcash(shop.key, mints))
+        }
+
+    @Test
+    fun aWalletThatFailsTellsWhetherEcashLeftIt() =
+        runTest {
+            val shop = shop()
+            shop.wallet.beforeKeep = { throw UserNoticeException(MarketNotice.NotPossibleNow) }
+            assertIs<OrderPaymentOutcome.NotPaid>(shop.payments.payDirectlyWithEcash(shop.key, mints))
+            assertNull(shop.state(), "nothing left the wallet")
+
+            shop.wallet.beforeKeep = {}
+            shop.wallet.afterKeep = { throw IllegalStateException("could not sign the change") }
+            assertIs<OrderPaymentOutcome.Paid>(shop.payments.payDirectlyWithEcash(shop.key, mints))
+
+            val other = shop()
+            other.wallet.beforeKeep = { throw IllegalStateException("no answer") }
+            assertIs<OrderPaymentOutcome.Unclear>(other.payments.payDirectlyWithEcash(other.key, mints))
+            assertEquals(OrderPaymentState.UNCLEAR, other.state())
+        }
+
+    @Test
+    fun noEcashIsTakenThatCannotBeWrittenDown() =
+        runTest {
+            val shop = shop()
+            shop.persist = { throw IllegalStateException("disk full") }
+            assertFailsWith<IllegalStateException> { shop.payments.payDirectlyWithEcash(shop.key, mints) }
+            assertEquals(0, shop.wallet.ecash)
+        }
+
+    /** The app starting on [saved], as it reads it from disk at [at]. */
+    private fun Shop.startOn(
+        saved: String?,
+        at: Long,
+    ) = OrderPayments(book, actions, MarketDeviceStore(MutableStateFlow(MarketDeviceState.restore(saved, at))), wallet) { T0 + 20 }
+
+    @Test
+    fun damagedPaymentsStopAnOlderOrderUntilTheWalletWasChecked() =
+        runTest {
+            val shop = shop()
+            val request = shop.request()
+            val payments = shop.startOn("\u0000{\"payments\":[{\"or", T0 + 15)
+            val asked = assertIs<OrderPaymentOutcome.NeedsConfirmation>(shop.pay(request, with = payments))
+            assertEquals(setOf(RequestWarning.SAVED_PAYMENTS_LOST), asked.check.warnings)
+            assertEquals(MarketNotice.SavedPaymentsLost, assertIs<OrderPaymentOutcome.NotPaid>(payments.payDirectly(shop.key, "shop@example.com")).notice)
+            assertEquals(MarketNotice.SavedPaymentsLost, assertIs<OrderPaymentOutcome.NotPaid>(payments.payDirectlyWithEcash(shop.key, mints)).notice)
+            assertEquals(0, shop.wallet.paid.size + shop.wallet.ecash)
+            assertIs<OrderPaymentOutcome.Paid>(shop.pay(request, setOf(RequestWarning.SAVED_PAYMENTS_LOST), payments))
+            assertEquals(1, shop.wallet.paid.size)
+        }
+
+    @Test
+    fun aNewInstallAndANewerOrderAskNothing() =
+        runTest {
+            val fresh = shop()
+            assertIs<OrderPaymentOutcome.Paid>(fresh.pay(fresh.request(), with = fresh.startOn(null, T0 + 15)))
+            val later = shop()
+            assertIs<OrderPaymentOutcome.Paid>(later.pay(later.request(), with = later.startOn("garbage", T0 - 1)))
+        }
+
+    @Test
+    fun theLossIsToldOnceAndRemembered() =
+        runTest {
+            val disk = MutableStateFlow(MarketDeviceState.restore("garbage", T0))
+            val store = MarketDeviceStore(disk)
+            assertTrue(store.lossIsUntold)
+            store.toldOfLoss()
+            assertEquals(false, store.lossIsUntold)
+            assertEquals(T0, MarketDeviceState.restore(disk.value.encode(), T0 + 9).paymentsLostAt)
+            assertEquals(false, MarketDeviceStore(MutableStateFlow(MarketDeviceState.restore(null))).lossIsUntold)
         }
 
     @Test

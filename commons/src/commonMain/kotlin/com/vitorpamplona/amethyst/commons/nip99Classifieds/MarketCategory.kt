@@ -128,6 +128,12 @@ enum class MarketCategory(
     ),
     ;
 
+    /**
+     * What to ask relays for: they compare `t` letter by letter, so the tag, the way another app
+     * writes it ("Electronics") and what older versions wrote.
+     */
+    val relayTags: List<String> get() = listOf(tag, tag.replaceFirstChar { it.uppercaseChar() }) + oldLabels.split('|')
+
     companion object {
         private val byTag: Map<String, MarketCategory> =
             buildMap {

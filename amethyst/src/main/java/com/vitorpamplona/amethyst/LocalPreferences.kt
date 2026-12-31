@@ -826,10 +826,11 @@ object LocalPreferences : AccountSessionStore {
                 // Mirrored into the key store after the legacy write, not
                 // instead of it: both stores carry the key during the
                 // transition so a rollback still loads the account.
-                accountSecretsStore.mirror(
-                    npub = settings.keyPair.pubKey.toNpub(),
-                    value = settings.toAccountSecrets(),
-                )
+                settings.secretsNotSaved =
+                    !accountSecretsStore.mirror(
+                        npub = settings.keyPair.pubKey.toNpub(),
+                        value = settings.toAccountSecrets(),
+                    )
                 accountKeyStore.mirrorSave(
                     npub = settings.keyPair.pubKey.toNpub(),
                     usesExternalSigner = settings.externalSignerPackageName != null,
