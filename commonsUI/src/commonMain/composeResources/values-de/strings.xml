@@ -3173,9 +3173,11 @@
     <string name="my_emoji_list_explainer">Emoji-Pakete, die du zu deiner Auswahl hinzugefügt hast (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Du hast deiner Liste noch keine Emoji-Pakete hinzugefügt</string>
     <string name="emoji_packs_in_use">In Verwendung</string>
-    <string name="emoji_packs_in_use_explainer">Ihre Emojis erscheinen in deinen Reaktionen und beim Tippen von :</string>
+    <string name="emoji_packs_in_use_explainer">Erscheinen in deinen Reaktionen und in der :-Autovervollständigung, oberste zuerst. Zum Sortieren ziehen.</string>
     <string name="emoji_packs_not_in_use">Nicht in Verwendung</string>
-    <string name="emoji_packs_not_in_use_explainer">Packs, die du erstellt hast. Füge eines hinzu, um seine Emojis zu nutzen.</string>
+    <string name="emoji_packs_not_in_use_explainer">Deine Packs und Packs, die du gerade ausgeschaltet hast</string>
+    <string name="emoji_pack_yours">Deins</string>
+    <string name="emoji_packs_find_more">Mehr Packs finden</string>
     <string name="my_emoji_list_by_author">von %1$s</string>
     <string name="add_emoji_fab">Emoji hinzufügen</string>
     <string name="emoji_add_dialog_title">Eigenes Emoji hinzufügen</string>

@@ -1712,9 +1712,11 @@
     <string name="my_emoji_list_explainer">您已新增至選取項目的 emoji 包（NIP-51 kind 10030）</string>
     <string name="my_emoji_list_empty">您尚未將任何 emoji 包新增至清單</string>
     <string name="emoji_packs_in_use">使用中</string>
-    <string name="emoji_packs_in_use_explainer">這些表情會出現在你的回應中，以及輸入 : 時</string>
+    <string name="emoji_packs_in_use_explainer">顯示在你的回應和 : 自動完成中，靠上的優先。拖曳以調整順序。</string>
     <string name="emoji_packs_not_in_use">未使用</string>
-    <string name="emoji_packs_not_in_use_explainer">你建立的表情包。加入後即可使用其中的表情。</string>
+    <string name="emoji_packs_not_in_use_explainer">你的表情包，以及你剛關閉的表情包</string>
+    <string name="emoji_pack_yours">你的</string>
+    <string name="emoji_packs_find_more">尋找更多表情包</string>
     <string name="my_emoji_list_by_author">由 %1$s 製作</string>
     <string name="add_emoji_fab">新增 emoji</string>
     <string name="emoji_add_dialog_title">新增自訂 emoji</string>

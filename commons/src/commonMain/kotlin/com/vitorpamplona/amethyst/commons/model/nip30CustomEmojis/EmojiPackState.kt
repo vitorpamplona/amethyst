@@ -26,7 +26,10 @@ import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.customEmojiUrlOrNull
+import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip01Core.signers.eventUpdate
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.selection.EmojiListEvent
@@ -234,7 +237,46 @@ class EmojiPackState(
         return signer.sign(template)
     }
 
+    /**
+     * The emoji list with its packs in [orderedPackIds] order (`kind:pubkey:d`), which is the order
+     * the picker shows them in and the order that settles a shortcode two packs share. Packs the
+     * list holds but [orderedPackIds] leaves out (added on another device meanwhile) keep their
+     * relative order after the named ones; ids the list doesn't hold are ignored. Null when the
+     * list isn't on this device or the order is unchanged.
+     */
+    suspend fun reorderEmojiPacks(orderedPackIds: List<String>): EmojiListEvent? {
+        val usersEmojiList = getEmojiList() ?: return null
+
+        val newATags = reorderedATags(usersEmojiList.tags, orderedPackIds) ?: return null
+
+        // The builder keeps tags grouped by name, so dropping every `a` and adding them back in
+        // the new order reorders the packs and leaves every other tag where it was.
+        val template =
+            eventUpdate<EmojiListEvent>(usersEmojiList) {
+                remove("a")
+                addAll(newATags)
+            }
+        return signer.sign(template)
+    }
+
     companion object {
+        /**
+         * The list's `a` tags with its kind 30030 packs sorted by [orderedPackIds] (ids it leaves
+         * out keep their relative order, after the named ones) and any other `a` after them, or
+         * null when that is the order the tags are already in.
+         */
+        fun reorderedATags(
+            tags: TagArray,
+            orderedPackIds: List<String>,
+        ): List<Array<String>>? {
+            val aTags = tags.filter { it.size > 1 && it[0] == "a" }
+            val (packTags, otherATags) = aTags.partition { Address.parse(it[1])?.kind == EmojiPackEvent.KIND }
+            val rank = orderedPackIds.withIndex().associate { (index, id) -> id to index }
+            val reordered = packTags.sortedBy { rank[it[1]] ?: Int.MAX_VALUE }
+            if (reordered.map { it[1] } == packTags.map { it[1] }) return null
+            return reordered + otherATags
+        }
+
         /** The packs' emojis with one entry per shortcode, the first pack's winning. */
         fun firstByCode(packs: List<EmojiPackGroup>): List<EmojiMedia> = packs.flatMap { it.emojis }.distinctBy { it.code }
 

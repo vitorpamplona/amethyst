@@ -185,7 +185,7 @@ private fun MyEmojiListFeed(
 }
 
 @Composable
-internal fun SelectedEmojiPackCard(
+private fun SelectedEmojiPackCard(
     packNote: AddressableNote,
     modifier: Modifier = Modifier,
     accountViewModel: AccountViewModel,

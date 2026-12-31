@@ -1731,9 +1731,11 @@
     <string name="my_emoji_list_explainer">Emoji-paketit, jotka olet lisännyt valintaasi (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Et ole vielä lisännyt yhtään emoji-pakettia listaasi</string>
     <string name="emoji_packs_in_use">Käytössä</string>
-    <string name="emoji_packs_in_use_explainer">Niiden emojit näkyvät reaktioissasi ja kun kirjoitat :</string>
+    <string name="emoji_packs_in_use_explainer">Näkyvät reaktioissasi ja :-automaattitäydennyksessä, ylin ensin. Järjestä vetämällä.</string>
     <string name="emoji_packs_not_in_use">Ei käytössä</string>
-    <string name="emoji_packs_not_in_use_explainer">Luomasi paketit. Lisää paketti käyttääksesi sen emojeja.</string>
+    <string name="emoji_packs_not_in_use_explainer">Omat pakettisi ja juuri poistamasi paketit</string>
+    <string name="emoji_pack_yours">Oma</string>
+    <string name="emoji_packs_find_more">Etsi lisää paketteja</string>
     <string name="my_emoji_list_by_author">tekijä: %1$s</string>
     <string name="add_emoji_fab">Lisää emoji</string>
     <string name="emoji_add_dialog_title">Lisää mukautettu emoji</string>

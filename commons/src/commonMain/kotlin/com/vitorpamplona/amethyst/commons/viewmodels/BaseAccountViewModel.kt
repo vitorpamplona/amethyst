@@ -1641,6 +1641,8 @@ open class BaseAccountViewModel(
 
     fun removeEmojiPack(emojiPack: Note) = launchPending(InList(ListKind.EMOJI_PACK, emojiPack.idHex), false) { account.removeEmojiPack(emojiPack) }
 
+    fun reorderEmojiPacks(orderedPackIds: List<String>) = launchSigner { account.reorderEmojiPacks(orderedPackIds) }
+
     fun addEmojiPack(emojiPack: Note) =
         launchPendingChecked(InList(ListKind.EMOJI_PACK, emojiPack.idHex), true) {
             account.addEmojiPack(emojiPack).also { added -> if (!added) notices.notify(EmojiListNotice.NotLoaded) }

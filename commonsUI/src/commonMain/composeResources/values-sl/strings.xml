@@ -3289,9 +3289,11 @@
     <string name="my_emoji_list_explainer">Paketi emojijev v vašem izboru (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Na svoj seznam še niste dodali nobenega paketa emojijev</string>
     <string name="emoji_packs_in_use">V uporabi</string>
-    <string name="emoji_packs_in_use_explainer">Njihovi emojiji se prikažejo v vaših odzivih in ko vtipkate :</string>
+    <string name="emoji_packs_in_use_explainer">Prikazani v vaših odzivih in samodokončanju za :, zgornji prvi. Povlecite za spremembo vrstnega reda.</string>
     <string name="emoji_packs_not_in_use">Niso v uporabi</string>
-    <string name="emoji_packs_not_in_use_explainer">Paketi, ki ste jih ustvarili. Dodajte enega, da uporabite njegove emojije.</string>
+    <string name="emoji_packs_not_in_use_explainer">Vaši paketi in paketi, ki ste jih pravkar izklopili</string>
+    <string name="emoji_pack_yours">Vaš</string>
+    <string name="emoji_packs_find_more">Poišči več paketov</string>
     <string name="my_emoji_list_by_author">od %1$s</string>
     <string name="add_emoji_fab">Dodaj emoji</string>
     <string name="emoji_add_dialog_title">Dodaj emoji po meri</string>

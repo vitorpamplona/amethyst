@@ -3269,9 +3269,11 @@
     <string name="my_emoji_list_explainer">Emoji balíčky, které jste přidali do svého výběru (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Do svého seznamu jste zatím nepřidali žádné emoji balíčky</string>
     <string name="emoji_packs_in_use">Používané</string>
-    <string name="emoji_packs_in_use_explainer">Jejich emoji se zobrazí ve vašich reakcích a při psaní :</string>
+    <string name="emoji_packs_in_use_explainer">Zobrazují se v reakcích a v doplňování po :, horní jako první. Pořadí změníte přetažením.</string>
     <string name="emoji_packs_not_in_use">Nepoužívané</string>
-    <string name="emoji_packs_not_in_use_explainer">Balíčky, které jste vytvořili. Přidejte balíček, abyste mohli používat jeho emoji.</string>
+    <string name="emoji_packs_not_in_use_explainer">Vaše balíčky a balíčky, které jste právě vypnuli</string>
+    <string name="emoji_pack_yours">Vaše</string>
+    <string name="emoji_packs_find_more">Najít další balíčky</string>
     <string name="my_emoji_list_by_author">od %1$s</string>
     <string name="add_emoji_fab">Přidat emoji</string>
     <string name="emoji_add_dialog_title">Přidat vlastní emoji</string>

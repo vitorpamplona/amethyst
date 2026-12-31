@@ -3189,9 +3189,11 @@
     <string name="my_emoji_list_explainer">Kiválasztott listához hozzáadott emodzsicsomagok (NIP-51 típus 10030)</string>
     <string name="my_emoji_list_empty">Még nincsenek emodzsicsomagok a listán</string>
     <string name="emoji_packs_in_use">Használatban</string>
-    <string name="emoji_packs_in_use_explainer">Emojijaik megjelennek a reakcióidban és a : beírásakor</string>
+    <string name="emoji_packs_in_use_explainer">Megjelennek a reakcióidban és a : automatikus kiegészítésben, a legfelső először. Húzd az átrendezéshez.</string>
     <string name="emoji_packs_not_in_use">Nincs használatban</string>
-    <string name="emoji_packs_not_in_use_explainer">Általad létrehozott csomagok. Adj hozzá egyet, hogy használhasd az emojijait.</string>
+    <string name="emoji_packs_not_in_use_explainer">A csomagjaid és az imént kikapcsolt csomagok</string>
+    <string name="emoji_pack_yours">Saját</string>
+    <string name="emoji_packs_find_more">További csomagok keresése</string>
     <string name="my_emoji_list_by_author">%1$s által</string>
     <string name="add_emoji_fab">Emodzsi hozzáadása</string>
     <string name="emoji_add_dialog_title">Egyéni emodzsi hozzáadása</string>

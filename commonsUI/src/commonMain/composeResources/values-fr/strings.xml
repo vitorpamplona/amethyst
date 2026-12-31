@@ -1850,9 +1850,11 @@
     <string name="my_emoji_list_explainer">Packs d'emojis que vous avez ajoutés à votre sélection (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Vous n'avez pas encore ajouté de packs d'emojis à votre liste</string>
     <string name="emoji_packs_in_use">Utilisés</string>
-    <string name="emoji_packs_in_use_explainer">Leurs emojis apparaissent dans vos réactions et quand vous tapez :</string>
+    <string name="emoji_packs_in_use_explainer">Affichés dans vos réactions et l'autocomplétion après :, le premier en haut. Faites glisser pour réordonner.</string>
     <string name="emoji_packs_not_in_use">Non utilisés</string>
-    <string name="emoji_packs_not_in_use_explainer">Packs que vous avez créés. Ajoutez-en un pour utiliser ses emojis.</string>
+    <string name="emoji_packs_not_in_use_explainer">Vos packs, et ceux que vous venez de désactiver</string>
+    <string name="emoji_pack_yours">À vous</string>
+    <string name="emoji_packs_find_more">Trouver d'autres packs</string>
     <string name="my_emoji_list_by_author">par %1$s</string>
     <string name="add_emoji_fab">Ajouter un emoji</string>
     <string name="emoji_add_dialog_title">Ajouter un emoji personnalisé</string>
