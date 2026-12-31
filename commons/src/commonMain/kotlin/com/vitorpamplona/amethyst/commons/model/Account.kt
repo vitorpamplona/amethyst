@@ -198,6 +198,7 @@ import com.vitorpamplona.amethyst.commons.model.nip65RelayList.Nip65RelayListSta
 import com.vitorpamplona.amethyst.commons.model.nip72Communities.CommunityListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip72Communities.CommunityListState
 import com.vitorpamplona.amethyst.commons.model.nip78AppSpecific.AppSpecificState
+import com.vitorpamplona.amethyst.commons.model.nip78AppSpecific.RelaySettingsState
 import com.vitorpamplona.amethyst.commons.model.nip82SoftwareApps.AppCatalogRelayListState
 import com.vitorpamplona.amethyst.commons.model.nip85TrustedAssertions.TrustProviderListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip85TrustedAssertions.UserAssertionDecryptionCache
@@ -1197,6 +1198,9 @@ class Account(
     val vanish = VanishRequestsState(signer, cache, client, scope)
 
     val appSpecific = AppSpecificState(signer, cache, scope, settings)
+
+    /** Per-relay choices ("only this relay" for posts from its feed), in their own NIP-78 event. */
+    val relaySettings = RelaySettingsState(signer, cache, scope) { sendMyPublicAndPrivateOutbox(it) }
 
     val blossomServers = BlossomServerListState(signer, cache, scope, settings)
 

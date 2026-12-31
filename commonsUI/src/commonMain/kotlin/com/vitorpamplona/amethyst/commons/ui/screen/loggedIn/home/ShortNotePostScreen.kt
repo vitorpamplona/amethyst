@@ -189,7 +189,7 @@ fun ShortNotePostScreen(
     groupThreadId: HexKey? = null,
     groupThreadRelayUrl: String? = null,
     relayUrl: String? = null,
-    relayOnly: Boolean = false,
+    relayOnly: Boolean? = null,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {

@@ -163,9 +163,9 @@ private fun InlineNoteComposer(
                         postViewModel.applySignature()
                         val route =
                             if (draft != null && text.isNotBlank()) {
-                                Route.NewShortNote(draft = draft, relay = postViewModel.relayTarget?.relay?.url, relayOnly = postViewModel.relayTarget?.exclusive == true)
+                                Route.NewShortNote(draft = draft, relay = postViewModel.relayTarget?.relay?.url, relayOnly = postViewModel.relayTarget?.exclusive)
                             } else {
-                                Route.NewShortNote(message = text.ifBlank { null }, relay = postViewModel.relayTarget?.relay?.url, relayOnly = postViewModel.relayTarget?.exclusive == true)
+                                Route.NewShortNote(message = text.ifBlank { null }, relay = postViewModel.relayTarget?.relay?.url, relayOnly = postViewModel.relayTarget?.exclusive)
                             }
                         nav.nav(route)
                     }

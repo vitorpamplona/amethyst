@@ -768,21 +768,31 @@ open class ShortNotePostViewModel :
         private set
 
     /**
-     * Points the post at [relayUrl], starting [exclusive] or not. Called on every composition, so the
-     * user's "only this relay" choice stays as long as the relay does.
+     * Points the post at [relayUrl]. It starts [exclusive] when given (an expanded inline composer
+     * passes the switch along), else as the account's relay settings say for that relay. Called on
+     * every composition, so the switch keeps the user's choice as long as the relay stays.
      */
     fun setRelayTarget(
         relayUrl: String?,
-        exclusive: Boolean = false,
+        exclusive: Boolean? = null,
     ) {
         val relay = relayUrl?.let { RelayUrlNormalizer.normalizeOrNull(it) }
         if (relay == relayTarget?.relay) return
-        relayTarget = relay?.let { PostRelayTarget(it, exclusive) }
+        relayTarget =
+            relay?.let {
+                PostRelayTarget(
+                    it,
+                    exclusive ?: accountViewModel.account.relaySettings.flow.value
+                        .postsOnlyTo(it),
+                )
+            }
     }
 
-    /** Sends the post to [relayTarget] alone, or there and to the usual relays too. */
+    /** Sends the post to [relayTarget] alone, or there and to the usual relays too, and remembers it for that relay. */
     fun setRelayTargetExclusive(exclusive: Boolean) {
-        relayTarget = relayTarget?.copy(exclusive = exclusive)
+        val target = relayTarget ?: return
+        relayTarget = target.copy(exclusive = exclusive)
+        accountViewModel.setPostsOnlyTo(target.relay, exclusive)
     }
 
     open fun load(

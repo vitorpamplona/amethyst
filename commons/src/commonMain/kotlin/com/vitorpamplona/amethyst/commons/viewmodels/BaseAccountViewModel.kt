@@ -2344,6 +2344,12 @@ open class BaseAccountViewModel(
 
     fun unfollowRelayFeed(url: NormalizedRelayUrl) = launchPending(InList(ListKind.RELAY_FEED, url.url), false) { account.unfollowRelayFeed(url) }
 
+    /** Remembers, in the account's relay settings, whether posts from [url]'s feed go there alone. */
+    fun setPostsOnlyTo(
+        url: NormalizedRelayUrl,
+        onlyHere: Boolean,
+    ) = viewModelScope.launch { account.relaySettings.setPostsOnlyTo(url, onlyHere) }
+
     fun trustRelay(url: NormalizedRelayUrl) = launchPending(InList(ListKind.TRUSTED_RELAY, url.url), true) { account.trustRelay(url) }
 
     fun untrustRelay(url: NormalizedRelayUrl) = launchPending(InList(ListKind.TRUSTED_RELAY, url.url), false) { account.untrustRelay(url) }

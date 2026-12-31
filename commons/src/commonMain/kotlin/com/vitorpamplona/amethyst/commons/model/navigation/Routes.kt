@@ -1644,8 +1644,8 @@ sealed class Route {
         val attachments: List<String> = emptyList(),
         /** The relay whose feed the post was started from: it goes there too, or only there (see PostRelayTarget). */
         val relay: String? = null,
-        /** Whether the post goes to [relay] alone: carried over when an inline composer expands. */
-        val relayOnly: Boolean = false,
+        /** Whether the post goes to [relay] alone, carried over when an inline composer expands; null follows the relay's saved setting. */
+        val relayOnly: Boolean? = null,
     ) : Route()
 
     @Serializable
