@@ -124,6 +124,13 @@ enum class OrderAction {
     UPDATE_SHIPPING,
 }
 
+/** The most recently active first, and always in the same order: two buyers can use one order id in one second. */
+val NewestOrderFirst: Comparator<MarketOrder> =
+    compareByDescending<MarketOrder> { it.lastActivityAt }
+        .thenBy { it.key.orderId }
+        .thenBy { it.key.buyer }
+        .thenBy { it.key.merchant }
+
 /**
  * An order as its messages tell it, as [me] sees it: made by [OrderReducer], never by hand.
  *

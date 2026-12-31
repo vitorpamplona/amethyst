@@ -163,6 +163,37 @@ class OrderBookTest {
     }
 
     @Test
+    fun ordersOfOneSecondUnderOneIdKeepTheirPlace() =
+        runTest {
+            val orders = (1..6).map { order(author = "$it".repeat(64)) }
+            val lists =
+                listOf(orders, orders.reversed()).map { arrival ->
+                    val book = OrderBook(MERCHANT) { T0 }
+                    arrival.forEach { book.add(it) }
+                    book.newestFirst().first().map { it.key } to
+                        MyOrders
+                            .of(book.orders.value.values, T0)
+                            .selling.needsMe
+                            .map { it.key }
+                }
+            assertEquals(6, lists[0].second.size)
+            assertEquals(lists[0], lists[1])
+        }
+
+    @Test
+    fun ordersDatedAheadDoNotHoldTheirPlaceForEver() {
+        var now = T0
+        val book = OrderBook(MERCHANT) { now }
+        (0 until 300).forEach { book.add(order(at = T0 + 100_000_000, orderId = "ahead$it", author = (it / 10 + 100).toString().padStart(64, '0'))) }
+        now = T0 + 50
+        book.add(order(at = T0 + 40, orderId = "honest", author = STRANGER))
+        now = T0 + 60
+        book.add(order(at = T0 + 55, orderId = "next", author = "e".repeat(64)))
+        assertTrue(OrderKey(STRANGER, MERCHANT, "honest") in book.orders.value)
+        assertEquals(300, book.orders.value.size)
+    }
+
+    @Test
     fun manyStrangersTogetherAreLimitedToo() {
         val book = OrderBook(MERCHANT) { T0 + 5_000 }
         book.addAll((1..1_000).map { order(at = T0 + it, author = it.toString(16).padStart(64, '0')) })
