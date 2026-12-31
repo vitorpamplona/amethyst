@@ -6400,6 +6400,22 @@
     <string name="git_repo_push_first_get_ngit">ngit নিন</string>
     <string name="profile_tab_repos">রিপো</string>
     <string name="profile_tab_lists">তালিকা</string>
+    <string name="profile_tab_more">আরও</string>
+    <string name="profile_stat_zapped">%1$s জ্যাপ</string>
+    <string name="profile_followed_by_one">%1$s অনুসরণ করেন</string>
+    <string name="profile_followed_by_two">%1$s ও %2$s অনুসরণ করেন</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">%1$s, %2$s ও আপনার অনুসরণ করা আরও %3$d জন অনুসরণ করেন</item>
+        <item quantity="other">%1$s, %2$s ও আপনার অনুসরণ করা আরও %3$d জন অনুসরণ করেন</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">%1$s ও আপনার অনুসরণ করা আরও %2$d জন অনুসরণ করেন</item>
+        <item quantity="other">%1$s ও আপনার অনুসরণ করা আরও %2$d জন অনুসরণ করেন</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">আপনার অনুসরণ করা %1$d জন অনুসরণ করেন</item>
+        <item quantity="other">আপনার অনুসরণ করা %1$d জন অনুসরণ করেন</item>
+    </plurals>
     <string name="draft">খসড়া</string>
     <string name="bounty_label">বাউন্টি</string>
     <string name="add_follow_set_to_favorites">ফলো সেট প্রিয় ফিডে যোগ করুন</string>

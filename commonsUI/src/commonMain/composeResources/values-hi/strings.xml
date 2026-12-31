@@ -12017,6 +12017,22 @@
         <item quantity="other">%1$d स्थायी अभिलेखनों के रूप में लागू</item>
     </plurals>
     <string name="profile_tab_lists">सूचियाँ</string>
+    <string name="profile_tab_more">और अधिक</string>
+    <string name="profile_stat_zapped">%1$s ज़ैप</string>
+    <string name="profile_followed_by_one">%1$s फ़ॉलो करते हैं</string>
+    <string name="profile_followed_by_two">%1$s और %2$s फ़ॉलो करते हैं</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">%1$s, %2$s और आपके फ़ॉलो किए %3$d अन्य फ़ॉलो करते हैं</item>
+        <item quantity="other">%1$s, %2$s और आपके फ़ॉलो किए %3$d अन्य फ़ॉलो करते हैं</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">%1$s और आपके फ़ॉलो किए %2$d अन्य फ़ॉलो करते हैं</item>
+        <item quantity="other">%1$s और आपके फ़ॉलो किए %2$d अन्य फ़ॉलो करते हैं</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">आपके फ़ॉलो किए %1$d व्यक्ति फ़ॉलो करते हैं</item>
+        <item quantity="other">आपके फ़ॉलो किए %1$d लोग फ़ॉलो करते हैं</item>
+    </plurals>
     <string name="local_network_permission_title">स्थानीय जाल के अभिगमन की अनुमति दें?</string>
     <string name="local_network_permission_message">%1$s आपके स्थानीय जाल पर है। जब तक आप Amethyst को अपने जाल के यन्त्रों तक पहुँचने की अनुमति नहीं देते, Android यह संयोजन रोके रखता है।</string>
     <string name="local_network_permission_allow">अनुमति दें</string>

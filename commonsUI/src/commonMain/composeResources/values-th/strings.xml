@@ -6249,6 +6249,19 @@
     <string name="git_repo_push_first_get_ngit">ดาวน์โหลด ngit</string>
     <string name="profile_tab_repos">ที่เก็บโค้ด</string>
     <string name="profile_tab_lists">รายการ</string>
+    <string name="profile_tab_more">เพิ่มเติม</string>
+    <string name="profile_stat_zapped">Zap แล้ว %1$s</string>
+    <string name="profile_followed_by_one">ติดตามโดย %1$s</string>
+    <string name="profile_followed_by_two">ติดตามโดย %1$s และ %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="other">ติดตามโดย %1$s, %2$s และอีก %3$d คนที่คุณติดตาม</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="other">ติดตามโดย %1$s และอีก %2$d คนที่คุณติดตาม</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="other">ติดตามโดย %1$d คนที่คุณติดตาม</item>
+    </plurals>
     <string name="draft">ฉบับร่าง</string>
     <string name="bounty_label">เงินรางวัล</string>
     <string name="add_follow_set_to_favorites">เพิ่มชุดติดตามในฟีดโปรด</string>

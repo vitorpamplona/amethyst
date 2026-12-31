@@ -31,7 +31,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -60,13 +59,12 @@ class HeaderFirstScrollConnectionTest {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
                 outer = rememberScrollState()
                 list = remember { LazyListState() }
-                val statusBar = remember { mutableIntStateOf(0) }
                 // A 400 px window: a 300 px header over a page as tall as the window.
                 Box(Modifier.height(400.dp)) {
                     Column(
                         Modifier
                             .verticalScroll(outer)
-                            .nestedScroll(HeaderFirstScrollConnection(outer, statusBar)),
+                            .nestedScroll(HeaderFirstScrollConnection(outer)),
                     ) {
                         Box(Modifier.fillMaxWidth().height(300.dp))
                         LazyColumn(Modifier.fillMaxWidth().height(400.dp), state = list) {

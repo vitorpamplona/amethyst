@@ -36,7 +36,12 @@ class UserProfileMediaFilterSubAssembler(
     override fun updateFilter(
         key: UserProfileQueryState,
         since: SincePerRelayMap?,
-    ): List<RelayBasedFilter> = filterUserProfileMedia(cache, user(key), since)
+    ): List<RelayBasedFilter> =
+        if (allKeys().anyFor(key.user) { it.loadMedia }) {
+            filterUserProfileMedia(cache, user(key), since)
+        } else {
+            emptyList()
+        }
 
     override fun user(key: UserProfileQueryState) = key.user
 

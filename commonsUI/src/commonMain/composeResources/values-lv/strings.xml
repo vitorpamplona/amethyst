@@ -6573,6 +6573,25 @@
     <string name="git_repo_push_first_get_ngit">Iegūt ngit</string>
     <string name="profile_tab_repos">Repozitoriji</string>
     <string name="profile_tab_lists">Saraksti</string>
+    <string name="profile_tab_more">Vairāk</string>
+    <string name="profile_stat_zapped">%1$s zapoti</string>
+    <string name="profile_followed_by_one">Seko %1$s</string>
+    <string name="profile_followed_by_two">Seko %1$s un %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="zero">Seko %1$s, %2$s un vēl %3$d jūsu sekotie</item>
+        <item quantity="one">Seko %1$s, %2$s un vēl %3$d jūsu sekotais</item>
+        <item quantity="other">Seko %1$s, %2$s un vēl %3$d jūsu sekotie</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="zero">Seko %1$s un vēl %2$d jūsu sekotie</item>
+        <item quantity="one">Seko %1$s un vēl %2$d jūsu sekotais</item>
+        <item quantity="other">Seko %1$s un vēl %2$d jūsu sekotie</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="zero">Seko %1$d cilvēki, kuriem jūs sekojat</item>
+        <item quantity="one">Seko %1$d cilvēks, kuram jūs sekojat</item>
+        <item quantity="other">Seko %1$d cilvēki, kuriem jūs sekojat</item>
+    </plurals>
     <string name="draft">Melnraksts</string>
     <string name="bounty_label">Atlīdzība</string>
     <string name="add_follow_set_to_favorites">Pievienot sekošanas kopu izlases plūsmām</string>

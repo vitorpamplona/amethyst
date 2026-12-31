@@ -36,7 +36,7 @@ import com.vitorpamplona.amethyst.commons.speech.SpeechSession
 import com.vitorpamplona.amethyst.commons.speech.SpeechVoice
 import com.vitorpamplona.amethyst.commons.speech.chooseVoice
 import com.vitorpamplona.amethyst.commons.speech.speechPieces
-import com.vitorpamplona.amethyst.commons.ui.note.PlayIcon
+import com.vitorpamplona.amethyst.commons.ui.note.SpeakNameIcon
 import com.vitorpamplona.amethyst.commons.ui.theme.StdButtonSizeModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.quartz.utils.Log
@@ -178,7 +178,7 @@ internal fun WebSpeakNameButton(name: String) {
         },
         modifier = StdButtonSizeModifier,
     ) {
-        PlayIcon(modifier = StdButtonSizeModifier, tint = MaterialTheme.colorScheme.placeholderText)
+        SpeakNameIcon(modifier = StdButtonSizeModifier, tint = MaterialTheme.colorScheme.placeholderText)
     }
 }
 

@@ -23,7 +23,7 @@ package com.vitorpamplona.amethyst.ios
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import com.vitorpamplona.amethyst.commons.ui.note.PlayIcon
+import com.vitorpamplona.amethyst.commons.ui.note.SpeakNameIcon
 import com.vitorpamplona.amethyst.commons.ui.theme.StdButtonSizeModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import platform.AVFAudio.AVSpeechBoundary
@@ -45,6 +45,6 @@ internal object IosSpeech {
 @Composable
 internal fun IosSpeakNameButton(name: String) {
     IconButton(onClick = { IosSpeech.speak(name) }, modifier = StdButtonSizeModifier) {
-        PlayIcon(modifier = StdButtonSizeModifier, tint = MaterialTheme.colorScheme.placeholderText)
+        SpeakNameIcon(modifier = StdButtonSizeModifier, tint = MaterialTheme.colorScheme.placeholderText)
     }
 }

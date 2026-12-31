@@ -12989,6 +12989,28 @@
         <item quantity="other">Zastosowano jako %1$d commita</item>
     </plurals>
     <string name="profile_tab_lists">Listy</string>
+    <string name="profile_tab_more">Więcej</string>
+    <string name="profile_stat_zapped">%1$s zapów</string>
+    <string name="profile_followed_by_one">Obserwowany przez %1$s</string>
+    <string name="profile_followed_by_two">Obserwowany przez %1$s i %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Obserwowany przez %1$s, %2$s i %3$d inną obserwowaną osobę</item>
+        <item quantity="few">Obserwowany przez %1$s, %2$s i %3$d inne obserwowane osoby</item>
+        <item quantity="many">Obserwowany przez %1$s, %2$s i %3$d innych obserwowanych osób</item>
+        <item quantity="other">Obserwowany przez %1$s, %2$s i %3$d innych obserwowanych osób</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Obserwowany przez %1$s i %2$d inną obserwowaną osobę</item>
+        <item quantity="few">Obserwowany przez %1$s i %2$d inne obserwowane osoby</item>
+        <item quantity="many">Obserwowany przez %1$s i %2$d innych obserwowanych osób</item>
+        <item quantity="other">Obserwowany przez %1$s i %2$d innych obserwowanych osób</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Obserwowany przez %1$d osobę, którą obserwujesz</item>
+        <item quantity="few">Obserwowany przez %1$d osoby, które obserwujesz</item>
+        <item quantity="many">Obserwowany przez %1$d osób, które obserwujesz</item>
+        <item quantity="other">Obserwowany przez %1$d osób, które obserwujesz</item>
+    </plurals>
     <string name="local_network_permission_title">Zezwolić na dostęp do sieci lokalnej?</string>
     <string name="local_network_permission_message">%1$s znajduje się w Twojej sieci lokalnej. Android blokuje połączenie, dopóki nie zezwolisz Amethyst na łączenie się z urządzeniami w Twojej sieci.</string>
     <string name="local_network_permission_allow">Zezwól</string>

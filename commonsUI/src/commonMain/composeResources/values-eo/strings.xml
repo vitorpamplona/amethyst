@@ -6439,6 +6439,22 @@
     <string name="git_repo_push_first_get_ngit">Akiri ngit</string>
     <string name="profile_tab_repos">Deponejoj</string>
     <string name="profile_tab_lists">Listoj</string>
+    <string name="profile_tab_more">Pli</string>
+    <string name="profile_stat_zapped">%1$s zapitaj</string>
+    <string name="profile_followed_by_one">Sekvata de %1$s</string>
+    <string name="profile_followed_by_two">Sekvata de %1$s kaj %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Sekvata de %1$s, %2$s kaj %3$d alia, kiun vi sekvas</item>
+        <item quantity="other">Sekvata de %1$s, %2$s kaj %3$d aliaj, kiujn vi sekvas</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Sekvata de %1$s kaj %2$d alia, kiun vi sekvas</item>
+        <item quantity="other">Sekvata de %1$s kaj %2$d aliaj, kiujn vi sekvas</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Sekvata de %1$d persono, kiun vi sekvas</item>
+        <item quantity="other">Sekvata de %1$d personoj, kiujn vi sekvas</item>
+    </plurals>
     <string name="draft">Malneto</string>
     <string name="bounty_label">Premio</string>
     <string name="add_follow_set_to_favorites">Aldoni sekvaron al plej ŝatataj fluoj</string>

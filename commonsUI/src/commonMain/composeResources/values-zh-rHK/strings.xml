@@ -6168,6 +6168,19 @@
     <string name="git_repo_push_first_get_ngit">取得 ngit</string>
     <string name="profile_tab_repos">儲存庫</string>
     <string name="profile_tab_lists">清單</string>
+    <string name="profile_tab_more">更多</string>
+    <string name="profile_stat_zapped">已打賞 %1$s</string>
+    <string name="profile_followed_by_one">%1$s 追蹤了</string>
+    <string name="profile_followed_by_two">%1$s 和 %2$s 追蹤了</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="other">%1$s、%2$s 和你追蹤的另外 %3$d 人追蹤了</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="other">%1$s 和你追蹤的另外 %2$d 人追蹤了</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="other">你追蹤的 %1$d 人追蹤了</item>
+    </plurals>
     <string name="draft">草稿</string>
     <string name="bounty_label">賞金</string>
     <string name="add_follow_set_to_favorites">將追蹤清單加入收藏動態</string>

@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.combineTransform
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -116,6 +117,25 @@ class UserCardsCache : UserDependencies {
         }.map {
             (it?.note?.event as? UserAssertionEvent)?.rank()
         }.flowOn(Dispatchers.IO)
+
+    /**
+     * The sats this user received, as the follower-count provider's card says, or the rank
+     * provider's when that one has none. Null when neither card carries `zap_amt_recd`.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun zapAmountReceivedFlow(trustProviderList: TrustProviderListState): Flow<Long?> =
+        combine(receivedCards, trustProviderList.liveUserFollowerCount, trustProviderList.liveUserRankProvider) { cards, followers, rank ->
+            listOfNotNull(followers, rank).mapNotNull { provider -> cards.entries.firstOrNull { it.key.pubkeyHex == provider.pubkey }?.value }.distinct()
+        }.flatMapLatest { notes ->
+            if (notes.isEmpty()) {
+                flowOf(null)
+            } else {
+                combine(notes.map { it.flow().metadata.stateFlow }) { states ->
+                    states.firstNotNullOfOrNull { (it.note.event as? UserAssertionEvent)?.zapAmountReceived()?.takeIf { sats -> sats > 0 } }
+                }
+            }
+        }.distinctUntilChanged()
+            .flowOn(Dispatchers.IO)
 
     private val formatter = PlatformNumberFormatter()
 

@@ -6389,6 +6389,22 @@
     <string name="git_repo_push_first_get_ngit">ngit'ni olish</string>
     <string name="profile_tab_repos">Repozitoriylar</string>
     <string name="profile_tab_lists">Ro'yxatlar</string>
+    <string name="profile_tab_more">Yana</string>
+    <string name="profile_stat_zapped">%1$s zap</string>
+    <string name="profile_followed_by_one">%1$s kuzatadi</string>
+    <string name="profile_followed_by_two">%1$s va %2$s kuzatadi</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">%1$s, %2$s va siz kuzatadigan yana %3$d kishi kuzatadi</item>
+        <item quantity="other">%1$s, %2$s va siz kuzatadigan yana %3$d kishi kuzatadi</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">%1$s va siz kuzatadigan yana %2$d kishi kuzatadi</item>
+        <item quantity="other">%1$s va siz kuzatadigan yana %2$d kishi kuzatadi</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Siz kuzatadigan %1$d kishi kuzatadi</item>
+        <item quantity="other">Siz kuzatadigan %1$d kishi kuzatadi</item>
+    </plurals>
     <string name="draft">Qoralama</string>
     <string name="bounty_label">Mukofot</string>
     <string name="add_follow_set_to_favorites">Kuzatuv to'plamini sevimli lentalarga qo'shish</string>

@@ -10979,6 +10979,28 @@
     <string name="llama_garden_all_models">Všechny torrenty modelů</string>
     <string name="language_system_default">Podle systému</string>
     <string name="profile_tab_lists">Seznamy</string>
+    <string name="profile_tab_more">Více</string>
+    <string name="profile_stat_zapped">%1$s zapnuto</string>
+    <string name="profile_followed_by_one">Sleduje %1$s</string>
+    <string name="profile_followed_by_two">Sledují %1$s a %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Sledují %1$s, %2$s a %3$d další, koho sledujete</item>
+        <item quantity="few">Sledují %1$s, %2$s a %3$d další, které sledujete</item>
+        <item quantity="many">Sledují %1$s, %2$s a %3$d dalších, které sledujete</item>
+        <item quantity="other">Sledují %1$s, %2$s a %3$d dalších, které sledujete</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Sledují %1$s a %2$d další, koho sledujete</item>
+        <item quantity="few">Sledují %1$s a %2$d další, které sledujete</item>
+        <item quantity="many">Sledují %1$s a %2$d dalších, které sledujete</item>
+        <item quantity="other">Sledují %1$s a %2$d dalších, které sledujete</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Sleduje %1$d člověk, kterého sledujete</item>
+        <item quantity="few">Sledují %1$d lidé, které sledujete</item>
+        <item quantity="many">Sleduje %1$d lidí, které sledujete</item>
+        <item quantity="other">Sleduje %1$d lidí, které sledujete</item>
+    </plurals>
     <plurals name="audience_count_with_private">
         <item quantity="one">%1$d · %2$d soukromý</item>
         <item quantity="few">%1$d · %2$d soukromí</item>
