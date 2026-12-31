@@ -751,6 +751,54 @@ running for the first time (those two boots without the trained cache ran at 42 
 106 to 120 ms, against 60 fps and 42 to 47 with it), and the feed itself (the image that ran 31 to 49 fps
 in the morning ran 59 to 61 that evening).
 
+## What a card allocates
+
+`CardScrollBenchmark` (warm pass, 250 notes of a fixed corpus of 826) now counts bytes as well as time:
+
+| KB a note | UI thread | every thread | collections |
+|---|---|---|---|
+| before | 885 | 1,162 | 11, 114 ms |
+| one coroutine for each observed flow | 748 | 987 | 9, 99 ms |
+| and no ripple until a press, one shared cancellation | 677 | 898 | 9, 85 ms |
+| and no robot or menu until one shows | 657 | 920 | 10, 95 ms |
+| and one subscription a card, no idle effects | 625 | 879 | 10, 77 ms |
+| and collectors started in place | 620 | 877 | 10, 84 ms |
+
+The last three rows are medians (of four, four and two runs; the UI thread's vary by 3% at most, every
+thread's by 7%), the others are single runs, so read a small difference with care. The last two rows also
+took the mean frame's work from 9.0 to 8.55 ms and the late frames from about 135 to 100 of 1,000. Both are shared code, so Android and iOS
+allocate less too, but only the desktop was measured.
+
+- **Observed flows.** Coroutines were 29% of the UI thread's garbage. A card observes about 25 flows, and
+  AndroidX's `collectAsStateWithLifecycle` runs three nested coroutines and a mutex for each.
+  `commons.ui.state.collectAsStateWithLifecycle` runs one, with the same behaviour
+  (`CollectAsStateWithLifecycleTest` checks it against AndroidX). Cards, feeds and chats use it;
+  a screen that observes a handful of flows has no reason to.
+- **Ripples.** `clickable` makes its ripple on the first press only if it gets `interactionSource = null`.
+  `ClickableBox` and the reaction row passed a remembered one, so every button attached a ripple node and a
+  coroutine listening for presses.
+
+- **Robots.** Every avatar built Compose's vector painter for its robohash, an object for each path, though
+  a picture usually covers it. `rememberRobohashPainter` builds nothing until it is drawn, then shares the
+  bitmap with the same person's other avatars (`RobohashPainterTest` compares it with Compose's).
+- **Closed menus.** `RoundedDropdownMenu` composes nothing until it first opens.
+- **Subscriptions.** A note's edits, timestamps and reaction row each subscribed it, and its author's
+  picture, score and name each subscribed them. `InnerNoteWithReactions` now subscribes both once and
+  provides them (`LocalEventFinderSubscribedNote`, `LocalUserFinderSubscribedUser`): 33 subscriptions in
+  five notes became 15.
+- **Idle effects.** Nearly no note has an edit, an OpenTimestamps proof, a zap or a nameless relay signer,
+  but every card started the coroutines for each. They start with the first one now: 90 effects became 44.
+- **Pending taps.** Four a card, read from snapshot state (`PendingActions.entryShown`), not collected.
+- **Starting collectors.** `CoroutineStart.UNDISPATCHED`: no task queued on the UI thread for each flow.
+
+To find repeats like these, sampling is no help, since the cost is spread thin: build `commonsUI` with
+`composeCompiler { includeSourceInformation = true }`, provide a `LocalInspectionTables` set in the
+benchmark's scene and count the groups of one card.
+
+What is left is mostly Compose's own: before the last two rows, the runtime 28%, coroutines 20%, layout nodes 11%, text 10%.
+The crossfades are not a candidate: they already build nothing until their target changes, and their own
+cost does not show in the profile.
+
 ## Next
 
 1. **Count first loads apart from misses** in the summary: `img_mem_pct` mixes them, which is what

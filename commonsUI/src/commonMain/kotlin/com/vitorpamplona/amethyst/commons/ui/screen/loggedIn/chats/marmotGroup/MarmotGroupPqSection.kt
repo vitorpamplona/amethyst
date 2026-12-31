@@ -42,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -80,6 +79,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotDevi
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotPq.ConfirmPqKeyDialog
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotPq.PqAlertRow
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotPq.PqPeerName
+import com.vitorpamplona.amethyst.commons.ui.state.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.marmot.appComponents.accountIdentityProof.PeerPqKeyPins
