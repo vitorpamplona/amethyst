@@ -91,6 +91,9 @@ import kotlin.contracts.contract
  * kind whose carded shape is the usual one ([KINDS_USUALLY_WITH_A_CARD]) is shown unless the event it
  * embeds proves otherwise.
  *
+ * A kind 16 without a signature is not a repost: Open Markets sends its orders as unsigned kind 16
+ * messages inside a gift wrap, private between the buyer and the seller. No feed may show one.
+ *
  * Conservative: a repost that declares no boosted `k` kind is assumed renderable
  * — we only hide when we can positively prove the inner kind is unknown.
  *
@@ -102,6 +105,7 @@ import kotlin.contracts.contract
 fun Event?.isRenderableRepost(): Boolean {
     contract { returns(true) implies (this@isRenderableRepost != null) }
     if (this !is BaseRepostEvent) return false
+    if (this is GenericRepostEvent && sig.isEmpty()) return false
     val boostedKind = boostedKind()
     if (boostedKind != null && boostedKind in KINDS_WITH_A_CARD_BY_CLASS) return embeddedEvent()?.hasACardOfItsShape() == true
     if (boostedKind != null && boostedKind in KINDS_USUALLY_WITH_A_CARD) return embeddedEvent()?.hasACardOfItsShape() ?: true

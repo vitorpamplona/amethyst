@@ -97,7 +97,8 @@ class KindEventsFeedFilter(
 
     private fun isOfKind(note: Note): Boolean = note.event?.kind == kind && (!atAddress || note is AddressableNote)
 
-    private fun accept(note: Note): Boolean = isOfKind(note) && NipsOnNostr.isListable(note, account)
+    // An unsigned rumor was sent privately (an order on kind 16 or 17): never a public sample.
+    private fun accept(note: Note): Boolean = isOfKind(note) && !note.isPrivateRumor() && NipsOnNostr.isListable(note, account)
 
     override fun sort(items: Set<Note>): List<Note> = items.sortedByDefaultFeedOrder()
 }
