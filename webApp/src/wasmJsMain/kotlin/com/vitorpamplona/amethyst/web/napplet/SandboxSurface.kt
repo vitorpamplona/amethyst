@@ -53,6 +53,8 @@ import kotlinx.coroutines.withContext
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 
 /**
  * The app's canvas as the browser sees it. Compose draws everything on one canvas, so nothing tells an
@@ -336,9 +338,11 @@ private class SandboxPlacement(
     }
 
     /**
-     * A rectangle of the page, a pixel wider all round, as a closed SVG path in the frame's pixels.
-     * Kept within what shows of the frame, sideways and [inside] its bars: the clip's evenodd fill
-     * would show any part of a hole outside it.
+     * A rectangle of the page, in to whole pixels, as a closed SVG path in the frame's pixels. Its
+     * edges are the first free pixels [boundary] found, so it is rounded inwards: what floats must
+     * draw its own edge (the Observer's cards sit on the paper's colour), and no ring of nothing
+     * shows around it. Kept within what shows of the frame, sideways and [inside] its bars: the
+     * clip's evenodd fill would show any part of a hole outside it.
      */
     private fun hole(
         l: Double,
@@ -347,10 +351,10 @@ private class SandboxPlacement(
         b: Double,
         inside: ClosedFloatingPointRange<Double>,
     ): String {
-        val x0 = (l - 1).coerceAtLeast(seenLeft) - left
-        val y0 = (t - 1).coerceAtLeast(inside.start) - top
-        val x1 = (r + 1).coerceAtMost(seenRight) - left
-        val y1 = (b + 1).coerceAtMost(inside.endInclusive) - top
+        val x0 = ceil(l).coerceAtLeast(seenLeft) - left
+        val y0 = ceil(t).coerceAtLeast(inside.start) - top
+        val x1 = floor(r).coerceAtMost(seenRight) - left
+        val y1 = floor(b).coerceAtMost(inside.endInclusive) - top
         return "M$x0 ${y0}H${x1}V${y1}H${x0}Z"
     }
 

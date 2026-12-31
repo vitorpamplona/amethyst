@@ -615,11 +615,15 @@ fun FrontPageScreen(
                 // over the foot of the paper, at a reading width. The cards and the gaps between them
                 // take the pointer, so a tap on a card's empty space never falls through to the paper
                 // under it, and the web's frame, which asks the pointer what covers it, leaves them a hole.
+                // That hole is the column's rectangle, so the column draws the paper's colour behind its
+                // cards: the rounded corners and the gaps read as paper, not as whatever the web page
+                // has under its canvas.
                 Column(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .then(readable)
                         .padding(12.dp)
+                        .background(Newsprint)
                         .pointerInput(Unit) {},
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
