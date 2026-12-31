@@ -20,12 +20,14 @@
  */
 package com.vitorpamplona.amethyst.commons.marmot.devices
 
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.CompromiseWarningItem
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceLinkEndReason
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceLinkPrompt
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevicesSnapshot
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.NewDeviceLinkState
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.SasSymbol
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.SignIn
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupSignIns
 import com.vitorpamplona.marmot.features.deviceGroup.MarmotDeviceGroupManager.SignInClass
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -167,15 +169,49 @@ class DeviceGroupAttentionTest {
     }
 
     @Test
-    fun onlyNewSignInsAsk() {
+    fun newSignInsAskFirstThenEarlierOnes() {
         val new = SignIn(a, 200, SignInClass.NEW_SIGN_IN)
         val earlier = SignIn(b, 300, SignInClass.ALREADY_SIGNED_IN)
-        val rejected = SignIn("c".repeat(64), 400, SignInClass.REJECTED)
-        val s = MarmotDevicesSnapshot(signIns = listOf(new, earlier, rejected))
+        val rejected = SignIn("c".repeat(64), 400, SignInClass.REJECTED, state = DeviceGroupSignIns.State.REJECTED)
+        // Linked: no link offer in the way, so "Do you still have it?" follows "Was this you?".
+        val s = MarmotDevicesSnapshot(linked = true, signIns = listOf(new, earlier, rejected))
         assertEquals(new, attention(s).signIn)
-        assertNull(attention(s, signIns = setOf(a)).signIn)
+        assertEquals(earlier, attention(s, signIns = setOf(a)).signIn)
+        assertNull(attention(s, signIns = setOf(a, b)).signIn)
+        // One no longer signed in, or answered on another device, asks nothing.
+        assertNull(attention(s.copy(signIns = listOf(new.copy(signedIn = false), earlier.copy(state = DeviceGroupSignIns.State.LINKED_ELSEWHERE)))).signIn)
         // "That was me" earlier: never asked again.
         assertNull(attention(s.copy(signIns = listOf(new.copy(confirmed = true)))).signIn)
+    }
+
+    @Test
+    fun aDeviceNotLinkedYetIsOfferedALinkBeforeEarlierSignInsAsk() {
+        val earlier = SignIn(b, 300, SignInClass.ALREADY_SIGNED_IN)
+        val s = MarmotDevicesSnapshot(signIns = listOf(earlier), signInsChecked = true)
+        val offer = attention(s)
+        assertTrue(offer.linkOffer)
+        assertNull(offer.signIn)
+        // Waved off: then the earlier sign-in asks.
+        assertEquals(earlier, attention(s.copy(linkOfferDismissed = true)).signIn)
+        // No offer once linked, or before the account's KeyPackages were read.
+        assertFalse(attention(s.copy(linked = true)).linkOffer)
+        assertFalse(attention(s.copy(signInsChecked = false)).linkOffer)
+    }
+
+    @Test
+    fun theCompromiseWarningComesBeforeAnyPrompt() {
+        val warning = listOf(CompromiseWarningItem(rejectedSignIn = true, slot = b, occurredAt = 5))
+        val s =
+            MarmotDevicesSnapshot(
+                linked = true,
+                compromiseWarning = warning,
+                prompts = listOf(DeviceLinkPrompt(a, null, 100, DeviceLinkPrompt.State.Preparing)),
+                signIns = listOf(SignIn(a, 200, SignInClass.NEW_SIGN_IN)),
+            )
+        assertEquals(DeviceGroupAttention(compromise = warning), attention(s))
+        // A sibling's unlinking still says so first; once its notice was seen there, nothing.
+        assertEquals(DeviceGroupAttention(unlinked = true), attention(s.copy(unlinked = true)))
+        assertEquals(DeviceGroupAttention(), attention(s.copy(unlinked = true, unlinkedSeen = true)))
     }
 
     @Test

@@ -41,6 +41,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,9 +65,13 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_remaining_chats
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_already_linked
+import com.vitorpamplona.amethyst.commons.resources.marmot_link_auth_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_compare_body
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_compare_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_competing
+import com.vitorpamplona.amethyst.commons.resources.marmot_link_consent_body
+import com.vitorpamplona.amethyst.commons.resources.marmot_link_consent_continue
+import com.vitorpamplona.amethyst.commons.resources.marmot_link_consent_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_done
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_answered_elsewhere
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_cancelled
@@ -94,6 +99,8 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_link_no_match
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_pq_settings
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_preparing
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_rate_limited
+import com.vitorpamplona.amethyst.commons.resources.marmot_link_rate_limited_hint
+import com.vitorpamplona.amethyst.commons.resources.marmot_link_request_ignore
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_start_failed
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_starting
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_title_existing
@@ -111,8 +118,10 @@ import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.privacylock.rememberDeviceAuthenticator
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.marmot.appComponents.DeviceEntryV1
 import org.jetbrains.compose.resources.StringResource
 
 /**
@@ -171,7 +180,8 @@ fun MarmotDeviceLinkScreen(
 fun MarmotDeviceLinkContent(
     role: DeviceLinkRole,
     state: DeviceLinkScreenState,
-    onConfirm: (label: String) -> Unit,
+    /** "They match", with the new device's name and roster settings (`DeviceEntryV1` bits) when this device approves. */
+    onConfirm: (label: String, settings: Int) -> Unit,
     onReject: () -> Unit,
     onCancel: () -> Unit,
     onRetry: () -> Unit,
@@ -224,6 +234,14 @@ fun MarmotDeviceLinkContent(
 
             is DeviceLinkScreenState.RateLimited -> {
                 Outcome(MaterialSymbols.Schedule, MaterialTheme.colorScheme.error, null, stringRes(Res.string.marmot_link_rate_limited))
+                // Requests this device did not start, again and again, are the sign of someone else signed in.
+                Text(
+                    stringRes(Res.string.marmot_link_rate_limited_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(max = 480.dp),
+                )
             }
 
             is DeviceLinkScreenState.Linked -> {
@@ -279,11 +297,21 @@ fun MarmotDeviceLinkContent(
 private fun Compare(
     role: DeviceLinkRole,
     state: DeviceLinkScreenState.Comparing,
-    onConfirm: (String) -> Unit,
+    onConfirm: (String, Int) -> Unit,
     onReject: () -> Unit,
 ) {
+    // The device that approves shows the code only after the user says they started the link and passes
+    // the platform's screen lock (`device-group.md` "Linking"): the code is what lets another device in.
+    var revealed by rememberSaveable(state.sessionId) { mutableStateOf(role == DeviceLinkRole.NEW_DEVICE) }
+    if (!revealed) {
+        LinkConsent(onContinue = { revealed = true }, onReject = onReject)
+        return
+    }
+
     val defaultLabel = stringRes(Res.string.marmot_link_label_default)
     var label by rememberSaveable(state.sessionId) { mutableStateOf(defaultLabel) }
+    var addToAllChats by rememberSaveable(state.sessionId) { mutableStateOf(true) }
+    var bringHistory by rememberSaveable(state.sessionId) { mutableStateOf(true) }
 
     Text(stringRes(Res.string.marmot_link_compare_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
     Text(
@@ -303,6 +331,16 @@ private fun Compare(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
             )
         }
+        Column(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
+            DeviceSettingSwitches(
+                addToAllChats = addToAllChats,
+                bringHistory = bringHistory,
+                keepWhileInactive = false,
+                onAddToAllChats = { addToAllChats = it },
+                onBringHistory = { bringHistory = it },
+                onKeepWhileInactive = null,
+            )
+        }
     }
     if (!state.canConfirm) {
         Text(stringRes(Res.string.marmot_link_wait_to_confirm), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -313,9 +351,47 @@ private fun Compare(
             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
         ) { Text(stringRes(Res.string.marmot_link_no_match)) }
         Button(
-            onClick = { onConfirm(label.trim().ifEmpty { defaultLabel }) },
+            onClick = {
+                val settings =
+                    (if (addToAllChats) DeviceEntryV1.ADD_TO_ALL_CHATS else 0) or
+                        (if (bringHistory) DeviceEntryV1.BRING_HISTORY else 0)
+                onConfirm(label.trim().ifEmpty { defaultLabel }, settings)
+            },
             enabled = state.canConfirm,
         ) { Text(stringRes(Res.string.marmot_link_match)) }
+    }
+}
+
+/** Before the code: "did you start this?", then the platform's screen lock. */
+@Composable
+private fun LinkConsent(
+    onContinue: () -> Unit,
+    onReject: () -> Unit,
+) {
+    val authenticator = rememberDeviceAuthenticator()
+    val authTitle = stringRes(Res.string.marmot_link_auth_title)
+    var error by remember { mutableStateOf<String?>(null) }
+
+    Icon(symbol = MaterialSymbols.Security, contentDescription = null, modifier = Modifier.padding(top = 24.dp).size(56.dp), tint = MaterialTheme.colorScheme.primary)
+    Text(stringRes(Res.string.marmot_link_consent_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+    Text(
+        stringRes(Res.string.marmot_link_consent_body),
+        style = MaterialTheme.typography.bodyLarge,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.widthIn(max = 480.dp),
+    )
+    error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center) }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedButton(
+            onClick = onReject,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        ) { Text(stringRes(Res.string.marmot_link_request_ignore)) }
+        Button(
+            onClick = {
+                error = null
+                authenticator.authenticate(authTitle, onApproved = onContinue, onError = { title, message -> error = "$title: $message" })
+            },
+        ) { Text(stringRes(Res.string.marmot_link_consent_continue)) }
     }
 }
 

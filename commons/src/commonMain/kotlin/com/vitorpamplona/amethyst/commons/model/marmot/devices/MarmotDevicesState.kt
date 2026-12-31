@@ -23,7 +23,9 @@ package com.vitorpamplona.amethyst.commons.model.marmot.devices
 import androidx.compose.runtime.Immutable
 import com.vitorpamplona.marmot.appComponents.DeviceEntryV1
 import com.vitorpamplona.marmot.appComponents.DeviceStatusV1
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupSignIns
 import com.vitorpamplona.marmot.features.deviceGroup.MarmotDeviceGroupManager
+import com.vitorpamplona.marmot.features.deviceGroup.SignInBook
 import com.vitorpamplona.marmot.features.devicePairing.CancelReason
 import com.vitorpamplona.marmot.features.devicePairing.PairingEndReason
 import com.vitorpamplona.marmot.features.devicePairing.SasEmoji
@@ -230,6 +232,8 @@ data class LinkedDevice(
     val addToAllChats: Boolean,
     val bringHistory: Boolean,
     val lastActiveAt: Long?,
+    /** Never removed for inactivity (`Inactive devices`). */
+    val keepWhileInactive: Boolean = false,
     /**
      * In a post-quantum device group: the SHA-256 of the post-quantum account key this device's leaf
      * carries (`0x8011`), null when it carries none. Always null in a classical device group.
@@ -259,6 +263,7 @@ data class LinkedDevice(
             addToAllChats = entry.addToAllChats,
             bringHistory = (entry.settings and DeviceEntryV1.BRING_HISTORY) != 0,
             lastActiveAt = lastActiveAt,
+            keepWhileInactive = entry.keepWhileInactive,
             pqKeyHash = pqKeyHash,
             sameAccountKey = sameAccountKey,
             historyKeyBytes = entry.historyKey?.let { it.length / 2 },
@@ -270,11 +275,58 @@ data class LinkedDevice(
 @Immutable
 data class SignIn(
     val slot: HexKey,
+    /** When it last published (its newest KeyPackage). */
     val publishedAt: Long,
     val kind: MarmotDeviceGroupManager.SignInClass,
-    /** This device's user said it was theirs ("That was me"): listed, never asked about again. */
+    /** This device's user answered Not now ("That was me"): listed, never asked about again. */
     val confirmed: Boolean = false,
-)
+    /** Its earliest publication this device saw. */
+    val appearedAt: Long = publishedAt,
+    /** The client name it reports for itself; empty when none. Display only. */
+    val client: String = "",
+    /** The last complete check found a KeyPackage in its slot; false: "no longer signed in". */
+    val signedIn: Boolean = true,
+    val state: DeviceGroupSignIns.State = if (confirmed) DeviceGroupSignIns.State.NOT_NOW else DeviceGroupSignIns.State.PROMPT,
+    /** This device once linked the slot and its roster no longer lists it: context, not proof. */
+    val previouslyLinkedHere: Boolean = false,
+) {
+    /** The first check found it: the account was signed in there before this device ("Do you still have it?"). */
+    val beforeThisDevice: Boolean get() = kind == MarmotDeviceGroupManager.SignInClass.ALREADY_SIGNED_IN
+
+    /** Still waiting for this user's answer. */
+    val asks: Boolean get() = state == DeviceGroupSignIns.State.PROMPT && !confirmed
+
+    /** Another device answered it (linked or rejected) while it waited here. */
+    val answeredElsewhere: Boolean get() = state == DeviceGroupSignIns.State.LINKED_ELSEWHERE || state == DeviceGroupSignIns.State.REJECTED_ELSEWHERE
+
+    companion object {
+        fun of(listed: DeviceGroupSignIns.Listed) =
+            SignIn(
+                slot = listed.slot,
+                publishedAt = listed.lastSeenAt,
+                kind = listed.kind,
+                confirmed = listed.state == DeviceGroupSignIns.State.NOT_NOW,
+                appearedAt = listed.appearedAt,
+                client = listed.client,
+                signedIn = listed.signedIn,
+                state = listed.state,
+                previouslyLinkedHere = listed.previouslyLinkedHere,
+            )
+    }
+}
+
+/** One thing the compromise warning gathers (`device-group.md` "The warning"), for the UI to word. */
+@Immutable
+data class CompromiseWarningItem(
+    /** True: a sign-in someone answered "This wasn't me"; false: a KeyPackage this device did not make, found in its own slot. */
+    val rejectedSignIn: Boolean,
+    val slot: HexKey,
+    val occurredAt: Long,
+) {
+    companion object {
+        fun of(item: SignInBook.WarningItem) = CompromiseWarningItem(item.reason == SignInBook.Reason.REJECTED_SIGN_IN, item.slot, item.occurredAt)
+    }
+}
 
 /**
  * The account post-quantum key's transfer in this device's device group (kind 478,
@@ -339,4 +391,17 @@ data class MarmotDevicesSnapshot(
     val keyRefreshOverdue: Boolean = false,
     /** The post-quantum account key's transfer; null when this device is in no device group. */
     val pqKeyShare: AccountPqKeyShare? = null,
+    /**
+     * The open compromise warning: rejections and foreign KeyPackages this device's user has not
+     * seen. Empty when none is open.
+     */
+    val compromiseWarning: List<CompromiseWarningItem> = emptyList(),
+    /** How many of the approver's chats take no same-account Add, so stayed on the other devices (marmot#527); null without a report. */
+    val closedChats: Long? = null,
+    /** The user saw the "unlinked" notice on this device (kept across restarts). */
+    val unlinkedSeen: Boolean = false,
+    /** The account's KeyPackages were read at least once ("first check"): a device not linked yet knows whether others exist. */
+    val signInsChecked: Boolean = false,
+    /** The user dismissed the offer to link this device with the account's others. */
+    val linkOfferDismissed: Boolean = false,
 )

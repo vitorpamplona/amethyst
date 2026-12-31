@@ -53,6 +53,8 @@ enum class DeviceActionFailure {
     SIGN_IN,
     LINK,
     CLEAR_WORK,
+    SETTINGS,
+    RESET,
 }
 
 /**
@@ -126,6 +128,29 @@ class MarmotDevicesViewModel(
 
     /** "Not me": records that the sign-in in [slot] was not this user. */
     fun rejectSignIn(slot: HexKey) = run(DeviceActionFailure.SIGN_IN) { it.rejectSignIn(slot) }
+
+    /** Ends a sign-in prompt another device already answered. */
+    fun dismissSignIn(slot: HexKey) = run(DeviceActionFailure.SIGN_IN) { it.dismissSignIn(slot) }
+
+    /** "I understand" on the compromise warning: closed on this device until something new arrives. */
+    fun dismissCompromiseWarning() = run(DeviceActionFailure.SIGN_IN) { it.dismissCompromiseWarning() }
+
+    /** Changes one or more of [slot]'s settings on every device of the account. */
+    fun changeDeviceSettings(
+        slot: HexKey,
+        addToAllChats: Boolean? = null,
+        bringHistory: Boolean? = null,
+        keepWhileInactive: Boolean? = null,
+    ) = run(DeviceActionFailure.SETTINGS) { check(it.changeDeviceSettings(slot, addToAllChats, bringHistory, keepWhileInactive) != false) { "No relay confirmed the settings" } }
+
+    /** Discards this device's copy of its device group, so it can link afresh. */
+    fun resetLocalCopy() = run(DeviceActionFailure.RESET) { it.resetLocalCopy() }
+
+    /** The "This device was unlinked" notice was seen; it stays dismissed after a restart. */
+    fun dismissUnlinked() = run(DeviceActionFailure.SIGN_IN) { it.dismissUnlinked() }
+
+    /** "Not now" on the offer to link this device with the account's others. */
+    fun dismissLinkOffer() = run(DeviceActionFailure.SIGN_IN) { it.dismissLinkOffer() }
 
     /** "They don't match", or "Ignore" on the prompt. */
     fun rejectLink(sessionId: HexKey) = run(DeviceActionFailure.LINK) { it.rejectLink(sessionId) }
