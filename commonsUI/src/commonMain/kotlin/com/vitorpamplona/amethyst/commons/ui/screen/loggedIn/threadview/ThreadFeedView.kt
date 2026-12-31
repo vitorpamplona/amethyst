@@ -95,6 +95,7 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ClassifiedsOpenMarketsDetails
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ListingStatusBadge
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderProductCollection
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.OwnListingActions
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.RenderNipHeaderForThread
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.datasource.WatchNipSubscription
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeCommunityApprovalNeedStatus
@@ -1282,6 +1283,10 @@ private fun RenderClassifiedsReaderForThread(
             }
 
             ClassifiedsOpenMarketsDetails(noteEvent, accountViewModel, nav)
+
+            if (noteEvent.pubKey == accountViewModel.userProfile().pubkeyHex) {
+                OwnListingActions(noteEvent, accountViewModel, nav)
+            }
 
             Row(
                 Modifier

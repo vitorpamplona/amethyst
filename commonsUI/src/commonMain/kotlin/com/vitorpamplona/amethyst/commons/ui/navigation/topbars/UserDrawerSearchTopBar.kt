@@ -74,6 +74,8 @@ fun UserDrawerSearchTopBar(
     accountViewModel: AccountViewModel,
     nav: INav,
     baseFilter: SearchQuery?,
+    /** The screen's own buttons, before search. */
+    actions: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     ShorterTopAppBar(
@@ -88,6 +90,7 @@ fun UserDrawerSearchTopBar(
         },
         navigationIcon = { TopBarNavigationIcon(accountViewModel, nav) },
         actions = {
+            actions()
             IconButton(onClick = { nav.nav(searchRouteFor(baseFilter)) }) {
                 SearchIcon(modifier = Size22Modifier, MaterialTheme.colorScheme.placeholderText)
             }
