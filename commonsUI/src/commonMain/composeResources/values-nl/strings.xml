@@ -3188,6 +3188,10 @@
     <string name="my_emoji_list_title">Mijn emojilijst</string>
     <string name="my_emoji_list_explainer">Emojipakketten die je aan je selectie hebt toegevoegd (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Je hebt nog geen emojipakketten aan je lijst toegevoegd</string>
+    <string name="emoji_packs_in_use">In gebruik</string>
+    <string name="emoji_packs_in_use_explainer">Hun emoji verschijnen in je reacties en bij het typen van :</string>
+    <string name="emoji_packs_not_in_use">Niet in gebruik</string>
+    <string name="emoji_packs_not_in_use_explainer">Pakketten die je hebt gemaakt. Voeg er een toe om de emoji te gebruiken.</string>
     <string name="my_emoji_list_by_author">door %1$s</string>
     <string name="add_emoji_fab">Emoji toevoegen</string>
     <string name="emoji_add_dialog_title">Eigen emoji toevoegen</string>

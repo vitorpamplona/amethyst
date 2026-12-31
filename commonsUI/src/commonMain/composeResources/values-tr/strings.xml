@@ -1738,6 +1738,10 @@
     <string name="my_emoji_list_title">Emoji Listem</string>
     <string name="my_emoji_list_explainer">Seçiminize eklediğiniz emoji paketleri (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Henüz listenize hiç emoji paketi eklemediniz</string>
+    <string name="emoji_packs_in_use">Kullanımda</string>
+    <string name="emoji_packs_in_use_explainer">Emojileri tepkilerinde ve : yazdığında görünür</string>
+    <string name="emoji_packs_not_in_use">Kullanımda değil</string>
+    <string name="emoji_packs_not_in_use_explainer">Oluşturduğun paketler. Emojilerini kullanmak için birini ekle.</string>
     <string name="my_emoji_list_by_author">%1$s tarafından</string>
     <string name="add_emoji_fab">Emoji ekle</string>
     <string name="emoji_add_dialog_title">Özel emoji ekle</string>

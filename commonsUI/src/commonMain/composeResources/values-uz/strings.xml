@@ -1729,6 +1729,10 @@
     <string name="my_emoji_list_title">Mening emoji ro'yxatim</string>
     <string name="my_emoji_list_explainer">Tanlovingizga qo'shgan emoji to'lamlaringiz (NIP-51 tur 10030)</string>
     <string name="my_emoji_list_empty">Siz hali ro'yxatingizga hech qanday emoji to'plami qo'shmagansiz</string>
+    <string name="emoji_packs_in_use">Foydalanilmoqda</string>
+    <string name="emoji_packs_in_use_explainer">Ularning emojilari reaksiyalaringizda va : yozganingizda chiqadi</string>
+    <string name="emoji_packs_not_in_use">Foydalanilmayapti</string>
+    <string name="emoji_packs_not_in_use_explainer">Siz yaratgan to'plamlar. Emojilaridan foydalanish uchun birini qo'shing.</string>
     <string name="my_emoji_list_by_author">%1$s tomonidan</string>
     <string name="add_emoji_fab">Emoji qo'shish</string>
     <string name="emoji_add_dialog_title">Maxsus emoji qo'shish</string>

@@ -3172,6 +3172,10 @@
     <string name="my_emoji_list_title">Min emoji-lista</string>
     <string name="my_emoji_list_explainer">Emoji-paket som du har lagt till i ditt urval (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Du har inte lagt till några emoji-paket i din lista ännu</string>
+    <string name="emoji_packs_in_use">Används</string>
+    <string name="emoji_packs_in_use_explainer">Deras emojier visas i dina reaktioner och när du skriver :</string>
+    <string name="emoji_packs_not_in_use">Används inte</string>
+    <string name="emoji_packs_not_in_use_explainer">Paket som du har skapat. Lägg till ett för att använda dess emojier.</string>
     <string name="my_emoji_list_by_author">av %1$s</string>
     <string name="add_emoji_fab">Lägg till emoji</string>
     <string name="emoji_add_dialog_title">Lägg till anpassad emoji</string>

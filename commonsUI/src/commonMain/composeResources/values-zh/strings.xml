@@ -2198,6 +2198,10 @@
     <string name="my_emoji_list_title">我的表情列表</string>
     <string name="my_emoji_list_explainer">您添加到您选择的表情包 (NIP-51 类型10030)</string>
     <string name="my_emoji_list_empty">您还没有将任何表情包添加到列表</string>
+    <string name="emoji_packs_in_use">使用中</string>
+    <string name="emoji_packs_in_use_explainer">这些表情会出现在你的回应中，以及输入 : 时</string>
+    <string name="emoji_packs_not_in_use">未使用</string>
+    <string name="emoji_packs_not_in_use_explainer">你创建的表情包。添加后即可使用其中的表情。</string>
     <string name="my_emoji_list_by_author">作者：%1$s</string>
     <string name="add_emoji_fab">添加表情</string>
     <string name="emoji_add_dialog_title">添加自定义表情</string>

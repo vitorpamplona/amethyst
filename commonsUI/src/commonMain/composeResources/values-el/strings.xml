@@ -1717,6 +1717,10 @@
     <string name="my_emoji_list_title">Η Λίστα Emoji Μου</string>
     <string name="my_emoji_list_explainer">Πακέτα emoji που έχετε προσθέσει στην επιλογή σας (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Δεν έχετε προσθέσει ακόμη πακέτα emoji στη λίστα σας</string>
+    <string name="emoji_packs_in_use">Σε χρήση</string>
+    <string name="emoji_packs_in_use_explainer">Τα emoji τους εμφανίζονται στις αντιδράσεις σου και όταν πληκτρολογείς :</string>
+    <string name="emoji_packs_not_in_use">Εκτός χρήσης</string>
+    <string name="emoji_packs_not_in_use_explainer">Πακέτα που δημιούργησες. Πρόσθεσε ένα για να χρησιμοποιήσεις τα emoji του.</string>
     <string name="my_emoji_list_by_author">από %1$s</string>
     <string name="add_emoji_fab">Προσθήκη emoji</string>
     <string name="emoji_add_dialog_title">Προσθήκη προσαρμοσμένου emoji</string>

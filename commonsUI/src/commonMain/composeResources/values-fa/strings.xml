@@ -1745,6 +1745,10 @@
     <string name="my_emoji_list_title">فهرست ایموجی من</string>
     <string name="my_emoji_list_explainer">بسته‌های ایموجی که به انتخاب خود افزوده‌اید (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">هنوز هیچ بسته ایموجی‌ای به فهرست خود اضافه نکرده‌اید</string>
+    <string name="emoji_packs_in_use">در حال استفاده</string>
+    <string name="emoji_packs_in_use_explainer">ایموجی\u200cهای آن\u200cها در واکنش\u200cهای شما و هنگام تایپ : نمایش داده می\u200cشوند</string>
+    <string name="emoji_packs_not_in_use">بدون استفاده</string>
+    <string name="emoji_packs_not_in_use_explainer">بسته\u200cهایی که ساخته\u200cاید. یکی را اضافه کنید تا از ایموجی\u200cهایش استفاده کنید.</string>
     <string name="my_emoji_list_by_author">توسط %1$s</string>
     <string name="add_emoji_fab">افزودن ایموجی</string>
     <string name="emoji_add_dialog_title">افزودن ایموجی سفارشی</string>

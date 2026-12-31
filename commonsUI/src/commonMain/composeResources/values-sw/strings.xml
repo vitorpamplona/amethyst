@@ -1724,6 +1724,10 @@
     <string name="my_emoji_list_title">Orodha Yangu ya Emoji</string>
     <string name="my_emoji_list_explainer">Pakiti za emoji ulizoziongeza kwenye uteuzi wako (NIP-51 aina 10030)</string>
     <string name="my_emoji_list_empty">Bado hujaongeza pakiti zozote za emoji kwenye orodha yako</string>
+    <string name="emoji_packs_in_use">Zinatumika</string>
+    <string name="emoji_packs_in_use_explainer">Emoji zake huonekana kwenye maoni yako na unapoandika :</string>
+    <string name="emoji_packs_not_in_use">Hazitumiki</string>
+    <string name="emoji_packs_not_in_use_explainer">Vifurushi ulivyounda. Ongeza kimoja ili kutumia emoji zake.</string>
     <string name="my_emoji_list_by_author">na %1$s</string>
     <string name="add_emoji_fab">Ongeza emoji</string>
     <string name="emoji_add_dialog_title">Ongeza emoji maalum</string>

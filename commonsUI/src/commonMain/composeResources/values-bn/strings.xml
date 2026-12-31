@@ -1731,6 +1731,10 @@
     <string name="my_emoji_list_title">আমার ইমোজি তালিকা</string>
     <string name="my_emoji_list_explainer">আপনার নির্বাচনে যোগ করা ইমোজি প্যাক (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">আপনি এখনো আপনার তালিকায় কোনো ইমোজি প্যাক যোগ করেননি</string>
+    <string name="emoji_packs_in_use">ব্যবহারে আছে</string>
+    <string name="emoji_packs_in_use_explainer">এদের ইমোজি আপনার রিঅ্যাকশনে এবং : টাইপ করলে দেখা যায়</string>
+    <string name="emoji_packs_not_in_use">ব্যবহারে নেই</string>
+    <string name="emoji_packs_not_in_use_explainer">আপনার তৈরি প্যাক। এর ইমোজি ব্যবহার করতে একটি যোগ করুন।</string>
     <string name="my_emoji_list_by_author">%1$s কর্তৃক</string>
     <string name="add_emoji_fab">ইমোজি যোগ করুন</string>
     <string name="emoji_add_dialog_title">কাস্টম ইমোজি যোগ করুন</string>

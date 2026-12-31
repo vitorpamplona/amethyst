@@ -1686,6 +1686,10 @@
     <string name="my_emoji_list_title">Daftar Emoji Saya</string>
     <string name="my_emoji_list_explainer">Paket emoji yang telah Anda tambahkan ke pilihan Anda (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Anda belum menambahkan paket emoji apa pun ke daftar Anda</string>
+    <string name="emoji_packs_in_use">Digunakan</string>
+    <string name="emoji_packs_in_use_explainer">Emojinya muncul di reaksi Anda dan saat mengetik :</string>
+    <string name="emoji_packs_not_in_use">Tidak digunakan</string>
+    <string name="emoji_packs_not_in_use_explainer">Paket yang Anda buat. Tambahkan satu untuk memakai emojinya.</string>
     <string name="my_emoji_list_by_author">oleh %1$s</string>
     <string name="add_emoji_fab">Tambah emoji</string>
     <string name="emoji_add_dialog_title">Tambah emoji kustom</string>

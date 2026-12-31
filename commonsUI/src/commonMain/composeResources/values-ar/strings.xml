@@ -1845,6 +1845,10 @@
     <string name="my_emoji_list_title">قائمة الإيموجي الخاصة بي</string>
     <string name="my_emoji_list_explainer">حزم الإيموجي التي أضفتها إلى اختيارك (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">لم تضف أي حزم إيموجي إلى قائمتك بعد</string>
+    <string name="emoji_packs_in_use">قيد الاستخدام</string>
+    <string name="emoji_packs_in_use_explainer">تظهر رموزها التعبيرية في تفاعلاتك وعند كتابة :</string>
+    <string name="emoji_packs_not_in_use">غير مستخدمة</string>
+    <string name="emoji_packs_not_in_use_explainer">حزم أنشأتها. أضف واحدة لاستخدام رموزها التعبيرية.</string>
     <string name="my_emoji_list_by_author">بواسطة %1$s</string>
     <string name="add_emoji_fab">إضافة إيموجي</string>
     <string name="emoji_add_dialog_title">إضافة إيموجي مخصص</string>

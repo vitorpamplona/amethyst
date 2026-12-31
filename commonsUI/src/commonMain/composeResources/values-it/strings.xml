@@ -1708,6 +1708,10 @@
     <string name="my_emoji_list_title">La mia lista emoji</string>
     <string name="my_emoji_list_explainer">Pacchetti emoji aggiunti alla tua selezione (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Non hai ancora aggiunto nessun pacchetto emoji alla tua lista</string>
+    <string name="emoji_packs_in_use">In uso</string>
+    <string name="emoji_packs_in_use_explainer">I loro emoji compaiono nelle tue reazioni e quando digiti :</string>
+    <string name="emoji_packs_not_in_use">Non in uso</string>
+    <string name="emoji_packs_not_in_use_explainer">Pacchetti che hai creato. Aggiungine uno per usarne gli emoji.</string>
     <string name="my_emoji_list_by_author">di %1$s</string>
     <string name="add_emoji_fab">Aggiungi emoji</string>
     <string name="emoji_add_dialog_title">Aggiungi emoji personalizzata</string>

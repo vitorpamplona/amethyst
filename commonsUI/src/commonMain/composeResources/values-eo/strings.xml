@@ -1745,6 +1745,10 @@
     <string name="my_emoji_list_title">Mia Emodžio-Listo</string>
     <string name="my_emoji_list_explainer">Emodžio-pakoj kiujn vi aldonis al via elekto (NIP-51 tipo 10030)</string>
     <string name="my_emoji_list_empty">Vi ankoraŭ ne aldonis iujn ajn emodžio-pakojn al via listo</string>
+    <string name="emoji_packs_in_use">Uzataj</string>
+    <string name="emoji_packs_in_use_explainer">Iliaj emoĝioj aperas en viaj reagoj kaj kiam vi tajpas :</string>
+    <string name="emoji_packs_not_in_use">Ne uzataj</string>
+    <string name="emoji_packs_not_in_use_explainer">Pakoj, kiujn vi kreis. Aldonu unu por uzi ĝiajn emoĝiojn.</string>
     <string name="my_emoji_list_by_author">de %1$s</string>
     <string name="add_emoji_fab">Aldoni emodžion</string>
     <string name="emoji_add_dialog_title">Aldoni propran emodžion</string>

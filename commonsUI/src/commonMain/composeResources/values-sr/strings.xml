@@ -1754,6 +1754,10 @@
     <string name="my_emoji_list_title">Moja emoji lista</string>
     <string name="my_emoji_list_explainer">Emoji paketi koje ste dodali u svoju selekciju (NIP-51 vrsta 10030)</string>
     <string name="my_emoji_list_empty">Još niste dodali nijedan emoji paket na svoju listu</string>
+    <string name="emoji_packs_in_use">U upotrebi</string>
+    <string name="emoji_packs_in_use_explainer">Njihovi emojiji se prikazuju u vašim reakcijama i kada otkucate :</string>
+    <string name="emoji_packs_not_in_use">Nisu u upotrebi</string>
+    <string name="emoji_packs_not_in_use_explainer">Paketi koje ste napravili. Dodajte jedan da biste koristili njegove emojije.</string>
     <string name="my_emoji_list_by_author">od %1$s</string>
     <string name="add_emoji_fab">Dodaj emoji</string>
     <string name="emoji_add_dialog_title">Dodaj prilagođeni emoji</string>

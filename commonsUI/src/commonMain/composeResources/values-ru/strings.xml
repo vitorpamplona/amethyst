@@ -1791,6 +1791,10 @@
     <string name="my_emoji_list_title">Мой список эмодзи</string>
     <string name="my_emoji_list_explainer">Наборы эмодзи, добавленные в вашу подборку (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Вы ещё не добавили ни одного набора эмодзи в свой список</string>
+    <string name="emoji_packs_in_use">Используются</string>
+    <string name="emoji_packs_in_use_explainer">Их эмодзи появляются в ваших реакциях и при вводе :</string>
+    <string name="emoji_packs_not_in_use">Не используются</string>
+    <string name="emoji_packs_not_in_use_explainer">Наборы, которые вы создали. Добавьте набор, чтобы пользоваться его эмодзи.</string>
     <string name="my_emoji_list_by_author">от %1$s</string>
     <string name="add_emoji_fab">Добавить эмодзи</string>
     <string name="emoji_add_dialog_title">Добавить пользовательский эмодзи</string>
