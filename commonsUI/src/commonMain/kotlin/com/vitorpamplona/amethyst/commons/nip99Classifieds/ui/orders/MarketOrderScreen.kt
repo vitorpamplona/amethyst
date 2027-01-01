@@ -68,6 +68,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeToMessage
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.normalized
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MarketOrder
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MyOrders
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderAction
@@ -81,6 +82,7 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.MarketThumbna
 import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.notices.ui.renderText
 import com.vitorpamplona.amethyst.commons.notices.ui.text
+import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.market_action_acknowledge
 import com.vitorpamplona.amethyst.commons.resources.market_action_acknowledge_help
@@ -364,7 +366,7 @@ fun OrderContent(
         if (order.hasConflict) {
             order.versions.forEach { version ->
                 ItemsSection(order.copy(creation = version), accountViewModel, nav, null)
-                DeliverySection(version)
+                DeliverySection(version, accountViewModel)
                 version.amountInSats()?.let { AmountRow(Res.string.market_amount_ordered, it, isMain = true) }
                 OutlinedButton(onClick = { desk.chooseVersion(key, version.id) }, enabled = move?.isSending != true, modifier = Modifier.fillMaxWidth()) {
                     Text(stringRes(Res.string.market_version_choose))
@@ -372,7 +374,7 @@ fun OrderContent(
             }
         } else {
             ItemsSection(order, accountViewModel, nav, onReview.takeIf { order.myRole == OrderRole.BUYER && order.status == OrderStatus.COMPLETED })
-            order.creation?.let { DeliverySection(it) }
+            order.creation?.let { DeliverySection(it, accountViewModel) }
         }
         order.shippingDetails?.let { shipping ->
             FormSection(Res.string.market_shipping_section) {
@@ -679,7 +681,10 @@ private fun ItemsSection(
 
 /** Where the order goes and how to reach the buyer, as they wrote it, with one button to copy it. */
 @Composable
-private fun DeliverySection(creation: OrderCreationEvent) {
+private fun DeliverySection(
+    creation: OrderCreationEvent,
+    accountViewModel: AccountViewModel,
+) {
     val lines = remember(creation) { creation.addressLines() }
     val courierNote =
         creation
@@ -688,7 +693,7 @@ private fun DeliverySection(creation: OrderCreationEvent) {
             ?.trim()
             ?.ifEmpty { null }
     val contact = listOfNotNull(creation.phone()?.trim()?.ifEmpty { null }, creation.email()?.trim()?.ifEmpty { null })
-    val shippingName = shippingOptionName(creation)
+    val shippingName = shippingOptionName(creation, accountViewModel)
     if (lines.isEmpty() && courierNote == null && contact.isEmpty() && shippingName == null) return
     FormSection(Res.string.market_delivery) {
         FormCard {
@@ -708,11 +713,19 @@ private fun DeliverySection(creation: OrderCreationEvent) {
     }
 }
 
+/**
+ * What the seller calls the option the buyer picked, asked for when it isn't here yet. Only the
+ * seller's own: the buyer writes the address, and could name one that says anything.
+ */
 @Composable
-private fun shippingOptionName(creation: OrderCreationEvent): String? {
-    val option = creation.shippingOption() ?: return null
-    val note = remember(option) { LocalCache.getOrCreateAddressableNote(option) }
-    return (note.event as? ShippingOptionEvent)?.title()?.ifBlank { null }
+private fun shippingOptionName(
+    creation: OrderCreationEvent,
+    accountViewModel: AccountViewModel,
+): String? {
+    val address = remember(creation) { creation.shippingOption()?.normalized()?.takeIf { it.kind == ShippingOptionEvent.KIND && it.pubKeyHex == creation.merchant()?.lowercase() } } ?: return null
+    val note = remember(address) { LocalCache.getOrCreateAddressableNote(address) }
+    val option by observeNoteEvent<ShippingOptionEvent>(note, accountViewModel)
+    return option?.title()?.ifBlank { null }
 }
 
 /** Everything else this side may do, and the way to say that something went wrong. */
