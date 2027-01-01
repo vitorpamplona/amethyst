@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.service.pow
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /**
@@ -33,6 +35,7 @@ import kotlinx.serialization.Serializable
  * outbox relays, [REPLAY_RELAYS] publishes to [relayUrls], [REPLAY_SCHEDULE]
  * signs and parks the event in the scheduled-post store for [publishAtSec].
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class PersistedPoWJob(
     val id: String,
@@ -50,9 +53,14 @@ data class PersistedPoWJob(
     val recipientPubkeys: List<String> = emptyList(),
     /** [REPLAY_WRAPS]: expiration delta to stamp on each wrap. */
     val wrapExpirationDelta: Long? = null,
-    /** [REPLAY_BROADCAST] and [REPLAY_SCHEDULE]: the relay a post started from a relay's feed goes to. */
+    /**
+     * [REPLAY_BROADCAST] and [REPLAY_SCHEDULE]: the relay a post started from a relay's feed goes to.
+     * Left out when unset, so a job with no relay target writes the same bytes as before.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     val targetRelay: String? = null,
     /** With [targetRelay]: the post goes there alone, not to the outbox too. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     val targetExclusive: Boolean = false,
     val createdAtSec: Long = 0,
 ) {
