@@ -50,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,8 +64,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.model.nip02FollowLists.declaringRelay
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.accepts_up_to
 import com.vitorpamplona.amethyst.commons.resources.access_control
@@ -151,7 +154,9 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.contract
 
@@ -171,12 +176,13 @@ fun RelayAboutTab(
     nav: INav,
     modifier: Modifier = Modifier,
 ) {
-    val usedBy =
-        remember(relay) {
-            accountViewModel.account.declaredFollowsPerUsingRelay.value[relay]?.mapNotNull { hex ->
-                LocalCache.checkGetOrCreateUser(hex)
-            } ?: emptyList()
-        }
+    val usedBy by produceState(emptyList<User>(), relay, accountViewModel) {
+        value =
+            withContext(Dispatchers.Default) {
+                accountViewModel.account.kind3FollowList.userList.value
+                    .declaringRelay(relay)
+            }
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),

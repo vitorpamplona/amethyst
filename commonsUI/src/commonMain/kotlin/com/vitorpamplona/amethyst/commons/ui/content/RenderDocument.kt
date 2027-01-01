@@ -119,7 +119,9 @@ import com.vitorpamplona.amethyst.commons.ui.richtext.LocalRichTextSegmentRender
 import com.vitorpamplona.amethyst.commons.ui.richtext.RichTextInteractions
 import com.vitorpamplona.amethyst.commons.ui.richtext.RichTextSegmentRenderer
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.CompactMarkdownTextStyle
 import com.vitorpamplona.amethyst.commons.ui.theme.MarkdownTextStyle
+import com.vitorpamplona.amethyst.commons.ui.theme.compactMarkdownStyle
 import com.vitorpamplona.amethyst.commons.ui.theme.markdownStyle
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlin.reflect.KClass
@@ -148,6 +150,12 @@ val LocalDocumentCodeBlock = staticCompositionLocalOf<(@Composable (CodeBlock) -
 
 /** The color of inline code's chips, where the screen showing the document wants its own. */
 val LocalDocumentChipColor = staticCompositionLocalOf<Color?> { null }
+
+/**
+ * True where markdown sits inside a card under its own title (git issues, pull requests, patches):
+ * [RenderDocument] then draws it with [compactMarkdownStyle] instead of the article look.
+ */
+val LocalCompactMarkdown = staticCompositionLocalOf { false }
 
 /**
  * Draws a block of a type [RenderBlock] does not know. Formats register theirs in
@@ -230,12 +238,14 @@ fun RenderDocument(
         LocalRichTextSegmentRenderer provides segments,
         LocalRichTextInteractions provides interactions,
     ) {
-        ProvideTextStyle(MarkdownTextStyle) {
+        val compact = LocalCompactMarkdown.current
+        ProvideTextStyle(if (compact) CompactMarkdownTextStyle else MarkdownTextStyle) {
             // One group for the document's media, so the viewer closes into whichever one it ends on.
             ProvideZoomSourceGroup {
                 // Only media on the document's own top-level lines runs past the column (see TopLevel).
                 ProvideMediaBleed(0.dp) {
-                    RichText(modifier = modifier, style = MaterialTheme.colorScheme.markdownStyle) {
+                    val richTextStyle = if (compact) MaterialTheme.colorScheme.compactMarkdownStyle else MaterialTheme.colorScheme.markdownStyle
+                    RichText(modifier = modifier, style = richTextStyle) {
                         var headings = 0
                         document.blocks.forEach { block ->
                             if (block is Heading && anchors != null && block.anchor != null) {

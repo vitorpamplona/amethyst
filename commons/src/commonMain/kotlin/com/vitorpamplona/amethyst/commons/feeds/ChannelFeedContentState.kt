@@ -28,7 +28,9 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.service.BundledInsert
 import com.vitorpamplona.amethyst.commons.service.BundledUpdate
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.equalImmutableLists
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.flattenToSet
 import kotlinx.collections.immutable.ImmutableList
@@ -71,7 +73,13 @@ class ChannelFeedContentState(
         viewModelScope.launch(Dispatchers.IO) { refreshSuspended() }
     }
 
-    fun refreshSuspended() {
+    // A refresh and an insert each replace the shown list: at once, the later one to write would drop
+    // what the other brought.
+    private val refreshLock = KmpLock()
+
+    fun refreshSuspended() = refreshLock.withLock { refreshLocked() }
+
+    private fun refreshLocked() {
         isRefreshing.value = true
         try {
             lastFeedKey = localFilter.feedKey()
@@ -107,7 +115,9 @@ class ChannelFeedContentState(
         // TODO: Implement deletion of notes from the channel feed
     }
 
-    fun refreshFromOldState(newItems: Set<Note>) {
+    fun refreshFromOldState(newItems: Set<Note>) = refreshLock.withLock { refreshFromOldStateLocked(newItems) }
+
+    private fun refreshFromOldStateLocked(newItems: Set<Note>) {
         val oldNotesState = _feedContent.value
         if (oldNotesState is ChannelFeedState.Loaded) {
             val oldList = oldNotesState.feed.value.list
@@ -131,7 +141,7 @@ class ChannelFeedContentState(
             }
         } else {
             // Refresh Everything
-            refreshSuspended()
+            refreshLocked()
         }
     }
 

@@ -63,6 +63,12 @@ val UserMetadataForKeyKinds =
         AgentProfileEvent.KIND,
     )
 
+/**
+ * [ownRelays] are the asking accounts' own relays: the fallback for a missing profile while the
+ * relays that should have it are held back ([canDial] is false for them: they go through Tor, and
+ * Tor isn't up). A held relay neither answers nor fails, so without this a Tor that never connects
+ * left every such author without a name or a picture, next to connected relays that have them.
+ */
 fun filterUserMetadataForKey(
     authors: Set<User>,
     relayHints: HintIndexer,
@@ -71,23 +77,34 @@ fun filterUserMetadataForKey(
     since: (User, NormalizedRelayUrl) -> Long?,
     accountPubKey: HexKey? = null,
     localRelays: Set<NormalizedRelayUrl> = emptySet(),
+    ownRelays: Set<NormalizedRelayUrl> = emptySet(),
+    canDial: (NormalizedRelayUrl) -> Boolean = { true },
 ): List<RelayBasedFilter> {
+    // Asked once per relay: the same few relays come up for most users of a plan.
+    val heldRelays = mutableMapOf<NormalizedRelayUrl, Boolean>()
+
+    fun isHeld(relay: NormalizedRelayUrl) = heldRelays.getOrPut(relay) { !canDial(relay) }
+
     val perRelayUsers =
         mapOfSet {
             authors.forEach { key ->
                 val outbox = key.outboxRelays()
+                val missingMetadata = key.metadataOrNull()?.flow?.value == null
+
+                // Still to come: neither answered, nor failed, nor held back.
+                fun isPending(relay: NormalizedRelayUrl) = relay !in cannotConnectRelays && since(key, relay) == null && !isHeld(relay)
+
                 val relays =
                     when {
                         outbox == null -> {
                             key.allUsedRelays() + relayHints.hintsForKey(key.pubkeyHex) + indexRelays
                         }
 
-                        // Outbox is published but exhausted (every relay either EOSE'd
-                        // or is known-unreachable) and metadata is still missing —
+                        // Outbox is published but exhausted (every relay either EOSE'd,
+                        // is known-unreachable or is held back) and metadata is still missing —
                         // widen to indexers so a misconfigured outbox doesn't strand
                         // the user's profile.
-                        key.metadataOrNull()?.flow?.value == null &&
-                            outbox.all { it in cannotConnectRelays || since(key, it) != null } -> {
+                        missingMetadata && outbox.none(::isPending) -> {
                             outbox + indexRelays
                         }
 
@@ -98,6 +115,11 @@ fun filterUserMetadataForKey(
 
                 (relays - cannotConnectRelays).forEach {
                     add(it, key)
+                }
+                if (missingMetadata && relays.none(::isPending) && relays.any { it !in cannotConnectRelays && isHeld(it) }) {
+                    ownRelays.forEach {
+                        if (it !in cannotConnectRelays && !isHeld(it)) add(it, key)
+                    }
                 }
                 // Every user is also asked of the local relays, each from its own cursor there,
                 // even when no remote relay is reachable: offline is when they matter most.

@@ -43,6 +43,8 @@ class UserWatcherSubAssembler(
     client: INostrClient,
     val cache: ICacheProvider,
     val failureTracker: RelayOfflineTracker,
+    /** Whether a relay may be dialed now: false while it waits for Tor (see [filterUserMetadataForKey]). */
+    val canDial: (NormalizedRelayUrl) -> Boolean = { true },
     allKeys: () -> Set<UserFinderQueryState>,
 ) : BaseEoseManager<UserFinderQueryState>(client, allKeys) {
     /**
@@ -183,8 +185,10 @@ class UserWatcherSubAssembler(
                 .singleOrNull()
 
         val indexRelays = mutableSetOf<NormalizedRelayUrl>()
+        val ownRelays = mutableSetOf<NormalizedRelayUrl>()
         keys.mapTo(mutableSetOf()) { it.account }.forEach {
             indexRelays.addAll(it.indexRelays())
+            ownRelays.addAll(it.outboxHomeRelays())
         }
 
         val newFilters =
@@ -196,6 +200,8 @@ class UserWatcherSubAssembler(
                 ::since,
                 soleAccountPubKey,
                 localRelays = localRelays(),
+                ownRelays = ownRelays,
+                canDial = canDial,
             ).ifEmpty { null }
 
         sub.updateFilters(newFilters?.groupByRelay())

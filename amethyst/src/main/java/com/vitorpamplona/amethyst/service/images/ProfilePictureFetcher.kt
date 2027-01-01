@@ -146,6 +146,6 @@ class ProfilePictureFetcher(
         override fun key(
             data: ProfilePictureUrl,
             options: Options,
-        ): String = "profilepic_thumb_${data.url}"
+        ): String = data.thumbnailMemoryKey
     }
 }

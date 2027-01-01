@@ -695,8 +695,10 @@ sealed class Route {
 
     @Serializable object BrowseEmojiSets : Route()
 
+    /** A kind 30030 pack's page. [pubKeyHex] is its author; null opens the logged-in account's own. */
     @Serializable data class EmojiPackView(
         val dTag: String,
+        val pubKeyHex: HexKey? = null,
     ) : Route()
 
     @Serializable data class EmojiPackMetadataEdit(

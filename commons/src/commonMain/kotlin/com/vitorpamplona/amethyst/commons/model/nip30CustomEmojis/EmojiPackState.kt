@@ -26,7 +26,10 @@ import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.customEmojiUrlOrNull
+import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip01Core.signers.eventUpdate
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.selection.EmojiListEvent
@@ -68,16 +71,26 @@ class EmojiPackState(
     fun getEmojiListFlow(): StateFlow<NoteState> = emojiPackListNote.flow().metadata.stateFlow
 
     /**
-     * The addresses (`kind:pubkey:d`) of the packs in the emoji list, or empty while the list is not
-     * on this device. One shared set, so a screen of pack cards answers "is this one added?" with
-     * a lookup instead of a subscription and a tag scan per card.
+     * The addresses (`kind:pubkey:d`) of the packs in the emoji list, in the list's order (which is
+     * the picker's order), or empty while the list is not on this device. A list, not a set: a
+     * reorder changes nothing but the order, and a set would drop that update.
      */
-    val selectedPackIds: StateFlow<Set<String>> =
+    val selectedPackIdList: StateFlow<List<String>> =
         getEmojiListFlow()
-            .map { (it.note.event as? EmojiListEvent)?.emojiPackIds()?.toSet() ?: emptySet() }
+            .map { (it.note.event as? EmojiListEvent)?.emojiPackIds()?.distinct() ?: emptyList() }
             .distinctUntilChanged()
             .flowOn(Dispatchers.Default)
-            .stateIn(scope, SharingStarted.Eagerly, getEmojiList()?.emojiPackIds()?.toSet() ?: emptySet())
+            .stateIn(scope, SharingStarted.Eagerly, getEmojiList()?.emojiPackIds()?.distinct() ?: emptyList())
+
+    /**
+     * [selectedPackIdList] as a set. One shared set, so a screen of pack cards answers "is this
+     * one added?" with a lookup instead of a subscription and a tag scan per card.
+     */
+    val selectedPackIds: StateFlow<Set<String>> =
+        selectedPackIdList
+            .map { it.toSet() }
+            .distinctUntilChanged()
+            .stateIn(scope, SharingStarted.Eagerly, selectedPackIdList.value.toSet())
 
     fun convertEmojiSelectionPack(selection: EmojiListEvent?): List<StateFlow<NoteState>>? =
         selection?.emojiPacks()?.map {
@@ -128,9 +141,23 @@ class EmojiPackState(
             EmojiPackGroup(state.note.idHex, pack.titleOrName(), pack.image(), emojis)
         }
 
+    /**
+     * The emojis the kind 10030 list holds itself (NIP-51 lets it carry `emoji` tags beside its
+     * packs, and other clients save single emojis there), in tag order, one per shortcode.
+     */
+    val looseEmojis: StateFlow<List<EmojiMedia>> =
+        getEmojiListFlow()
+            .map { looseEmojisOf(it.note.event as? EmojiListEvent) }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
+            .stateIn(scope, SharingStarted.Eagerly, looseEmojisOf(getEmojiList()))
+
+    /** The [EmojiPackGroup.address] of the group [myPacks] makes of [looseEmojis]. */
+    val looseEmojisAddress: String = getEmojiListAddress().toValue()
+
     /** The account's selected packs, in emoji-list order; packs not loaded yet are left out. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val myPacks: StateFlow<List<EmojiPackGroup>> =
+    private val selectedPacks: StateFlow<List<EmojiPackGroup>> =
         flow
             .transformLatest { emojiList ->
                 if (emojiList != null) {
@@ -156,6 +183,16 @@ class EmojiPackState(
                 SharingStarted.Eagerly,
                 emptyList(),
             )
+
+    /**
+     * What the picker, `:` autocomplete and sending draw from: the list's own [looseEmojis] as a
+     * first group (the user picked each one, so they win a shortcode a pack shares), then the
+     * selected packs in emoji-list order.
+     */
+    val myPacks: StateFlow<List<EmojiPackGroup>> =
+        combine(selectedPacks, looseEmojis) { packs, loose ->
+            if (loose.isEmpty()) packs else listOf(EmojiPackGroup(looseEmojisAddress, null, null, loose)) + packs
+        }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     /**
      * Every shortcode the selected packs define, each with the image it resolves to: the first
@@ -234,7 +271,53 @@ class EmojiPackState(
         return signer.sign(template)
     }
 
+    /**
+     * The emoji list with its packs in [orderedPackIds] order (`kind:pubkey:d`), which is the order
+     * the picker shows them in and the order that settles a shortcode two packs share. Packs the
+     * list holds but [orderedPackIds] leaves out (added on another device meanwhile) keep their
+     * relative order after the named ones; ids the list doesn't hold are ignored. Null when the
+     * list isn't on this device or the order is unchanged.
+     */
+    suspend fun reorderEmojiPacks(orderedPackIds: List<String>): EmojiListEvent? {
+        val usersEmojiList = getEmojiList() ?: return null
+
+        val newATags = reorderedATags(usersEmojiList.tags, orderedPackIds) ?: return null
+
+        // The builder keeps tags grouped by name, so dropping every `a` and adding them back in
+        // the new order reorders the packs and leaves every other tag where it was.
+        val template =
+            eventUpdate<EmojiListEvent>(usersEmojiList) {
+                remove("a")
+                addAll(newATags)
+            }
+        return signer.sign(template)
+    }
+
     companion object {
+        fun looseEmojisOf(list: EmojiListEvent?): List<EmojiMedia> =
+            list
+                ?.emojis()
+                ?.mapNotNull { tag -> if (tag.code.isBlank() || tag.url.isBlank()) null else EmojiMedia(tag.code, tag.url) }
+                ?.distinctBy { it.code }
+                .orEmpty()
+
+        /**
+         * The list's `a` tags with its kind 30030 packs sorted by [orderedPackIds] (ids it leaves
+         * out keep their relative order, after the named ones) and any other `a` after them, or
+         * null when that is the order the tags are already in.
+         */
+        fun reorderedATags(
+            tags: TagArray,
+            orderedPackIds: List<String>,
+        ): List<Array<String>>? {
+            val aTags = tags.filter { it.size > 1 && it[0] == "a" }
+            val (packTags, otherATags) = aTags.partition { Address.parse(it[1])?.kind == EmojiPackEvent.KIND }
+            val rank = orderedPackIds.withIndex().associate { (index, id) -> id to index }
+            val reordered = packTags.sortedBy { rank[it[1]] ?: Int.MAX_VALUE }
+            if (reordered.map { it[1] } == packTags.map { it[1] }) return null
+            return reordered + otherATags
+        }
+
         /** The packs' emojis with one entry per shortcode, the first pack's winning. */
         fun firstByCode(packs: List<EmojiPackGroup>): List<EmojiMedia> = packs.flatMap { it.emojis }.distinctBy { it.code }
 

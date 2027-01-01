@@ -26,6 +26,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -55,6 +56,9 @@ internal object VideoIndexPrefetch {
     // An index after the media is read only to name the codec: a long video's can be several MB.
     private const val MAX_TRAILING_INDEX_BYTES = 8L * 1024 * 1024
 
+    // A petabyte. A crafted size near Long.MAX_VALUE would overflow the position of the next box.
+    private const val MAX_BOX_BYTES = 1L shl 50
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val inFlight = HashMap<String, Deferred<Unit>>()
 
@@ -66,7 +70,8 @@ internal object VideoIndexPrefetch {
 
     /** Returns once [url]'s index is on disk, or it is clear it won't be. */
     suspend fun prefetch(url: String) {
-        if (!VideoDiskCache.cacheable(url)) return
+        // A note can hold any text as a link: OkHttp throws for one it can't parse.
+        if (!VideoDiskCache.cacheable(url) || url.toHttpUrlOrNull() == null) return
         val job =
             synchronized(inFlight) {
                 inFlight.getOrPut(url) {
@@ -177,8 +182,9 @@ internal object VideoIndexPrefetch {
                 size = u64(head, i + 8)
                 header = 16
             }
-            // 0 runs to the end of the file; anything below its own header is not a box.
-            if (size < header) return null
+            // 0 runs to the end of the file; anything below its own header, or larger than
+            // any file, is not a box.
+            if (size < header || size > MAX_BOX_BYTES) return null
             when (boxType(head, i + 4)) {
                 "moov" -> return at + size
                 "mdat" -> return null
@@ -204,7 +210,7 @@ internal object VideoIndexPrefetch {
                 size = u64(head, i + 8)
                 header = 16
             }
-            if (size < header) return null
+            if (size < header || size > MAX_BOX_BYTES) return null
             when (boxType(head, i + 4)) {
                 "moov" -> return null
                 "mdat" -> return at + size
@@ -259,7 +265,7 @@ internal object VideoIndexPrefetch {
                 size = u64(b, at + 8)
                 header = 16
             }
-            if (size < header || at + size > until) break
+            if (size < header || size > until - at) break
             boxes += Box(boxType(b, at + 4), at + header, (at + size).toInt())
             at += size.toInt()
         }

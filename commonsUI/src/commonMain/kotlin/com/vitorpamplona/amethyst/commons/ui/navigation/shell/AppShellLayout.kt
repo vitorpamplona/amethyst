@@ -501,7 +501,10 @@ private fun MultiPaneShell(
             Box(Modifier.weight(1f).fillMaxWidth().then(if (dock != null) Modifier.dockCenterZone(dock) else Modifier)) {
                 // The content takes back the window-controls inset itself (see AppShellLayout). Beside
                 // the docked drawer, the feeds write posts at the top of the feed instead of in a FAB.
-                CompositionLocalProvider(LocalInlineFeedComposer provides resizableLeading) { content() }
+                CompositionLocalProvider(
+                    LocalInlineFeedComposer provides resizableLeading,
+                    LocalScreenNamedByTab provides (topStrip != null),
+                ) { content() }
                 if (dock != null) DockOverlayLayer(dock, layout, accountViewModel, panelNav)
             }
         }

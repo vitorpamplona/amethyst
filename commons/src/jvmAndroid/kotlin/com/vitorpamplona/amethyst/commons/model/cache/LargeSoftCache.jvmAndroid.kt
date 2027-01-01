@@ -22,16 +22,22 @@ package com.vitorpamplona.amethyst.commons.model.cache
 
 import com.vitorpamplona.amethyst.commons.util.WeakReference
 import com.vitorpamplona.quartz.utils.cache.CacheOperations
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentMap
+import java.util.concurrent.ConcurrentNavigableMap
 import java.util.concurrent.ConcurrentSkipListMap
 import java.util.function.BiConsumer
 
 /**
  * A `ConcurrentSkipListMap` gives the two properties the expect declares in one
  * structure: keys stay in natural order (so `subMap` serves the ranged scans)
- * and reads are lock-free.
+ * and reads are lock-free. An unsorted cache is a `ConcurrentHashMap`, lock-free
+ * to read too and one probe per lookup instead of a descent.
  */
-actual class LargeSoftCache<K : Any, V : Any> : CacheOperations<K, V> {
-    private val cache = ConcurrentSkipListMap<K, WeakReference<V>>()
+actual class LargeSoftCache<K : Any, V : Any> actual constructor(
+    sorted: Boolean,
+) : CacheOperations<K, V> {
+    private val cache: ConcurrentMap<K, WeakReference<V>> = if (sorted) ConcurrentSkipListMap() else ConcurrentHashMap()
 
     actual fun keys(): Set<K> = cache.keys
 
@@ -93,22 +99,20 @@ actual class LargeSoftCache<K : Any, V : Any> : CacheOperations<K, V> {
         key: K,
         builder: (key: K) -> V,
     ): V {
-        val softRef = cache[key]
-
-        return if (softRef == null) {
-            val newObject = builder(key)
-            cache.putIfAbsent(key, WeakReference(newObject))?.get() ?: newObject
-        } else {
-            val value = softRef.get()
-            if (value != null) {
-                value
-            } else {
-                // removes first to make sure the putIfAbsent works.
-                // another thread may put in between
-                cache.remove(key, softRef)
-                val newObject = builder(key)
-                cache.putIfAbsent(key, WeakReference(newObject))?.get() ?: newObject
-            }
+        val ref = cache[key]
+        if (ref != null) {
+            ref.get()?.let { return it }
+            // Removed first, so that putIfAbsent works. Another thread may put in between.
+            cache.remove(key, ref)
+        }
+        val newObject = builder(key)
+        val newRef = WeakReference(newObject)
+        while (true) {
+            val existing = cache.putIfAbsent(key, newRef) ?: return newObject
+            existing.get()?.let { return it }
+            // Another thread's object, already collected: returning ours without storing it would
+            // leave the next caller to build a second one for the same key.
+            cache.remove(key, existing)
         }
     }
 
@@ -117,12 +121,10 @@ actual class LargeSoftCache<K : Any, V : Any> : CacheOperations<K, V> {
      * objects have been garbage collected. Single-pass iterator for efficiency.
      */
     actual fun cleanUp() {
-        val iter = cache.entries.iterator()
-        while (iter.hasNext()) {
-            val entry = iter.next()
-            if (entry.value.get() == null) {
-                iter.remove()
-            }
+        // By key and reference: the iterator's own remove() goes by key alone, and would drop a
+        // live value put there since.
+        for ((key, ref) in cache.entries) {
+            if (ref.get() == null) cache.remove(key, ref)
         }
     }
 
@@ -135,7 +137,8 @@ actual class LargeSoftCache<K : Any, V : Any> : CacheOperations<K, V> {
         to: K,
         consumer: BiConsumer<K, V>,
     ) {
-        cache
+        val ordered = cache as? ConcurrentNavigableMap<K, WeakReference<V>> ?: error("A ranged scan needs a sorted cache")
+        ordered
             .subMap(from, true, to, true)
             .forEach(BiConsumerWrapper(this, consumer))
     }

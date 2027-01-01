@@ -112,6 +112,7 @@ import com.vitorpamplona.amethyst.commons.ui.richtext.RenderCustomEmoji
 import com.vitorpamplona.amethyst.commons.ui.richtext.checkForHashtagWithIcon
 import com.vitorpamplona.amethyst.commons.ui.theme.Font17SP
 import com.vitorpamplona.amethyst.commons.ui.theme.MarkdownTextStyle
+import com.vitorpamplona.amethyst.commons.ui.theme.compactMarkdownStyle
 import com.vitorpamplona.amethyst.commons.ui.theme.isLight
 import com.vitorpamplona.amethyst.commons.ui.theme.markdownStyle
 import com.vitorpamplona.quartz.nip92IMeta.imetasByUrl
@@ -179,7 +180,8 @@ fun RichTextScope.RenderInlines(
 /** A code block. JSON-like code gets the highlighter's colors; all code keeps its lines and scrolls sideways. */
 @Composable
 fun RenderCodeBlock(block: CodeBlock) {
-    val style = MaterialTheme.colorScheme.markdownStyle.codeBlockStyle
+    val colors = MaterialTheme.colorScheme
+    val style = (if (LocalCompactMarkdown.current) colors.compactMarkdownStyle else colors.markdownStyle).codeBlockStyle
     CodeBlockBody(
         code = block.code,
         language = block.language,

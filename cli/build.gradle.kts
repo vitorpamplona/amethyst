@@ -72,6 +72,10 @@ tasks.named<Test>("test") {
     environment("AMY_LOCAL_ONLY", "1")
     // RawEventTest names these in a --dry-run, which dials nobody.
     environment("AMY_ALLOW_HOSTS", "out.example.com,in.example.com")
+    // Tests run inside this clone, and an `amy git` verb given no REPO takes the checkout's: a clone
+    // with a nostr remote or `nostr.repo` names a real one. Git stops looking at the clone's root,
+    // so every clone sees what CI's does; repositories the tests make in temp folders are unaffected.
+    environment("GIT_CEILING_DIRECTORIES", rootProject.layout.projectDirectory.asFile.absolutePath)
     inputs
         .dir(rootProject.layout.projectDirectory.dir("tools/buzz-agent"))
         .withPropertyName("buzzAgentWrapperReference")

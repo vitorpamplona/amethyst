@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.user.watchers.UserReportsS
 import com.vitorpamplona.amethyst.commons.relayClient.user.watchers.UserWatcherSubAssembler
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.RelayOfflineTracker
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
 // This allows multiple screen to be listening to tags, even the same tag
 @Stable
@@ -50,11 +51,12 @@ class UserFinderFilterAssembler(
     client: INostrClient,
     cache: ICacheProvider,
     failureTracker: RelayOfflineTracker,
+    canDial: (NormalizedRelayUrl) -> Boolean = { true },
 ) : ComposeSubscriptionManager<UserFinderQueryState>() {
     val group =
         listOf(
             UserOutboxFinderSubAssembler(client, cache, failureTracker, ::allKeys),
-            UserWatcherSubAssembler(client, cache, failureTracker, ::allKeys),
+            UserWatcherSubAssembler(client, cache, failureTracker, canDial, ::allKeys),
             UserReportsSubAssembler(client, cache, ::onScreenKeys),
             UserCardsSubAssembler(client, cache, ::onScreenKeys),
         )

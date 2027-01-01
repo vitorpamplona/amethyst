@@ -29,6 +29,7 @@ import com.vitorpamplona.claudecode.protocol.boolean
 import com.vitorpamplona.claudecode.protocol.long
 import com.vitorpamplona.claudecode.protocol.obj
 import com.vitorpamplona.claudecode.protocol.string
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -40,6 +41,7 @@ import java.nio.file.Files
 import java.time.Instant
 import java.time.format.DateTimeParseException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
 /** A session as listed: what to show for it and where it ran. */
 data class ClaudeSessionInfo(
@@ -76,9 +78,13 @@ data class ClaudeLiveSession(
  * The file format is Claude Code's own and not a published contract, so everything here reads
  * leniently: unknown entries are skipped, and a line that doesn't parse is ignored. Writes are
  * limited to what the CLI itself appends (a title line) and deleting a session.
+ *
+ * Listing reads every file whole the first time. With an [indexFile] what was read is kept there
+ * between runs, so the next one reads only the files that changed, from where it left off.
  */
 class ClaudeSessionStore(
     val configDir: File = defaultConfigDir(),
+    indexFile: File? = null,
 ) {
     val projectsDir: File get() = File(configDir, "projects")
     private val liveDir: File get() = File(configDir, "sessions")
@@ -94,7 +100,8 @@ class ClaudeSessionStore(
      * What a scan found so far, and how far into the file it got. A session file only grows,
      * so the next scan of a busy session starts here instead of at the beginning.
      */
-    private data class Scan(
+    @Serializable
+    internal data class Scan(
         val offset: Long = 0,
         val customTitle: String? = null,
         val aiTitle: String? = null,
@@ -107,6 +114,16 @@ class ClaudeSessionStore(
         val hasMessages: Boolean = false,
     )
 
+    private val index = indexFile?.let { ClaudeSessionIndex(it) }
+
+    /** What the index held when this started, by path: where the first look at each file starts. */
+    private val indexed: Map<String, ClaudeSessionIndex.Entry> by lazy { index?.load().orEmpty() }
+
+    // The files the index holds now, and how much was read that it doesn't: a session at work grows
+    // every few seconds, and a write for each look would cost more than reading that bit again.
+    private var indexedPaths: Set<String>? = null
+    private val unindexedBytes = AtomicLong()
+
     private val cache = ConcurrentHashMap<String, Cached>()
 
     /** Every saved session, newest first; only those that ran in [cwd] when it is given. */
@@ -116,10 +133,13 @@ class ClaudeSessionStore(
         cache.keys.retainAll(seen)
         // Files are read side by side: a first look reads all of them, close to a gigabyte for
         // someone with long sessions, and each is its own cache entry.
-        return files
-            .parallelStream()
-            .map { info(it) }
-            .toList()
+        val infos =
+            files
+                .parallelStream()
+                .map { info(it) }
+                .toList()
+        if (index != null && (unindexedBytes.get() >= INDEX_AFTER_BYTES || isIndexStale(seen))) saveIndex()
+        return infos
             .filterNotNull()
             .filter { cwd == null || it.cwd == cwd }
             .sortedByDescending { it.lastModified }
@@ -202,6 +222,8 @@ class ClaudeSessionStore(
         if (extras.isDirectory && !deleteTree(extras)) throw IOException("Could not delete $extras")
         val deleted = file.delete()
         cache.remove(file.absolutePath)
+        // Its title and prompts leave the index with it.
+        if (deleted) saveIndex()
         return deleted
     }
 
@@ -225,7 +247,7 @@ class ClaudeSessionStore(
     private fun info(file: File): ClaudeSessionInfo? {
         val length = file.length()
         val modified = file.lastModified()
-        val cached = cache[file.absolutePath]
+        val cached = cache[file.absolutePath] ?: fromIndex(file)?.also { cache[file.absolutePath] = it }
         if (cached != null && cached.length == length && cached.modified == modified) return cached.info
         // Grown since the last look (a session at work): read only what was added.
         val from = cached?.scanned?.takeIf { length >= cached.length && it.offset <= length } ?: Scan()
@@ -237,7 +259,40 @@ class ClaudeSessionStore(
             }
         val info = toInfo(file, scanned.shown, length, modified)
         cache[file.absolutePath] = Cached(length, modified, info, scanned.committed)
+        unindexedBytes.addAndGet(length - from.offset)
         return info
+    }
+
+    /** [file] as an earlier run read it, or null when it wasn't, or the file is not the one it read. */
+    private fun fromIndex(file: File): Cached? {
+        val entry = indexed[file.absolutePath] ?: return null
+        // The file only grows by whole lines: where the scan stopped, a line must still end.
+        if (entry.scan.offset > 0 && !file.hasNewlineBefore(entry.scan.offset)) return null
+        // A last line that wasn't finished then is read again: the info it gave isn't kept.
+        val whole = entry.scan.offset == entry.length
+        return Cached(entry.length, if (whole) entry.modified else NEVER, toInfo(file, entry.scan, entry.length, entry.modified), entry.scan)
+    }
+
+    /**
+     * Whether the index holds a session that is gone from this [configDir], whose files now are
+     * [seen]. Those of another one (the app started with `CLAUDE_CONFIG_DIR` set, then without)
+     * are never seen here, and stay for its next run.
+     */
+    private fun isIndexStale(seen: Set<String>): Boolean {
+        val here = projectsDir.absolutePath + File.separator
+        val paths = synchronized(unindexedBytes) { indexedPaths ?: indexed.keys }
+        return paths.any { it.startsWith(here) && it !in seen }
+    }
+
+    private fun saveIndex() {
+        val index = index ?: return
+        synchronized(unindexedBytes) {
+            unindexedBytes.set(0)
+            // Files no look has reached yet keep what the index had for them.
+            val entries = indexed.filterKeys { !cache.containsKey(it) && File(it).isFile } + cache.mapValues { (path, it) -> ClaudeSessionIndex.Entry(path, it.length, it.modified, it.scanned) }
+            index.save(entries.values.toList())
+            indexedPaths = entries.keys
+        }
     }
 
     /**
@@ -470,12 +525,22 @@ class ClaudeSessionStore(
 
     private fun File.endsWithNewline(): Boolean =
         try {
-            RandomAccessFile(this, "r").use { raf ->
-                raf.seek(raf.length() - 1)
-                raf.read() == '\n'.code
-            }
+            hasNewlineAt(length() - 1)
         } catch (_: IOException) {
             true
+        }
+
+    private fun File.hasNewlineBefore(offset: Long): Boolean =
+        try {
+            hasNewlineAt(offset - 1)
+        } catch (_: IOException) {
+            false
+        }
+
+    private fun File.hasNewlineAt(position: Long): Boolean =
+        RandomAccessFile(this, "r").use { raf ->
+            raf.seek(position)
+            raf.read() == '\n'.code
         }
 
     private fun File.readTextOrNull(): String? =
@@ -487,6 +552,12 @@ class ClaudeSessionStore(
 
     companion object {
         private const val TITLE_MAX = 120
+
+        /** How much is read before the index is written again. */
+        private const val INDEX_AFTER_BYTES = 4L * 1024 * 1024
+
+        /** No file's modification time: one that has it is looked at again. */
+        private const val NEVER = Long.MIN_VALUE
         private const val NEWLINE = '\n'.code.toByte()
         private const val CWD_KEY = "\"cwd\":\""
         private const val BRANCH_KEY = "\"gitBranch\":\""

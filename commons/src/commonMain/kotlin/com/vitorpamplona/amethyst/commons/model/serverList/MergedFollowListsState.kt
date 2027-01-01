@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.geohashLists.GeohashL
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.interestLists.InterestListState
 import com.vitorpamplona.amethyst.commons.model.nip72Communities.CommunityListState
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip72ModCommunities.follow.tags.CommunityTag
 import com.vitorpamplona.quartz.nip73ExternalIds.location.GeohashId
@@ -39,7 +40,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
 
 @Suppress("UNCHECKED_CAST")
@@ -94,7 +94,6 @@ class MergedFollowListsState(
             communities = community.mapTo(mutableSetOf()) { it.address.toValue() },
         )
 
-    @OptIn(kotlinx.coroutines.FlowPreview::class)
     val flow: StateFlow<AllFollows> =
         combine(
             listOf(
@@ -125,7 +124,7 @@ class MergedFollowListsState(
                     communityList.flow.value,
                 ),
             )
-        }.sample(200)
+        }.sampleOnChange(200)
             .flowOn(Dispatchers.IO)
             .stateIn(
                 scope,
