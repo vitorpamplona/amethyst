@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.feeds
 
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.isListing
 import com.vitorpamplona.quartz.drss.eventList.DrssEventListEvent
 import com.vitorpamplona.quartz.drss.feedList.DrssFeedListEvent
 import com.vitorpamplona.quartz.drss.listFolder.DrssListFolderEvent
@@ -62,6 +63,7 @@ import com.vitorpamplona.quartz.nip69P2pOrderEvents.mostroDispute.MostroDisputeE
 import com.vitorpamplona.quartz.nip69P2pOrderEvents.mostroInfo.MostroInfoEvent
 import com.vitorpamplona.quartz.nip69P2pOrderEvents.mostroRating.MostroUserRatingEvent
 import com.vitorpamplona.quartz.nip69P2pOrderEvents.robosatsRating.RoboSatsCoordinatorRatingEvent
+import com.vitorpamplona.quartz.nip99Classifieds.InactiveClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.ShippingOptionEvent
 import com.vitorpamplona.quartz.nipXXPodcasting20.episode.Podcasting20EpisodeEvent
@@ -123,6 +125,8 @@ val KINDS_WITH_A_CARD_BY_CLASS: Set<Int> =
         MostroInfoEvent.KIND,
         ProductCollectionEvent.KIND,
         ShippingOptionEvent.KIND,
+        // Off-sale listings; workout sessions and trade receipts share the number.
+        InactiveClassifiedsEvent.KIND,
         // drss.io's lists, folders and provenance notes, and llama.garden's releases and seeder
         // requests on 30100 and 30102; the other apps' events on these numbers (room listings,
         // votes, Ditto ratings) have no card.
@@ -149,9 +153,15 @@ val KINDS_USUALLY_WITH_A_CARD: Set<Int> =
 
 /**
  * False for the shapes of a shared kind that Amethyst draws no card for: the `UnrecognizedKind…Event`
- * classes `EventFactory` builds for other apps' formats ([UnrecognizedShape]); true otherwise.
+ * classes `EventFactory` builds for other apps' formats ([UnrecognizedShape]), and an
+ * [InactiveClassifiedsEvent] that is no listing; true otherwise.
  */
-fun Event.hasACardOfItsShape(): Boolean = this !is UnrecognizedShape
+fun Event.hasACardOfItsShape(): Boolean =
+    when (this) {
+        is UnrecognizedShape -> false
+        is InactiveClassifiedsEvent -> isListing()
+        else -> true
+    }
 
 /**
  * The event a repost carries in its `content` (NIP-18 asks for the stringified event). Parsed only

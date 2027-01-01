@@ -91,6 +91,7 @@ import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.RenderProduct
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.RenderStall
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitSummaryEdits
 import com.vitorpamplona.amethyst.commons.nip69P2pOrderEvents.ui.RenderMostroInfo
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.isListing
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderProductCollection
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderProductReview
@@ -2438,13 +2439,10 @@ internal fun RenderNoteRow(
                 )
             }
 
-            // A listing its seller took off sale: the same card, always with a badge that says so. Other
-            // apps keep records of their own on this kind (workout sessions, trade receipts); those have
-            // no title, and get the unknown-kind card.
+            // A listing its seller took off sale: the same card, always with a badge that says so.
+            // Other apps' records on this kind get the unknown-kind card.
             is InactiveClassifiedsEvent -> {
-                if (noteEvent.title().isNullOrBlank()) {
-                    RenderUnknownKind(baseNote, makeItShort, quotesLeft, backgroundColor, accountViewModel, nav)
-                } else {
+                if (noteEvent.isListing()) {
                     RenderClassifieds(
                         noteEvent.listing(),
                         baseNote,
@@ -2452,6 +2450,8 @@ internal fun RenderNoteRow(
                         nav,
                         remember(noteEvent) { noteEvent.listingStatus() },
                     )
+                } else {
+                    RenderUnknownKind(baseNote, makeItShort, quotesLeft, backgroundColor, accountViewModel, nav)
                 }
             }
 

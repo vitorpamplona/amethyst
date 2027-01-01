@@ -164,6 +164,15 @@ class RepostRenderabilityTest {
     }
 
     @Test
+    fun anInactiveListingRepostIsShownButNotAnotherAppsRecord() {
+        val listing = embedded(30403, arrayOf("title", "Sound coffee"), arrayOf("price", "20", "USD"))
+        val workout = embedded(30403, arrayOf("t", "gymsync"), content = "{}")
+
+        assertTrue(repostOf(30403, listing).isRenderableRepost(), "listing")
+        assertFalse(repostOf(30403, workout).isRenderableRepost(), "workout session")
+    }
+
+    @Test
     fun sharedKindsAreDecidedByClassNotListedAsCardless() {
         assertTrue((KINDS_WITH_A_CARD_BY_CLASS intersect TYPED_WITHOUT_A_CARD).isEmpty())
     }
