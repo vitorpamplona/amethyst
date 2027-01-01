@@ -28,10 +28,11 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 
 /**
- * amy's side of [MarmotKeyPackageUpkeep]: a KeyPackage is announced in the device group, published
- * and confirmed once a relay takes it; a slot deletion is published. A run per command keeps no
- * retry, so the first KeyPackage no relay takes stops the upkeep ([Refused], with the exit code
- * [RawEventSupport.publishGuard] already reported).
+ * amy's side of [MarmotKeyPackageUpkeep]: a KeyPackage passes the device group's gate
+ * ([Context.publishKeyPackage], the app's path), is published and confirmed once a relay takes it;
+ * a slot deletion is published. One the gate holds back is not published and lands in [held], for
+ * the verb to report. A run per command keeps no retry, so the first KeyPackage no relay takes
+ * stops the upkeep ([Refused], with the exit code [RawEventSupport.publishGuard] already reported).
  */
 class CliKeyPackagePublisher(
     private val ctx: Context,
@@ -44,6 +45,9 @@ class CliKeyPackagePublisher(
     /** Every KeyPackage published, with the relays' answers, in order. */
     val published = mutableListOf<Pair<KeyPackageEvent, Map<NormalizedRelayUrl, PublishResult>>>()
 
+    /** Every KeyPackage the device group's gate held back, unpublished, in order. */
+    val held = mutableListOf<KeyPackageEvent>()
+
     /** The slot deletion a relay took, when there was one. */
     var slotDeletion: DeletionRequestEvent? = null
         private set
@@ -53,8 +57,11 @@ class CliKeyPackagePublisher(
         relays: Set<NormalizedRelayUrl>,
     ) {
         // A linked device names it in its roster entry first (`device-group.md` "Slot announcements").
-        ctx.marmotDevices?.beforeKeyPackagePublish(event)
-        val ack = ctx.publish(event, relays)
+        val ack = ctx.publishKeyPackage(event, relays)
+        if (ack == null) {
+            held.add(event)
+            return
+        }
         RawEventSupport.publishGuard(ack, event.id)?.let { throw Refused(it) }
         // Confirmed by a relay: starts the grace period of any bundle this displaced.
         ctx.marmot.confirmKeyPackagePublished(event)

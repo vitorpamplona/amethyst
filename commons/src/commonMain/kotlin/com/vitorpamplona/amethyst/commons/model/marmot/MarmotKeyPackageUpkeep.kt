@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.marmot
 
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevices
 import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -50,6 +51,27 @@ object MarmotKeyPackageUpkeep {
             deletion: DeletionRequestEvent,
             relays: Set<NormalizedRelayUrl>,
         ): Boolean
+    }
+
+    /**
+     * Publishes [event], a KeyPackage of this device, through the device group's gate
+     * ([MarmotDevices.beforeKeyPackagePublish], `device-group.md` "Slot announcements"): a linked
+     * device names a primary-slot KeyPackage in its roster entry first, and a secondary one waits
+     * until its suite is advertised. Returns what [publish] answered, or null when the gate held the
+     * KeyPackage back, which then never goes out unannounced: the caller tries again later or says
+     * it is held. Once [accepted] says a relay took it, the device group hears its slot is fresh.
+     * Every front end publishes a KeyPackage only through here, the app and amy alike.
+     */
+    suspend fun <T> publishThroughGate(
+        devices: MarmotDevices?,
+        event: KeyPackageEvent,
+        publish: suspend () -> T,
+        accepted: (T) -> Boolean,
+    ): T? {
+        if (devices != null && !devices.beforeKeyPackagePublish(event)) return null
+        val answer = publish()
+        if (devices != null && accepted(answer)) devices.keyPackagePublished(event)
+        return answer
     }
 
     /**

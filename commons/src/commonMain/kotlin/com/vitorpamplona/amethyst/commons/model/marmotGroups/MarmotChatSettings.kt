@@ -213,6 +213,30 @@ class MarmotChatSettings(
         value: String,
     ): List<Pair<MarmotChatSetting, String>> = change(nostrGroupId, setting, value).filter { it.first != setting }
 
+    /**
+     * A ReInit moved [predecessor] to [successor] (`protocol-core/reinit.md`): the chat keeps its
+     * pin, mute (with its end) and archive, set on the successor, the id every list, filter and
+     * notification reads. [settledElsewhere] are the settings a linked device already gave the
+     * successor, which win. The predecessor's settings go, so a restart, which follows the lineage
+     * again, does not carry a value the user changed on the successor since. Returns every setting
+     * of the successor that changed, as `(chat, setting, token)`, for the caller to share.
+     */
+    suspend fun carry(
+        predecessor: HexKey,
+        successor: HexKey,
+        settledElsewhere: Set<MarmotChatSetting> = emptySet(),
+    ): List<Triple<HexKey, MarmotChatSetting, String>> {
+        val carried = _state.value.nonDefault().filter { it.first == predecessor }
+        if (carried.isEmpty()) return emptyList()
+        val changed = ArrayList<Triple<HexKey, MarmotChatSetting, String>>()
+        for ((_, setting, token) in carried) {
+            if (setting in settledElsewhere) continue
+            change(successor, setting, token).forEach { (s, v) -> changed.add(Triple(successor, s, v)) }
+        }
+        forget(predecessor)
+        return changed
+    }
+
     /** A chat this device left: its settings go with it. */
     suspend fun forget(nostrGroupId: HexKey) {
         val before = _state.value

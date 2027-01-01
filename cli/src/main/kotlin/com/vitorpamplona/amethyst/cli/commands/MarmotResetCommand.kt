@@ -136,6 +136,8 @@ object MarmotResetCommand {
                     "was_out_of_sync" to outOfSync,
                     "awaiting_reinvite" to true,
                     "key_packages_published" to publisher.published.map { it.first.id },
+                    // Not published: the device group has not taken their announcement yet.
+                    "key_packages_held" to publisher.held.map { it.id },
                 ),
             )
             return 0

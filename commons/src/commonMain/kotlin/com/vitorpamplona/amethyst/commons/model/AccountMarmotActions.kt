@@ -110,6 +110,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.cancellation.CancellationException
@@ -907,22 +908,24 @@ class AccountMarmotActions(
     /** Each KeyPackage this session published and the relays that accepted it (see [MarmotKeyPackageReach]). */
     private val keyPackageReach = MarmotKeyPackageReach()
 
+    /** The relays that took [event], or null when the device group's gate held it back. */
     private suspend fun publishKeyPackageTo(
         event: KeyPackageEvent,
         relays: Set<NormalizedRelayUrl>,
-    ): Set<NormalizedRelayUrl> {
+    ): Set<NormalizedRelayUrl>? =
         // Every publication of a KeyPackage, a new one or the current one again, passes the device
-        // group's gate first (`device-group.md` "Slot announcements"): announced in this device's
-        // roster entry (primary) or advertised by its leaf (secondary), never after a timeout.
-        val devices = account.marmotDevices
-        if (devices != null && !devices.beforeKeyPackagePublish(event)) return emptySet()
-        val reached =
-            keyPackageReach.publish(event, relays) { e, targets ->
-                account.client.publishAndCollectResults(e, targets).mapValues { it.value.accepted }
-            }
-        if (reached.isNotEmpty()) devices?.keyPackagePublished(event)
-        return reached
-    }
+        // group's gate first: announced in this device's roster entry (primary) or advertised by its
+        // leaf (secondary), never after a timeout. amy publishes through the same gate.
+        MarmotKeyPackageUpkeep.publishThroughGate(
+            account.marmotDevices,
+            event,
+            publish = {
+                keyPackageReach.publish(event, relays) { e, targets ->
+                    account.client.publishAndCollectResults(e, targets).mapValues { it.value.accepted }
+                }
+            },
+            accepted = { it.isNotEmpty() },
+        )
 
     /**
      * Keeps this account's KeyPackages on the relays it currently chose: whenever that set
@@ -989,6 +992,10 @@ class AccountMarmotActions(
     @OptIn(ExperimentalAtomicApi::class)
     private val postWelcomeReplacement = AtomicReference<Job?>(null)
 
+    /** A Welcome asked for a replacement while [postWelcomeReplacement] ran ([publishMarmotKeyPackagesAfterWelcome]). */
+    @OptIn(ExperimentalAtomicApi::class)
+    private val postWelcomeRequestedAgain = AtomicBoolean(false)
+
     /**
      * The KeyPackage a Welcome consumed, replaced 5 to 25 s later (MDK #4459) rather than at once,
      * so relays cannot pair the join with the replacement's publication by its timing. Joins inside
@@ -998,12 +1005,22 @@ class AccountMarmotActions(
     fun publishMarmotKeyPackagesAfterWelcome() {
         val current = postWelcomeReplacement.load()
         // Not completed, rather than active: a replacement another caller just set is not started yet.
-        if (current != null && !current.isCompleted) return
+        if (current != null && !current.isCompleted) {
+            // A Welcome that consumed a KeyPackage after the running replacement read what needs
+            // rotating (another slot's, or the replacement it just published): it runs again when done.
+            postWelcomeRequestedAgain.store(true)
+            // Unless it finished meanwhile, perhaps before its completion handler saw the flag: then
+            // whichever of the two clears the flag first starts the next one.
+            if (!current.isCompleted || !postWelcomeRequestedAgain.compareAndSet(true, false)) return
+        }
         val next =
             account.scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
                 delay(Random.nextLong(POST_WELCOME_REPLACEMENT_MIN_MS, POST_WELCOME_REPLACEMENT_MAX_MS + 1))
+                // A request that came during the delay is served by this run.
+                postWelcomeRequestedAgain.store(false)
                 publishMarmotKeyPackages()
             }
+        next.invokeOnCompletion { if (postWelcomeRequestedAgain.compareAndSet(true, false)) publishMarmotKeyPackagesAfterWelcome() }
         // Only one of two Welcomes ingested together sets its replacement; the other's never runs.
         if (postWelcomeReplacement.compareAndSet(current, next)) next.start() else next.cancel()
     }
@@ -1071,7 +1088,7 @@ class AccountMarmotActions(
     ) {
         // [publishKeyPackageTo] holds it back until the device group took its announcement.
         val reached = publishKeyPackageTo(event, relays)
-        if (reached.isNotEmpty()) {
+        if (!reached.isNullOrEmpty()) {
             manager.confirmKeyPackagePublished(event)
             return
         }
@@ -1097,9 +1114,8 @@ class AccountMarmotActions(
                 // Recomputed each time: the relay lists may have loaded since the first attempt,
                 // and retrying the app's defaults would keep missing the relays inviters read.
                 val now = keyPackagePublishRelays().ifEmpty { relays }
-                val held = account.marmotDevices?.beforeKeyPackagePublish(event) == false
-                if (held) continue
-                val reached = publishKeyPackageTo(event, now)
+                // Held again for its announcement: not a relay failure, so it keeps trying.
+                val reached = publishKeyPackageTo(event, now) ?: continue
                 if (reached.isNotEmpty()) {
                     manager.confirmKeyPackagePublished(event)
                     return@launch
@@ -1420,8 +1436,9 @@ class AccountMarmotActions(
 
         val event = manager.generateKeyPackageEvent(relays.toList())
         account.cache.justConsumeMyOwnEvent(event)
+        // Null: held for its announcement in the device group, so not published either.
         val reached = publishKeyPackageTo(event, relays)
-        val accepted = reached.isNotEmpty()
+        val accepted = !reached.isNullOrEmpty()
         Log.d("MarmotDbg") {
             "republishKeyPackageConfirmed: id=${event.id.take(8)}… accepted=$accepted on ${relays.size} relay(s)"
         }
@@ -1570,8 +1587,9 @@ class AccountMarmotActions(
     ) {
         if (!MarmotGroupNotifier.notifies(innerEvent)) return
         if (account.marmotGroupList.isAdminRemoved(nostrGroupId, innerEvent.id)) return
+        // The chat's setting is its newest group's: a message still in flight in a predecessor counts too.
         if (account.marmotChatSettings.state.value
-                .isMuted(nostrGroupId)
+                .isMuted(account.marmotGroupList.headOf(nostrGroupId))
         ) {
             return
         }
@@ -1615,6 +1633,36 @@ class AccountMarmotActions(
             val route = marmotGroupLastReadRoute(nostrId)
             if (read.at > account.loadLastRead(route)) account.markAsRead(route, read.at)
         }
+    }
+
+    /**
+     * A ReInit moved [predecessor] to [successor]: its pin, mute and archive move to the successor
+     * ([MarmotChatSettings.carry]), whose id the lists, filters and notifications read. With device
+     * groups on and this device linked, the carried values go to the account's other devices as a
+     * seed; a value the device group already holds for the successor (a sibling followed first, or
+     * the user changed it there) wins, here too. Each sibling that follows the lineage carries its
+     * own copy, which matches, so the chat keeps its settings wherever the successor arrives first.
+     */
+    suspend fun carryMarmotChatSettings(
+        predecessor: HexKey,
+        successor: HexKey,
+    ) {
+        val devices = account.marmotDevices?.takeIf { it.state.value.linked }
+        val settled =
+            if (devices == null) {
+                emptySet()
+            } else {
+                val mlsId =
+                    account.marmotManager
+                        ?.groupManager
+                        ?.getGroup(successor)
+                        ?.groupId
+                        ?.toHexKey()
+                val held = devices.groups.smallState()
+                if (mlsId == null) emptySet() else MarmotChatSetting.entries.filterTo(HashSet()) { held.held("$mlsId/${it.wireName}") != null }
+            }
+        val carried = account.marmotChatSettings.carry(predecessor, successor, settled)
+        if (devices != null && carried.isNotEmpty()) devices.seedSmallState(carried)
     }
 
     /** `Starting`: this device's own pins, mutes and archives, given to the device group it now trusts. */

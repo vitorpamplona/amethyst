@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.model.concordChannelLastReadRoute
 import com.vitorpamplona.amethyst.commons.model.geohashChat.GeohashChatChannel
 import com.vitorpamplona.amethyst.commons.model.marmotGroupLastReadRoute
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupChatroom
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.marmotChatroomIn
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
 import com.vitorpamplona.amethyst.commons.model.privateChatLastReadRoute
 import com.vitorpamplona.amethyst.commons.model.relayGroupChannelLastReadRoute
@@ -89,8 +90,10 @@ fun markRoomNoteAsRead(
     val createdAt = note.createdAt() ?: return
 
     // Gatherer-attached channels first, in the same priority order as ChatroomEntry.
-    note.inGatherers?.firstNotNullOfOrNull { it as? MarmotGroupChatroom }?.let {
-        account.markAsRead(marmotGroupLastReadRoute(it.nostrGroupId), createdAt)
+    // The lineage's newest group, whose marker the row and the chat read: a ReInit carried this message.
+    note.inGatherers?.firstNotNullOfOrNull { it as? MarmotGroupChatroom }?.let { sentIn ->
+        val room = note.marmotChatroomIn(account.marmotGroupList) ?: sentIn
+        account.markAsRead(marmotGroupLastReadRoute(room.nostrGroupId), createdAt)
         return
     }
     note.inGatherers?.firstNotNullOfOrNull { it as? RelayGroupChannel }?.let {

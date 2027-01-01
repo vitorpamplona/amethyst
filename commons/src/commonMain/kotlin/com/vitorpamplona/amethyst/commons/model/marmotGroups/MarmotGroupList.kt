@@ -403,6 +403,23 @@ class MarmotGroupList(
 
 private const val DELETION_KIND = 5
 
+/**
+ * The room that stands for this note's Marmot chat in [groups]: the newest group of the lineage of
+ * the group it was sent in ([MarmotGroupList.headOf]). A message a ReInit carried to a successor
+ * keeps its predecessor as its first gatherer, so a chat row, its read marker, pin and settings
+ * menu built on that gatherer would act on a group the list no longer shows. Null outside every
+ * Marmot group. Prefers a gatherer of [groups] itself over another account's room.
+ */
+fun Note.marmotChatroomIn(groups: MarmotGroupList): MarmotGroupChatroom? {
+    val gatherers = inGatherers ?: return null
+    val sentIn =
+        gatherers.firstNotNullOfOrNull { gatherer -> (gatherer as? MarmotGroupChatroom)?.takeIf { groups.rooms.get(it.nostrGroupId) === it } }
+            ?: gatherers.firstNotNullOfOrNull { it as? MarmotGroupChatroom }
+            ?: return null
+    val head = groups.headOf(sentIn.nostrGroupId)
+    return if (head == sentIn.nostrGroupId) sentIn else groups.getOrCreateGroup(head)
+}
+
 /** [MarmotGroupList.knownSplit]: the groups under Known and under New Requests, newest first. */
 data class MarmotGroupSplit(
     val known: List<Pair<HexKey, MarmotGroupChatroom>>,

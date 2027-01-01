@@ -40,7 +40,8 @@ import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.chats.formatHistoryReachDate
-import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupChatroom
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupList
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.marmotChatroomIn
 import com.vitorpamplona.amethyst.commons.relayClient.paging.PagingStatus
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.chats_history_proto_nip04
@@ -169,6 +170,7 @@ private fun FeedLoaded(
     val items by loaded.feed.collectAsStateWithLifecycle()
 
     val myPubKey = accountViewModel.userProfile().pubkeyHex
+    val marmotGroups = accountViewModel.account.marmotGroupList
 
     val giftWrapsHistory = remember(accountViewModel) { accountViewModel.dataSources().account.giftWrapsHistory }
     val nip04History = remember(accountViewModel) { accountViewModel.dataSources().chatroomList.nip04History }
@@ -233,7 +235,7 @@ private fun FeedLoaded(
     ) {
         itemsIndexed(
             items.list,
-            key = { _, item -> chatroomLazyKey(item, myPubKey) },
+            key = { _, item -> chatroomLazyKey(item, myPubKey, marmotGroups) },
         ) { index, item ->
             Row(Modifier.fillMaxWidth()) {
                 ChatroomHeaderCompose(
@@ -339,10 +341,10 @@ private data class FallbackChatroomLazyKey(
 private fun chatroomLazyKey(
     item: Note,
     myPubKey: HexKey,
+    marmotGroups: MarmotGroupList,
 ): ChatroomLazyKey {
-    item.inGatherers
-        ?.firstNotNullOfOrNull { it as? MarmotGroupChatroom }
-        ?.let { return MarmotChatroomLazyKey(it.nostrGroupId) }
+    // The lineage's newest group: a row whose newest message a ReInit carried keeps its key.
+    item.marmotChatroomIn(marmotGroups)?.let { return MarmotChatroomLazyKey(it.nostrGroupId) }
 
     return when (val event = item.event) {
         is ChannelMessageEvent -> {

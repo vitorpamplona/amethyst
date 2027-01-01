@@ -48,4 +48,18 @@ class MarmotGroupEventsEoseManagerTest {
         assertTrue(MarmotGroupEventsEoseManager.caughtUpGroups(listOf(a, b), filters).isEmpty())
         assertTrue(MarmotGroupEventsEoseManager.caughtUpGroups(listOf(a, b), null).isEmpty())
     }
+
+    /** Every later EOSE names the same groups again: only the first reaches marmot-kmp, per account. */
+    @Test
+    fun aGroupIsReportedCaughtUpOncePerAccountUntilItLeaves() {
+        val reports = MarmotGroupEventsEoseManager.CaughtUpReports()
+        val me = "11".repeat(32)
+        val other = "22".repeat(32)
+        assertEquals(setOf(a, b), reports.takeNew(me, setOf(a, b), setOf(a, b)))
+        assertTrue(reports.takeNew(me, setOf(a, b), setOf(a, b)).isEmpty())
+        assertEquals(setOf(a), reports.takeNew(other, setOf(a), setOf(a)), "another account's manager hears it too")
+        // b left (a reset, a removal): joined again, it is a new post-join catch-up.
+        assertTrue(reports.takeNew(me, setOf(a), emptySet()).isEmpty())
+        assertEquals(setOf(b), reports.takeNew(me, setOf(a, b), setOf(a, b)))
+    }
 }

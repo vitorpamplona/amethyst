@@ -105,7 +105,9 @@ object MarmotPqCommands {
             Output.emit(
                 mapOf(
                     "pq_pubkey_hash" to (identity.status.value as? AccountPqIdentity.Status.Active)?.pqPubKeyHash,
-                    "key_packages_replaced" to replaced,
+                    "key_packages_replaced" to replaced.published,
+                    // Not published: the device group has not taken their announcement yet.
+                    "key_packages_held" to replaced.held,
                     "leaves_refreshed" to refreshed,
                 ),
             )

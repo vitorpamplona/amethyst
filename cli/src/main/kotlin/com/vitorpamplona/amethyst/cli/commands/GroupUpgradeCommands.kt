@@ -38,7 +38,8 @@ object GroupUpgradeCommands {
     /**
      * `marmot group upgrade GID [--wait SECS]`: one step as the group's admin (ask for offers, commit
      * the ReInit once every member offered, create the successor and send its Welcomes), repeated
-     * with a sync between steps until there is a successor or `--wait` runs out.
+     * with a sync between steps until there is a successor or `--wait` runs out (exit 124, the
+     * status on stderr). Without `--wait`, one step, exit 0 whether or not it made the successor.
      */
     suspend fun upgrade(
         dataDir: DataDir,
@@ -67,7 +68,12 @@ object GroupUpgradeCommands {
                 delay(STEP_PAUSE_MS)
                 ctx.syncIncoming()
             }
-            Output.emit(status(MarmotGroupUpgrades.status(ctx.marmot, gid)))
+            val reached = status(MarmotGroupUpgrades.status(ctx.marmot, gid))
+            // `--wait` ran out with no successor: the amy contract's await timeout, not a success.
+            if (successor == null && waitSecs > 0) {
+                return Output.error("timeout", "no successor group after $waitSecs s", reached)
+            }
+            Output.emit(reached)
             return 0
         }
     }
