@@ -972,6 +972,7 @@ class MarmotDevices(
             if (backups != null) sends.add { backupPass(now) }
             runStep("outbox") { publishOutbox() }
             refreshState()
+            lastTickAt = now
         }
 
     private suspend fun expirePairing(now: Long) {
@@ -1816,9 +1817,25 @@ class MarmotDevices(
      */
     fun nextTickDelayMs(maxMs: Long): Long {
         val now = clock()
-        val next = listOfNotNull(signInSchedule.dueAt, groups.nextLinkedChatAddAt()).minOrNull() ?: return maxMs
+        val lastTick = lastTickAt
+        // An unlinked device never runs the sign-in check, so its due time stays in the past.
+        val signIn = if (unlinked) null else signInSchedule.dueAt
+        // A time that was already due when the last tick ran, and that the tick left there, is one no
+        // tick acts on: waiting on it would run the whole tick every second until a restart.
+        val next =
+            listOfNotNull(signIn, groups.nextLinkedChatAddAt())
+                .filter { lastTick == null || it > lastTick }
+                .minOrNull() ?: return maxMs
         return ((next - now) * 1000).coerceIn(MIN_TICK_DELAY_MS, maxMs)
     }
+
+    /** When the last [tick] ran, for [nextTickDelayMs]. */
+    @Volatile
+    private var lastTickAt: Long? = null
+
+    /** Whether this device was unlinked at the last state refresh, for [nextTickDelayMs]. */
+    @Volatile
+    private var unlinked = false
 
     /** Relays that answered the device group's subscription with EOSE while connected ([onDeviceGroupFetched]). */
     private val fetchedFrom = MutableStateFlow<Set<NormalizedRelayUrl>>(emptySet())
@@ -1876,6 +1893,7 @@ class MarmotDevices(
 
     private suspend fun refreshState() {
         val t = groups.trust()
+        unlinked = t.unlinked
         val roster = if (t.trustsDeviceGroup && !t.unlinked) groups.roster() else null
         val now = clock()
         // A failure to read the key status leaves the rows without it; never the screen.
