@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.closingOnInterrupt
 import com.vitorpamplona.amethyst.cli.withoutKeys
 import com.vitorpamplona.amethyst.commons.actions.BuzzActions
 import com.vitorpamplona.amethyst.commons.buzz.latestWorkflowDefs
@@ -52,10 +53,14 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMembersEvent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -428,7 +433,13 @@ object BuzzWorkflowCommands {
 
     private fun branchFor(runId: HexKey): String = "claude/run-${runId.take(12)}"
 
+    /** The runner. A Ctrl-C or `kill` cancels it, which stops the command it is running. */
     private suspend fun run(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int = closingOnInterrupt { runUntilStopped(dataDir, rest) }
+
+    private suspend fun runUntilStopped(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
@@ -579,22 +590,8 @@ object BuzzWorkflowCommands {
         emit(ctx, relay, WorkflowTriggeredEvent.build(channel, payload(WorkflowRunPayload(run = runId, workflow = runv.workflowId, task = runv.task))))
         emit(ctx, relay, WorkflowStepStartedEvent.build(channel, payload(WorkflowRunPayload(run = runId, step = "build"))))
 
-        var workdir: String? = null
-        var branch: String? = null
-        if (worktreeBase != null) {
-            branch = branchFor(runId)
-            val wt = worktreeDirFor(runId)
-            wt.parentFile?.mkdirs()
-            git(worktreeBase, "worktree", "prune")
-            FileSystem.SYSTEM.deleteRecursivelyQuietly(wt.toOkioPath())
-            val add = git(worktreeBase, "worktree", "add", "-B", branch, wt.absolutePath, baseRef)
-            if (add.exit != 0) {
-                emit(ctx, relay, WorkflowFailedEvent.build(channel, payload(WorkflowRunPayload(run = runId, error = "worktree: ${add.err.take(500)}"))))
-                return null
-            }
-            workdir = wt.absolutePath
-        }
-
+        val branch = worktreeBase?.let { branchFor(runId) }
+        val workdir = worktreeBase?.let { worktreeDirFor(runId).absolutePath }
         val env =
             buildMap {
                 put("BUZZ_RUN", runId)
@@ -606,14 +603,40 @@ object BuzzWorkflowCommands {
                 workdir?.let { put("BUZZ_WORKTREE", it) }
                 put("BUZZ_BASE_REF", baseRef)
             }
-        val work = ShellExec.run(exec, runv.task ?: "", env, execTimeoutSecs, workdir)
+
+        // Failed, or stopped halfway: no runner comes back to either.
+        suspend fun discard() {
+            if (worktreeBase != null && workdir != null) removeWorktree(worktreeBase, workdir)
+        }
+        val work =
+            try {
+                if (worktreeBase != null && workdir != null && branch != null) {
+                    val wt = File(workdir)
+                    wt.parentFile?.mkdirs()
+                    git(worktreeBase, "worktree", "prune")
+                    FileSystem.SYSTEM.deleteRecursivelyQuietly(wt.toOkioPath())
+                    val add = git(worktreeBase, "worktree", "add", "-B", branch, workdir, baseRef)
+                    if (add.exit != 0) {
+                        emit(ctx, relay, WorkflowFailedEvent.build(channel, payload(WorkflowRunPayload(run = runId, error = "worktree: ${add.err.take(500)}"))))
+                        return null
+                    }
+                }
+                ShellExec.run(exec, runv.task ?: "", env, execTimeoutSecs, workdir)
+            } catch (e: CancellationException) {
+                discard()
+                throw e
+            }
         if (work.exit != 0) {
+            discard()
             emit(ctx, relay, WorkflowFailedEvent.build(channel, payload(WorkflowRunPayload(run = runId, error = (work.stderr.ifBlank { work.stdout }).take(MAX)))))
             return null
         }
-        emit(ctx, relay, WorkflowStepCompletedEvent.build(channel, payload(WorkflowRunPayload(run = runId, step = "build"))))
-        // Pause on the approval gate — a human reviews the work before it ships.
-        emit(ctx, relay, WorkflowApprovalRequestedEvent.build(channel, approver, payload(WorkflowRunPayload(run = runId, note = work.stdout.take(1000)))))
+        // The work is done: a stop that comes now must not keep it from the gate, where the next runner finds it.
+        withContext(NonCancellable) {
+            emit(ctx, relay, WorkflowStepCompletedEvent.build(channel, payload(WorkflowRunPayload(run = runId, step = "build"))))
+            // Pause on the approval gate — a human reviews the work before it ships.
+            emit(ctx, relay, WorkflowApprovalRequestedEvent.build(channel, approver, payload(WorkflowRunPayload(run = runId, note = work.stdout.take(1000)))))
+        }
         return AwaitingRun(channel, runv.requester, workdir, branch)
     }
 
@@ -628,6 +651,7 @@ object BuzzWorkflowCommands {
         worktreeBase: String?,
         execTimeoutSecs: Long,
     ) {
+        var shipped = false
         try {
             // A deny (46031) is itself the terminal signal — the aggregator folds it to DENIED — so the
             // runner only discards the unshipped work (the `finally` removes the worktree); emitting a
@@ -650,18 +674,27 @@ object BuzzWorkflowCommands {
                 } else {
                     null
                 }
-            emit(ctx, relay, WorkflowCompletedEvent.build(a.channel, payload(WorkflowRunPayload(run = runId, pr = prUrl))))
+            shipped = true
+            withContext(NonCancellable) { emit(ctx, relay, WorkflowCompletedEvent.build(a.channel, payload(WorkflowRunPayload(run = runId, pr = prUrl)))) }
         } finally {
             // The worktree lives under the runner's tmpdir but *belongs* to the repo at worktreeBase,
             // so `git worktree remove` must run against that repo, not the worktree's own parent path.
-            if (a.worktree != null && worktreeBase != null) {
-                git(worktreeBase, "worktree", "remove", "--force", a.worktree)
-                git(worktreeBase, "worktree", "prune")
-            }
+            // Stopped before it shipped, the run is still approved: the next runner ships it, from here.
+            val stopped = !shipped && !currentCoroutineContext().isActive
+            if (a.worktree != null && worktreeBase != null && !stopped) removeWorktree(worktreeBase, a.worktree)
         }
     }
 
     // ---- helpers -------------------------------------------------------------
+
+    /** Also when the runner is being stopped, which cancels everything else. The branch stays. */
+    private suspend fun removeWorktree(
+        worktreeBase: String,
+        worktree: String,
+    ) = withContext(NonCancellable) {
+        git(worktreeBase, "worktree", "remove", "--force", worktree)
+        git(worktreeBase, "worktree", "prune")
+    }
 
     private fun payload(p: WorkflowRunPayload): String = json.encodeToString(p)
 
