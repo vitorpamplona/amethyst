@@ -35,12 +35,13 @@ object LocalCommands {
     /**
      * Runs [command] in [dir] and gives its exit code and output. The output is read on a
      * thread of its own, so [timeoutSeconds] holds even for a command that keeps its output open
-     * (a fetch from a slow host); past it the command and what it started are stopped. Git never
-     * waits on a terminal password prompt here: there is no terminal to answer it. With
-     * [noLoginWindow] it opens no login window either (Git Credential Manager): for hosts named
-     * in events, which anyone can publish. The user's own push keeps it. [input] goes to the
-     * command's standard input, and [environment] is added to its environment. Git works on [dir]
-     * whatever repository the caller was started in ([forgetInheritedGitRepository]).
+     * (a fetch from a slow host); past it the command and what it started are stopped, and gone
+     * when this returns, which can take 2 s longer ([endWithChildren]). Git never waits on a
+     * terminal password prompt here: there is no terminal to answer it. With [noLoginWindow] it
+     * opens no login window either (Git Credential Manager): for hosts named in events, which
+     * anyone can publish. The user's own push keeps it. [input] goes to the command's standard
+     * input, and [environment] is added to its environment. Git works on [dir] whatever
+     * repository the caller was started in ([forgetInheritedGitRepository]).
      */
     fun run(
         dir: File,
@@ -104,11 +105,11 @@ object LocalCommands {
                 process.waitFor(timeoutSeconds, TimeUnit.SECONDS)
             } catch (e: InterruptedException) {
                 // The caller gave up (a cancelled, interruptible coroutine): the command goes too.
-                stopWithChildren(process)
+                endWithChildren(listOf(process))
                 throw e
             }
         if (!finished) {
-            stopWithChildren(process)
+            endWithChildren(listOf(process))
             reader.join(1_000)
             return Result(-1, "${command.first()} timed out after ${timeoutSeconds}s")
         }
@@ -122,17 +123,5 @@ object LocalCommands {
         } catch (e: IOException) {
             // The command ended already.
         }
-    }
-
-    /**
-     * Stops [process] and everything it started. The parent goes first: a shell or a git that sees
-     * its running child die moves on to its next step, so stopping the children first let a
-     * cancelled `sleep 3; touch …` touch anyway. Its children are listed before it is stopped,
-     * while they are still its own.
-     */
-    private fun stopWithChildren(process: Process) {
-        val children = process.descendants().toList()
-        process.destroyForcibly()
-        children.forEach { it.destroyForcibly() }
     }
 }
