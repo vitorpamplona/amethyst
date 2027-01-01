@@ -48,4 +48,12 @@ Several live requests that differ in amount or destination need a confirmation.
 
 ## Status
 
-In progress.
+Done. Bought and sold in the desktop app against a local relay and a pretend wallet (no real money); Android, iOS and the
+browser only compile so far, so each still needs a run by hand.
+
+Known limits:
+- Two devices, or two programs on one data folder, can each pay the same order.
+- Ecash lost between the mint's answer and the save comes back only from the wallet's seed.
+- Old orders appear as the message history loads.
+- Taking a listing off sale shows buyers "Sold": NIP-99 has no other word for it.
+- A listing's picture can still be fetched from a public name that resolves to a private address.
