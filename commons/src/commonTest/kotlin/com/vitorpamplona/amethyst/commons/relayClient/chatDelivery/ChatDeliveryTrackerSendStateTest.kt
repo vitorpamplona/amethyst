@@ -225,6 +225,39 @@ class ChatDeliveryTrackerSendStateTest {
         }
 
     @Test
+    fun aMessageAcceptedWhileAnEarlierOneIsAwaitedIsStillCountedAfterScrolling() =
+        runTest {
+            // A text and its file: the file is accepted at once, the text waits for a slow relay, and
+            // the user scrolls a long chat meanwhile. Held before they are sent, both stay tracked.
+            val tracker = tracker()
+            val fileId = "c".repeat(64)
+            val fileWrap = "d".repeat(64)
+            val hold = tracker.holdUntilAccepted(listOf(noteId, fileId))
+
+            tracker.markSending(noteId) { }
+            tracker.trackWrap(noteId, "1".repeat(64), wrapId, setOf(relay))
+            tracker.markSent(noteId)
+            tracker.markSending(fileId) { }
+            tracker.trackWrap(fileId, "1".repeat(64), fileWrap, setOf(relay))
+            tracker.markSent(fileId)
+            tracker.onAccepted(fileWrap, relay)
+
+            val waiting = backgroundScope.launch { hold.await() }
+            runCurrent()
+            repeat(1_000) { tracker.deliveryFlow(it.toString().padStart(64, '0')) }
+
+            tracker.onAccepted(wrapId, relay)
+            runCurrent()
+            assertTrue(waiting.isCompleted, "the file was evicted while the text was awaited")
+
+            hold.release()
+            hold.release()
+            repeat(1_000) { tracker.deliveryFlow(it.toString().padStart(64, '1')) }
+            assertNull(tracker.currentFor(fileId))
+            tracker.destroy()
+        }
+
+    @Test
     fun aFastRelayOkCannotCompleteAPartiallyRegisteredRecipientSet() =
         runTest {
             val tracker = tracker()

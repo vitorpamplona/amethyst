@@ -34,14 +34,18 @@ import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 
 class AccountDraftDeletionTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -55,12 +59,17 @@ class AccountDraftDeletionTest {
             val keyPair = KeyPair()
             lateinit var account: Account
             var editedDraftId: HexKey? = null
+            var edit: Job? = null
             val signer =
                 EditingSigner(NostrSignerInternal(keyPair)) { deletedAt ->
-                    // A remote signer can suspend here. Reopening and editing the same draft must
-                    // invalidate both the emptied draft and the deletion request being signed.
-                    account.createAndSendDraftInner("draft", TextNoteEvent.build("new text", createdAt = deletedAt - 1))
-                    editedDraftId = account.getOrCreateDraftNote("draft").event?.id
+                    // A remote signer can suspend here while the user reopens and edits the same
+                    // draft. The edit's save runs on its own coroutine, as the autosave does: it
+                    // waits for the deletion and is then dated after it, so the deletion can't cover it.
+                    edit =
+                        scope.launch {
+                            account.createAndSendDraftInner("draft", TextNoteEvent.build("new text", createdAt = deletedAt - 1))
+                            editedDraftId = account.getOrCreateDraftNote("draft").event?.id
+                        }
                 }
             account = testAccount(AccountSettings(keyPair), signer, EmptyNostrClient(), scope)
             account.createAndSendDraftInner("draft", TextNoteEvent.build("text being sent", createdAt = TimeUtils.now() - 10))
@@ -68,8 +77,10 @@ class AccountDraftDeletionTest {
             val savedDraftId = assertIs<DraftWrapEvent>(draftNote.event).id
 
             account.deleteDraftInner(draftNote, expectedDraftId = savedDraftId)
+            withTimeout(10_000) { assertNotNull(edit).join() }
 
-            val current = assertIs<DraftWrapEvent>(draftNote.event)
+            // The deletion ran first, so the cache holds the draft under a new note: look it up again.
+            val current = assertIs<DraftWrapEvent>(account.getOrCreateDraftNote("draft").event)
             assertFalse(current.isDeleted())
             assertEquals(editedDraftId, current.id, "the old send replaced or deleted the newer edit")
         }
@@ -79,6 +90,7 @@ class AccountDraftDeletionTest {
         private val editDraft: suspend (Long) -> Unit,
     ) : NostrSigner(inner.pubKey) {
         private var draftVersions = 0
+        private var deleting = false
 
         override fun isWriteable() = true
 
@@ -88,11 +100,12 @@ class AccountDraftDeletionTest {
             tags: Array<Array<String>>,
             content: String,
         ): T {
-            if (kind == DraftWrapEvent.KIND && content.isNotEmpty()) {
+            if (kind == DraftWrapEvent.KIND && content.isNotEmpty() && !deleting) {
                 // Control the wrapper's timestamp, which is independent of the inner rumor's.
                 return inner.sign(TimeUtils.now() - 10 + draftVersions++, kind, tags, content)
             }
             if (kind == DraftWrapEvent.KIND && content.isEmpty()) {
+                deleting = true
                 editDraft(createdAt)
             }
             return inner.sign(createdAt, kind, tags, content)

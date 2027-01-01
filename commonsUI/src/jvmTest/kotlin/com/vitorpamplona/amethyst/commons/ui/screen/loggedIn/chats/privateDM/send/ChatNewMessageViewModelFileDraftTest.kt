@@ -44,6 +44,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -55,7 +56,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatNewMessageViewModelFileDraftTest {
@@ -80,9 +80,13 @@ class ChatNewMessageViewModelFileDraftTest {
             val editFinished = CompletableDeferred<Unit>()
             val signer =
                 EditingSigner(NostrSignerInternal(keyPair)) { deletedAt ->
-                    account.createAndSendDraftInner(draftTag, TextNoteEvent.build("new edit", createdAt = deletedAt - 1))
-                    editedDraftId = account.getOrCreateDraftNote(draftTag).event?.id
-                    editFinished.complete(Unit)
+                    // The user edits the reopened draft while the deletion waits on the signer. The
+                    // edit runs on its own coroutine, as the autosave does, not inside the deletion.
+                    scope.launch {
+                        account.createAndSendDraftInner(draftTag, TextNoteEvent.build("new edit", createdAt = deletedAt - 1))
+                        editedDraftId = account.getOrCreateDraftNote(draftTag).event?.id
+                        editFinished.complete(Unit)
+                    }
                 }
             val accountViewModel = previewAccountViewModel(keyPair, scope, signer)
             account = accountViewModel.account
@@ -108,8 +112,10 @@ class ChatNewMessageViewModelFileDraftTest {
         }
 
     @Test
-    fun aForcedDraftSigningFailurePreventsTheDmSend() =
+    fun aForcedDraftSigningFailureStillSendsTheDm() =
         runBlocking {
+            // A draft is a safety copy: a signer that refuses it (a bunker without the NIP-37
+            // permission) must not block every DM while drafts are on.
             val keyPair = KeyPair()
             val signer = EditingSigner(NostrSignerInternal(keyPair), rejectDraftSaves = true) { }
             val accountViewModel = previewAccountViewModel(keyPair, scope, signer)
@@ -118,20 +124,19 @@ class ChatNewMessageViewModelFileDraftTest {
             val composer = ChatNewMessageViewModel()
             composer.init(accountViewModel)
             composer.load(group)
-            composer.message.setTextAndPlaceCursorAtEnd("must not send without a recoverable draft")
+            composer.message.setTextAndPlaceCursorAtEnd("sent even though its draft was refused")
 
-            val result = runCatching { composer.sendPostSync() }
+            composer.sendPostSync()
+
             val chat = account.chatroomList.getOrCreatePrivateChatroom(group)
-            if (result.isSuccess) {
-                // Demonstrate the data-loss path: the failed draft save was swallowed and the
-                // recipient-facing DM was still signed, wrapped and shown in the chat.
-                withTimeout(10_000) { while (chat.messages.isEmpty()) delay(10) }
-            }
-
-            assertTrue(result.isFailure, "the DM send continued after its forced draft signature was rejected")
-            assertEquals("must not send without a recoverable draft", composer.message.text.toString())
-            delay(200)
-            assertTrue(chat.messages.isEmpty(), "a message was handed off without a saved draft")
+            withTimeout(10_000) { while (chat.messages.isEmpty()) delay(10) }
+            assertEquals(
+                "sent even though its draft was refused",
+                chat.messages
+                    .single()
+                    .event
+                    ?.content,
+            )
         }
 
     private class EditingSigner(
@@ -151,7 +156,7 @@ class ChatNewMessageViewModelFileDraftTest {
             tags: Array<Array<String>>,
             content: String,
         ): T {
-            if (kind == DraftWrapEvent.KIND && content.isNotEmpty()) {
+            if (kind == DraftWrapEvent.KIND && content.isNotEmpty() && deletionAttempts == 0) {
                 if (rejectDraftSaves) throw IllegalStateException("draft signature rejected")
                 // The wrapper has its own timestamp, independent of the inner rumor. Successive
                 // edits must replace the old wrapper but remain older than the deleted wrapper.

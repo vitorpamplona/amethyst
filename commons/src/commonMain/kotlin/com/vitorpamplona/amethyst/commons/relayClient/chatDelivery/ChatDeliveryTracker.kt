@@ -338,17 +338,53 @@ class ChatDeliveryTracker(
      * delivery.
      */
     suspend fun awaitFullyAccepted(noteId: HexKey) {
-        val flow =
-            lock.withLock {
-                waiters[noteId] = (waiters[noteId] ?: 0) + 1
-                flowForLocked(noteId)
-            }
+        val hold = holdUntilAccepted(listOf(noteId))
         try {
-            flow.first { it != null && (it.isFullyAccepted || it.isSelfOnlyDelivered()) }
+            hold.await()
         } finally {
+            hold.release()
+        }
+    }
+
+    /**
+     * Keeps [noteIds] in the window from now on, so a wait that starts later still sees their OKs.
+     * Take it before the messages are sent: an entry with no retry and no waiter can be evicted as
+     * soon as it is sent (rendering bubbles fills the window), and a later wait would then find a
+     * fresh, empty entry that no OK ever fills. [AcceptanceHold.release] gives them back.
+     */
+    fun holdUntilAccepted(noteIds: Collection<HexKey>): AcceptanceHold {
+        val ids = noteIds.distinct()
+        val flows =
             lock.withLock {
-                val left = (waiters[noteId] ?: 1) - 1
-                if (left > 0) waiters[noteId] = left else waiters.remove(noteId)
+                ids.map { id ->
+                    waiters[id] = (waiters[id] ?: 0) + 1
+                    flowForLocked(id)
+                }
+            }
+        return AcceptanceHold(ids, flows)
+    }
+
+    /** See [holdUntilAccepted]. */
+    inner class AcceptanceHold internal constructor(
+        private val ids: List<HexKey>,
+        private val flows: List<StateFlow<ChatDelivery?>>,
+    ) {
+        private var released = false
+
+        /** Suspends until every held message is fully accepted. */
+        suspend fun await() {
+            flows.forEach { flow -> flow.first { it != null && (it.isFullyAccepted || it.isSelfOnlyDelivered()) } }
+        }
+
+        /** Lets the held messages be evicted again. Safe to call more than once. */
+        fun release() {
+            lock.withLock {
+                if (released) return
+                released = true
+                ids.forEach { id ->
+                    val left = (waiters[id] ?: 1) - 1
+                    if (left > 0) waiters[id] = left else waiters.remove(id)
+                }
             }
         }
     }
