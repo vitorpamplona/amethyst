@@ -174,6 +174,10 @@ class ChatDeliveryTracker(
     // with the message's flow in [flowForLocked]. Guarded by [lock].
     private val retries = mutableMapOf<HexKey, suspend () -> Unit>()
 
+    // How many [awaitFullyAccepted] calls are suspended on each note id. Such an entry is never
+    // evicted: its waiter holds the flow, and a later OK must still reach it. Guarded by [lock].
+    private val waiters = mutableMapOf<HexKey, Int>()
+
     private val okCollector =
         RelayInsertConfirmationCollector(
             client,
@@ -334,7 +338,19 @@ class ChatDeliveryTracker(
      * delivery.
      */
     suspend fun awaitFullyAccepted(noteId: HexKey) {
-        deliveryFlow(noteId).first { it != null && (it.isFullyAccepted || it.isSelfOnlyDelivered()) }
+        val flow =
+            lock.withLock {
+                waiters[noteId] = (waiters[noteId] ?: 0) + 1
+                flowForLocked(noteId)
+            }
+        try {
+            flow.first { it != null && (it.isFullyAccepted || it.isSelfOnlyDelivered()) }
+        } finally {
+            lock.withLock {
+                val left = (waiters[noteId] ?: 1) - 1
+                if (left > 0) waiters[noteId] = left else waiters.remove(noteId)
+            }
+        }
     }
 
     private fun ChatDelivery.isSelfOnlyDelivered(): Boolean {
@@ -348,6 +364,7 @@ class ChatDeliveryTracker(
         lock.withLock {
             deliveries.clear()
             retries.clear()
+            waiters.clear()
             wrapIndex = emptyMap()
             knownIds = emptySet()
         }
@@ -434,10 +451,12 @@ class ChatDeliveryTracker(
             // bubble, so plain insertion order would let scrolling a long chat
             // evict a failed message's retry — leaving a tappable warning glyph
             // that does nothing. Anything still holding a retry is spared until
-            // nothing else is left to drop.
+            // nothing else is left to drop. An awaited entry is never dropped (see [waiters]); the
+            // window grows past its bound instead, by at most the sends still pending.
             val evicted =
-                deliveries.keys.firstOrNull { it !in retries }
-                    ?: deliveries.keys.first()
+                deliveries.keys.firstOrNull { it !in retries && it !in waiters }
+                    ?: deliveries.keys.firstOrNull { it !in waiters }
+                    ?: break
             deliveries.remove(evicted)
             retries.remove(evicted)
             knownIds = knownIds - evicted

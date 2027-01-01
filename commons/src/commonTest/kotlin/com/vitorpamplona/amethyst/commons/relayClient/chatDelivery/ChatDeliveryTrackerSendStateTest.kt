@@ -200,6 +200,31 @@ class ChatDeliveryTrackerSendStateTest {
         }
 
     @Test
+    fun aMessageStillAwaitedIsNotEvictedByScrollingALongChat() =
+        runTest {
+            // The draft of a sent DM is deleted when this wait completes. Rendering bubbles registers
+            // an entry per message, so scrolling a long chat while a relay is down used to evict the
+            // awaited one: its later OK then reached nothing and the draft was never deleted.
+            val tracker = tracker()
+            tracker.markSending(noteId) { }
+            tracker.trackWrap(noteId, "1".repeat(64), wrapId, setOf(relay))
+            tracker.markSent(noteId)
+
+            val waiting = backgroundScope.launch { tracker.awaitFullyAccepted(noteId) }
+            runCurrent()
+            repeat(1_000) { tracker.deliveryFlow(it.toString().padStart(64, '0')) }
+
+            tracker.onAccepted(wrapId, relay)
+            runCurrent()
+            assertTrue(waiting.isCompleted, "the awaited message was evicted and its OK was lost")
+
+            // Once nothing waits on it, it is an ordinary entry again.
+            repeat(1_000) { tracker.deliveryFlow(it.toString().padStart(64, '1')) }
+            assertNull(tracker.currentFor(noteId))
+            tracker.destroy()
+        }
+
+    @Test
     fun aFastRelayOkCannotCompleteAPartiallyRegisteredRecipientSet() =
         runTest {
             val tracker = tracker()
