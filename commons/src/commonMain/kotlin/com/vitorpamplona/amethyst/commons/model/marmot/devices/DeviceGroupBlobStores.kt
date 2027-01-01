@@ -28,7 +28,6 @@ import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupLifecycle
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupLifecycleStore
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupMembership
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupMembershipStore
-import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupOutbox
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupOutboxStore
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupTrust
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupTrustStore
@@ -95,12 +94,7 @@ class DeviceGroupBlobStores(
      * versioned `DeviceGroupOutbox`), so a crash or a failed publish does not lose them:
      * [MarmotDevices] publishes them and acknowledges each one a relay accepts.
      */
-    val outbox: DeviceGroupOutboxStore =
-        object : DeviceGroupOutboxStore {
-            override suspend fun load(): DeviceGroupOutbox? = blobs.load(OUTBOX)?.let { DeviceGroupOutbox.decode(it) }
-
-            override suspend fun save(outbox: DeviceGroupOutbox) = blobs.save(OUTBOX, outbox.encode())
-        }
+    val outbox: DeviceGroupOutboxStore = DeviceGroupOutboxBlobStore(blobs)
 
     /**
      * The tag keys of devices the roster no longer lists and the removed devices' slots already
@@ -168,7 +162,7 @@ class DeviceGroupBlobStores(
         const val PRIVATE_KEY_PACKAGES = "private_key_packages"
         const val ACCOUNT_SYNC = "account_sync"
         const val WORK = DeviceGroupWorkBlobStore.RECORD
-        const val OUTBOX = "device_group_outbox"
+        const val OUTBOX = DeviceGroupOutboxBlobStore.RECORD
         const val LIFECYCLE = "device_group_lifecycle"
         const val EPOCH_CLAIMS = "device_group_epoch_claims"
         const val MEMBERSHIP = "device_group_membership"

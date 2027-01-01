@@ -1485,8 +1485,10 @@ class MarmotDevicesTest {
                     .map { it.signedEvent.id }
                     .containsAll(owed),
             )
-            val onDisk = File(existing.dir, "${EncryptedDeviceGroupBlobs.DIR}/${DeviceGroupBlobStores.OUTBOX}.bin").readBytes()
-            assertFalse("the signed events are not written in the clear", onDisk.toHexString().contains(owed.first()))
+            // The outbox keeps entries one by one ([DeviceGroupOutboxBlobStore]): none of its files holds them in the clear.
+            val onDisk = File(existing.dir, EncryptedDeviceGroupBlobs.DIR).listFiles().orEmpty().filter { it.name.startsWith(DeviceGroupBlobStores.OUTBOX) }
+            assertTrue(onDisk.isNotEmpty())
+            onDisk.forEach { assertFalse("the signed events are not written in the clear", it.readBytes().toHexString().contains(owed.first()) || it.readBytes().decodeToString().contains(owed.first())) }
 
             // A relay is back, but slow: a tick and an ingest overlap while the outbox publishes.
             existing.groupEventsAccepted = true
