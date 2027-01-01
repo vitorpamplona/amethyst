@@ -196,7 +196,7 @@ fun ShortNotePostScreen(
     val postViewModel: ShortNotePostViewModel = rememberViewModel { ShortNotePostViewModel() }
     postViewModel.init(accountViewModel)
     postViewModel.setGroupThread(groupThreadId, groupThreadRelayUrl)
-    postViewModel.setRelayTarget(relayUrl, relayOnly)
+    LaunchedEffect(postViewModel, relayUrl) { postViewModel.setRelayTarget(relayUrl, relayOnly) }
 
     val mediaResolver = rememberSharedMediaResolver()
 

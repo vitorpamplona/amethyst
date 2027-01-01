@@ -108,6 +108,7 @@ fun RelayDetailsScreen(
     url: String,
     accountViewModel: AccountViewModel,
     nav: INav,
+    fromRelayPage: Boolean = false,
 ) {
     val relay = remember(url) { RelayUrlNormalizer.normalizeOrNull(url) } ?: return
     val state by rememberRelaySettingsState(accountViewModel)
@@ -135,7 +136,8 @@ fun RelayDetailsScreen(
                     RelayStats(relay, accountViewModel, columns = 3)
                 }
                 Spacer(Modifier.height(8.dp))
-                RelayWaysOut(relay, state, actions)
+                // Opened from the relay's page: going back is going to it, not stacking another.
+                RelayWaysOut(relay, state, actions, openRelayPage = if (fromRelayPage) nav::popBack else null)
             }
         }
     }
@@ -324,11 +326,13 @@ private fun RelayWaysOut(
     state: RelaySettingsUiState,
     actions: RelaySettingsActions,
     onBlocked: () -> Unit = {},
+    /** Replaces opening the relay's page, when it is already under this screen. */
+    openRelayPage: (() -> Unit)? = null,
 ) {
     val blocked = relay in state.relays(RelayJob.BLOCKED)
     val hasMovableData = RelayJob.entries.any { it.role in RelayMove.MOVABLE_ROLES && relay in state.relays(it) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        TextButton(onClick = { actions.checkup.openInfo(relay) }) { Text(stringRes(Res.string.relay_settings_open_relay_page)) }
+        TextButton(onClick = { openRelayPage?.invoke() ?: actions.checkup.openInfo(relay) }) { Text(stringRes(Res.string.relay_settings_open_relay_page)) }
         TextButton(onClick = { actions.openDiagnostics(relay) }) { Text(stringRes(Res.string.relay_page_diagnostics)) }
         if (state.checkup.relays[relay] != null) {
             TextButton(onClick = { actions.checkup.openReport(relay) }) { Text(stringRes(Res.string.relay_settings_last_check)) }

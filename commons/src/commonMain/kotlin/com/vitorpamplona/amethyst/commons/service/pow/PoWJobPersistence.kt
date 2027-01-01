@@ -50,6 +50,10 @@ data class PersistedPoWJob(
     val recipientPubkeys: List<String> = emptyList(),
     /** [REPLAY_WRAPS]: expiration delta to stamp on each wrap. */
     val wrapExpirationDelta: Long? = null,
+    /** [REPLAY_BROADCAST] and [REPLAY_SCHEDULE]: the relay a post started from a relay's feed goes to. */
+    val targetRelay: String? = null,
+    /** With [targetRelay]: the post goes there alone, not to the outbox too. */
+    val targetExclusive: Boolean = false,
     val createdAtSec: Long = 0,
 ) {
     companion object {

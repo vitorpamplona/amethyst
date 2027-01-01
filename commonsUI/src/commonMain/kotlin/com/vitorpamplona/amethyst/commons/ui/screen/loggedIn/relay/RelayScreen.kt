@@ -54,9 +54,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -107,6 +107,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
+import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.FabBottomBarPadded
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.RenderRelayIcon
@@ -136,6 +137,7 @@ import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip86RelayManagement.Nip86Client
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
@@ -216,7 +218,7 @@ private fun RelayScreen(
         floatingActionButton = {
             // Beside the docked drawer the feed opens with its composer instead.
             if (!inlineComposer && tabs[pagerState.currentPage] == RelayPageTab.FEED) {
-                NewRelayNoteButton(relay, nav)
+                FabBottomBarPadded(nav) { NewRelayNoteButton(relay, nav) }
             }
         },
     ) { pad ->
@@ -285,15 +287,13 @@ private fun HeaderAndPager(
     Column(Modifier.fillMaxSize().onSizeChanged { columnSize = it }) {
         val tabRowModifier = remember { Modifier.onSizeChanged { tabsSize = it } }
         val pagerModifier = with(LocalDensity.current) { Modifier.height((columnSize.height - tabsSize.height).toDp()) }
-        // The top bar stays, so the header can scroll all the way out.
-        val noInset = rememberUpdatedState(0)
 
         Box(
             modifier =
                 remember(scrollState) {
                     Modifier
                         .keyboardVerticalScroll(scrollState)
-                        .nestedScroll(HeaderFirstScrollConnection(scrollState, noInset))
+                        .nestedScroll(HeaderFirstScrollConnection(scrollState))
                         .fillMaxHeight()
                 },
         ) {
@@ -301,6 +301,9 @@ private fun HeaderAndPager(
         }
     }
 }
+
+/** How often the header reads the relay's ping again. */
+private const val PING_REFRESH_MS = 3_000L
 
 /** Lines of the description the header shows before "Show more": relays put their rules there. */
 private const val DESCRIPTION_LINES = 4
@@ -357,12 +360,22 @@ private fun RelayPageHeader(
             tor.useTor(relay) -> stringRes(Res.string.relay_connects_via_tor)
             else -> stringRes(Res.string.relay_connects_directly)
         }
-    val pingInMs =
-        remember(relay) {
-            accountViewModel.host.relayStats
-                .get(relay)
-                .pingInMs
+    // The stats aren't observable: look again now and then, so a relay that connects after the
+    // page opened gets its ping.
+    val pingInMs by produceState(
+        accountViewModel.host.relayStats
+            .get(relay)
+            .pingInMs,
+        relay,
+    ) {
+        while (true) {
+            value =
+                accountViewModel.host.relayStats
+                    .get(relay)
+                    .pingInMs
+            delay(PING_REFRESH_MS)
         }
+    }
     val name = relayInfo.name?.takeIf { it.isNotBlank() && it != relay.displayUrl() }
 
     Column(
@@ -475,7 +488,7 @@ private fun RelayPageMenu(
                         leadingIcon = { Icon(MaterialSymbols.Tune, contentDescription = null, modifier = Modifier.size(20.dp)) },
                         onClick = {
                             open = false
-                            nav.nav(Route.RelayDetails(relay.url))
+                            nav.nav(Route.RelayDetails(relay.url, fromRelayPage = true))
                         },
                         modifier = RoundedMenuItemModifier,
                     )

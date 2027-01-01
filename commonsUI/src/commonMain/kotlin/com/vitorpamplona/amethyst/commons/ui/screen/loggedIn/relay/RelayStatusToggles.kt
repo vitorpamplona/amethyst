@@ -35,6 +35,8 @@ import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_unfollow
 import com.vitorpamplona.amethyst.commons.resources.read_only_user
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_short_favorite
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_short_trusted
 import com.vitorpamplona.amethyst.commons.resources.relay_favorite_add
 import com.vitorpamplona.amethyst.commons.resources.relay_favorite_remove
 import com.vitorpamplona.amethyst.commons.resources.relay_trust_add
@@ -110,31 +112,37 @@ internal fun RelayStatusIcons(
         RelayStatusToggle(
             symbol = MaterialSymbols.Star,
             checked = favorite,
-            label = if (favorite) Res.string.relay_favorite_remove else Res.string.relay_favorite_add,
+            name = Res.string.relay_checkup_role_short_favorite,
+            action = if (favorite) Res.string.relay_favorite_remove else Res.string.relay_favorite_add,
             onCheckedChange = onFavoriteChange,
         )
         RelayStatusToggle(
             symbol = MaterialSymbols.Shield,
             checked = trusted,
-            label = if (trusted) Res.string.relay_trust_remove else Res.string.relay_trust_add,
+            name = Res.string.relay_checkup_role_short_trusted,
+            action = if (trusted) Res.string.relay_trust_remove else Res.string.relay_trust_add,
             onCheckedChange = onTrustedChange,
         )
     }
 }
 
+/**
+ * One toggle. The tooltip says what a click does ([action]); a screen reader hears the list's
+ * [name] with the toggle's own on/off, so it never reads "Remove from favorites, on".
+ */
 @Composable
 private fun RelayStatusToggle(
     symbol: MaterialSymbol,
     checked: Boolean,
-    label: StringResource,
+    name: StringResource,
+    action: StringResource,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    val text = stringRes(label)
-    HoverTooltip(text) {
+    HoverTooltip(stringRes(action)) {
         IconToggleButton(checked = checked, onCheckedChange = onCheckedChange) {
             Icon(
                 symbol,
-                contentDescription = text,
+                contentDescription = stringRes(name),
                 tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 filled = checked,
             )

@@ -58,9 +58,20 @@ class RelaySettingsState(
     private val _flow = MutableStateFlow(RelaySettings())
     val flow: StateFlow<RelaySettings> = _flow.asStateFlow()
 
-    /** Orders the read-modify-write of [setPostsOnlyTo] and the created_at it stamps. */
+    /**
+     * Orders every change to [_flow] (the user's and the stored event's), the created_at each
+     * publish stamps, and the bookkeeping below.
+     */
     private val order = Mutex()
+
+    /** The created_at of the newest event this session published. */
     private var lastPublishedAt = 0L
+
+    /** The id of the stored event [_flow] already holds: one this session read or published. */
+    private var readId: String? = null
+
+    /** Relays whose settings the user changed this session: they win over an older stored event. */
+    private val touched = mutableSetOf<NormalizedRelayUrl>()
 
     init {
         scope.launch(Dispatchers.IO) {
@@ -68,11 +79,11 @@ class RelaySettingsState(
                 .flow()
                 .metadata.stateFlow
                 .distinctUntilChangedBy { it.note.event?.id }
-                .collect { state -> decode(state.note.event)?.let { _flow.value = it } }
+                .collect { state -> state.note.event?.let { absorb(it) } }
         }
     }
 
-    private suspend fun decode(event: Event?): RelaySettings? {
+    private suspend fun decode(event: Event): RelaySettings? {
         if (event !is AppSpecificDataEvent || event.pubKey != signer.pubKey || event.content.isBlank()) return null
         return try {
             JsonMapper.fromJson<RelaySettings>(signer.decrypt(event.content, event.pubKey))
@@ -84,24 +95,75 @@ class RelaySettingsState(
     }
 
     /**
+     * Takes in a stored event. One at least as new as this session's last publish replaces the
+     * settings (another device, or our own coming back). An older one, which arrives after the user
+     * already changed something (the startup subscription was slow), keeps this session's changes
+     * and takes every other relay from it, then publishes the merge so those relays aren't lost.
+     */
+    private suspend fun absorb(event: Event) {
+        if (event.id == readId) return
+        val stored = decode(event) ?: return
+        val republish =
+            order.withLock {
+                if (event.id == readId) return
+                if (event.createdAt >= lastPublishedAt) {
+                    readId = event.id
+                    touched.clear()
+                    _flow.value = stored
+                    return
+                }
+                val current = _flow.value
+                val merged = touched.fold(stored) { acc, relay -> acc.withPostsOnlyTo(relay, current.postsOnlyTo(relay)) }
+                readId = event.id
+                if (merged == current) return
+                _flow.value = merged
+                if (!signer.isWriteable()) return
+                merged to stampLocked(event)
+            }
+        sign(republish.first, republish.second)
+    }
+
+    /**
      * Remembers whether posts started from [relay]'s feed go there alone, and publishes the
-     * settings when they changed. A read-only account keeps the choice for this session only.
+     * settings when they changed. A read-only account keeps the choice for this session only, and
+     * so does one whose stored event can't be read (a signer that refused to decrypt it): a new
+     * event would replace that one and every relay it holds.
      */
     suspend fun setPostsOnlyTo(
         relay: NormalizedRelayUrl,
         onlyHere: Boolean,
     ) {
+        // Read what is stored first, so the change builds on it.
+        note.event?.let { absorb(it) }
         val (updated, createdAt) =
             order.withLock {
                 val updated = _flow.value.withPostsOnlyTo(relay, onlyHere)
                 if (updated == _flow.value) return
                 _flow.value = updated
+                touched += relay
+                val stored = note.event
                 if (!signer.isWriteable()) return
-                updated to awaitCreatedAtToSupersede(maxOf(lastPublishedAt, note.event?.createdAt ?: 0L)).also { lastPublishedAt = it }
+                if (stored != null && stored.id != readId) {
+                    Log.w(TAG) { "Not publishing the relay settings: the stored ones couldn't be read" }
+                    return
+                }
+                updated to stampLocked(stored)
             }
+        sign(updated, createdAt)
+    }
+
+    /** A created_at newer than [stored] and than this session's last publish. Call under [order]. */
+    private suspend fun stampLocked(stored: Event?): Long = awaitCreatedAtToSupersede(maxOf(lastPublishedAt, stored?.createdAt ?: 0L)).also { lastPublishedAt = it }
+
+    private suspend fun sign(
+        settings: RelaySettings,
+        createdAt: Long,
+    ) {
         try {
-            val encrypted = signer.nip44Encrypt(JsonMapper.toJson(updated), signer.pubKey)
-            publish(signer.sign(AppSpecificDataEvent.build(dTag = D_TAG, description = encrypted, createdAt = createdAt)))
+            val encrypted = signer.nip44Encrypt(JsonMapper.toJson(settings), signer.pubKey)
+            val event = signer.sign(AppSpecificDataEvent.build(dTag = D_TAG, description = encrypted, createdAt = createdAt))
+            order.withLock { if (event.createdAt == lastPublishedAt) readId = event.id }
+            publish(event)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Log.w(TAG, "Could not publish the relay settings", e)

@@ -81,17 +81,21 @@ class RelayTrafficLog(
         val queue = Channel<ConsoleFrame>(maxFrames, BufferOverflow.DROP_OLDEST)
         inbox = queue
         client.addConnectionListener(this)
+        // Taken off the queue but not shown yet: a pause during the wait below must not lose it.
+        var pending: ConsoleFrame? = null
         try {
             while (true) {
-                val first = queue.receive()
+                pending = queue.receive()
                 // Let the rest of the burst arrive, then publish it in one go.
                 delay(flushMillis)
+                val first = pending
+                pending = null
                 publish(first, queue)
             }
         } finally {
             client.removeConnectionListener(this)
             inbox = null
-            queue.tryReceive().getOrNull()?.let { publish(it, queue) }
+            (pending ?: queue.tryReceive().getOrNull())?.let { publish(it, queue) }
             queue.close()
         }
     }

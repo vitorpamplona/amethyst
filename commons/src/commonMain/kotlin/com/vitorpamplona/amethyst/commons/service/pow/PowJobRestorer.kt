@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.service.pow
 
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.PostRelayTarget
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPost
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -155,9 +156,14 @@ class PowJobRestorer(
                 }
             }
 
+        val target =
+            record.targetRelay?.let { RelayUrlNormalizer.normalizeOrNull(it) }?.let {
+                PostRelayTarget(it, exclusive = record.targetExclusive)
+            }
+
         when (record.replayType) {
             PersistedPoWJob.REPLAY_BROADCAST -> {
-                account.signAndComputeBroadcast(mined, extras)
+                account.signAndComputeBroadcast(mined, extras, target)
             }
 
             PersistedPoWJob.REPLAY_RELAYS -> {
@@ -169,10 +175,10 @@ class PowJobRestorer(
                 val publishAtSec = record.publishAtSec
                 if (publishAtSec == null) {
                     Log.w(TAG) { "Scheduled PoW job ${record.id} has no publish time; broadcasting instead" }
-                    account.signAndComputeBroadcast(mined, extras)
+                    account.signAndComputeBroadcast(mined, extras, target)
                     return
                 }
-                val (event, relays, extraList) = account.createPostEvent(mined, extras)
+                val (event, relays, extraList) = account.createPostEvent(mined, extras, target)
                 scheduledPostStore.add(
                     ScheduledPost(
                         id = Uuid.random().toString(),

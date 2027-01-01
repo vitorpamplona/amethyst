@@ -106,7 +106,7 @@ fun rememberInlineNoteComposer(
 ): @Composable () -> Unit {
     val postViewModel: ShortNotePostViewModel = rememberViewModel(key = key) { ShortNotePostViewModel() }
     remember(postViewModel, accountViewModel) { postViewModel.init(accountViewModel) }
-    postViewModel.setRelayTarget(relay?.url)
+    LaunchedEffect(postViewModel, relay) { postViewModel.setRelayTarget(relay?.url) }
     // Once per composer: a signature the user took out stays out when the feed comes back.
     LaunchedEffect(postViewModel) {
         if (postViewModel.inline.setUpFor == null) {

@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +43,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.devtools.RelayDiagnosticsViewModel
 import com.vitorpamplona.amethyst.commons.devtools.RelayTrafficLog
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -77,6 +78,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_req_subscriptions
 import com.vitorpamplona.amethyst.commons.resources.resume
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
+import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.devtools.FrameRow
@@ -129,7 +131,11 @@ fun RelayDiagnosticsScreen(
     // Every frame the app's pool exchanges with this relay. Recorded only while the Traffic tab is
     // on screen and not paused: listening takes the whole pool off its fast EVENT path, so the
     // Overview tab, a paused log and an app in the background cost nothing.
-    val traffic = remember(relay) { RelayTrafficLog(relay) }
+    // Kept with the back-stack entry, so a trip to the Relay Console or a tab switch keeps it all.
+    val model: RelayDiagnosticsViewModel = rememberViewModel(key = "relayDiagnostics:${relay.url}") { RelayDiagnosticsViewModel(relay) }
+    val traffic = model.traffic
+    val overviewList = rememberLazyListState()
+    val trafficList = rememberLazyListState()
     val client = accountViewModel.account.client
     val trafficPaused by traffic.paused.collectAsStateWithLifecycle()
 
@@ -182,8 +188,8 @@ fun RelayDiagnosticsScreen(
                 }
             }
             when (DiagnosticsTab.entries[tab]) {
-                DiagnosticsTab.OVERVIEW -> OverviewTab(relay, accountViewModel, nav)
-                DiagnosticsTab.TRAFFIC -> TrafficTab(traffic, trafficPaused)
+                DiagnosticsTab.OVERVIEW -> OverviewTab(relay, model, overviewList, accountViewModel, nav)
+                DiagnosticsTab.TRAFFIC -> TrafficTab(traffic, trafficPaused, trafficList)
             }
         }
     }
@@ -200,11 +206,13 @@ private enum class DiagnosticsTab(
 @Composable
 private fun OverviewTab(
     relay: NormalizedRelayUrl,
+    model: RelayDiagnosticsViewModel,
+    listState: LazyListState,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
     // Cards the user opened. While any is open the list holds still, so what they read and tap stays put.
-    val openCards = remember(relay) { mutableStateListOf<String>() }
+    val openCards = model.openCards
     val activity by rememberRelayActivity(relay, accountViewModel, paused = openCards.isNotEmpty())
 
     val healthStore = accountViewModel.host.relayHealth
@@ -223,6 +231,7 @@ private fun OverviewTab(
             ?.get(relay)
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -244,7 +253,7 @@ private fun OverviewTab(
                     subId = subId,
                     filters = filters,
                     expanded = key in openCards,
-                    onToggle = { if (!openCards.remove(key)) openCards.add(key) },
+                    onToggle = { model.toggleCard(key) },
                     accountViewModel = accountViewModel,
                     nav = nav,
                 )
@@ -258,7 +267,7 @@ private fun OverviewTab(
                     subId = subId,
                     filters = filters,
                     expanded = key in openCards,
-                    onToggle = { if (!openCards.remove(key)) openCards.add(key) },
+                    onToggle = { model.toggleCard(key) },
                     accountViewModel = accountViewModel,
                     nav = nav,
                 )
@@ -285,9 +294,9 @@ private fun OverviewTab(
 private fun TrafficTab(
     traffic: RelayTrafficLog,
     paused: Boolean,
+    listState: LazyListState,
 ) {
     val frames by traffic.frames.collectAsStateWithLifecycle()
-    val listState = rememberLazyListState()
     val atBottom by remember {
         derivedStateOf {
             val info = listState.layoutInfo

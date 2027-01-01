@@ -61,12 +61,13 @@ class RelayStatusIconsUiTest {
             }
         }
 
-        compose.onNodeWithContentDescription("Add to favorite relays").assertIsOff().performClick()
-        compose.onNodeWithContentDescription("Remove from favorite relays").assertIsOn()
-        compose.onNodeWithContentDescription("Trust this relay").assertIsOff().performClick()
-        compose.onNodeWithContentDescription("Stop trusting this relay").assertIsOn().performClick()
-        compose.onNodeWithContentDescription("Trust this relay").assertIsOff()
-        compose.onNodeWithContentDescription("Remove from favorite relays").assertIsOn()
+        // A screen reader hears the list's name and the toggle's own state, never the action.
+        compose.onNodeWithContentDescription("Favorites").assertIsOff().performClick()
+        compose.onNodeWithContentDescription("Favorites").assertIsOn()
+        compose.onNodeWithContentDescription("Trusted").assertIsOff().performClick()
+        compose.onNodeWithContentDescription("Trusted").assertIsOn().performClick()
+        compose.onNodeWithContentDescription("Trusted").assertIsOff()
+        compose.onNodeWithContentDescription("Favorites").assertIsOn()
     }
 
     @Test

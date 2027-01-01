@@ -49,6 +49,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -101,11 +104,39 @@ private fun FilterAttributeChip(
     color: Color = MaterialTheme.colorScheme.surfaceVariant,
     textColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     onClick: (() -> Unit)? = null,
+    /** Set when the chip opens and closes something: screen readers then say which it will do. */
+    expanded: Boolean? = null,
 ) {
+    val modifier =
+        when {
+            onClick == null -> {
+                Modifier
+            }
+
+            expanded == null -> {
+                Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onClick)
+            }
+
+            else -> {
+                Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onClick).semantics {
+                    if (expanded) {
+                        collapse {
+                            onClick()
+                            true
+                        }
+                    } else {
+                        expand {
+                            onClick()
+                            true
+                        }
+                    }
+                }
+            }
+        }
     Surface(
         shape = RoundedCornerShape(50),
         color = color,
-        modifier = if (onClick != null) Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onClick) else Modifier,
+        modifier = modifier,
     ) {
         Text(
             text = text,
@@ -154,6 +185,7 @@ private fun FilterVisual(
                             color = if (showAuthors) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
                             textColor = if (showAuthors) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer,
                             onClick = { showAuthors = !showAuthors },
+                            expanded = showAuthors,
                         )
                     }
                 }
@@ -388,8 +420,13 @@ internal fun SubscriptionCard(
     }
 }
 
+/** How many unsent events the outbox card shows at first, and how many more each "+N" adds. */
+private const val OUTBOX_SHOWN = 60
+
 @Composable
 internal fun OutboxEventsCard(eventIds: Set<HexKey>) {
+    // An unreachable relay can hold many: draw a page of them, not all on every refresh.
+    var count by rememberSaveable { mutableIntStateOf(OUTBOX_SHOWN) }
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -399,7 +436,7 @@ internal fun OutboxEventsCard(eventIds: Set<HexKey>) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            eventIds.forEach { eventId ->
+            eventIds.take(count).forEach { eventId ->
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = MaterialTheme.colorScheme.tertiaryContainer,
@@ -422,6 +459,12 @@ internal fun OutboxEventsCard(eventIds: Set<HexKey>) {
                         )
                     }
                 }
+            }
+            if (eventIds.size > count) {
+                FilterAttributeChip(
+                    text = stringRes(Res.string.and_more, eventIds.size - count),
+                    onClick = { count += OUTBOX_SHOWN },
+                )
             }
         }
     }

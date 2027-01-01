@@ -568,7 +568,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEndArgs<Route.UpdateZapAmount> { UpdateZapAmountScreen(accountViewModel, nav, it.nip47) }
     composableFromEndArgs<Route.EditRelays>(capWidth = false) { RelaySettingsScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.RelayJobSettings> { RelayJobScreen(it.job, accountViewModel, nav) }
-    composableFromEndArgs<Route.RelayDetails> { RelayDetailsScreen(it.url, accountViewModel, nav) }
+    composableFromEndArgs<Route.RelayDetails> { RelayDetailsScreen(it.url, accountViewModel, nav, fromRelayPage = it.fromRelayPage) }
     composableFromEndArgs<Route.ConnectedRelays> { ConnectedRelaysScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.ActiveSubscriptions> { ActiveSubscriptionsScreen(accountViewModel, nav) }
     composableFromEnd<Route.EventSync> { EventSyncScreen(accountViewModel, nav) }

@@ -839,9 +839,13 @@ sealed class Route {
         val job: RelayJob,
     ) : Route()
 
-    /** One of the user's relays: the jobs it does and how it has been doing. */
+    /**
+     * One of the user's relays: the jobs it does and how it has been doing. [fromRelayPage] when
+     * the relay's own page opened it, so "Open relay page" goes back instead of stacking another.
+     */
     @Serializable data class RelayDetails(
         val url: String,
+        val fromRelayPage: Boolean = false,
     ) : Route()
 
     /** Every relay the app is connected to or wants to be. */

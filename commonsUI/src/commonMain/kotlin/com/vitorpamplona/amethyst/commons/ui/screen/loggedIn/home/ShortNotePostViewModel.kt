@@ -767,10 +767,14 @@ open class ShortNotePostViewModel :
     var relayTarget by mutableStateOf<PostRelayTarget?>(null)
         private set
 
+    /** Keeps [relayTarget]'s switch on what the account's relay settings say for its relay. */
+    private var relayTargetFollower: Job? = null
+
     /**
      * Points the post at [relayUrl]. It starts [exclusive] when given (an expanded inline composer
-     * passes the switch along), else as the account's relay settings say for that relay. Called on
-     * every composition, so the switch keeps the user's choice as long as the relay stays.
+     * passes the switch along), else as the account's relay settings say for that relay, and from
+     * then on follows those settings: they may arrive after the composer opened, or change in
+     * another composer for the same relay. The user's own flip saves to them, so it holds too.
      */
     fun setRelayTarget(
         relayUrl: String?,
@@ -778,13 +782,23 @@ open class ShortNotePostViewModel :
     ) {
         val relay = relayUrl?.let { RelayUrlNormalizer.normalizeOrNull(it) }
         if (relay == relayTarget?.relay) return
-        relayTarget =
-            relay?.let {
-                PostRelayTarget(
-                    it,
-                    exclusive ?: accountViewModel.account.relaySettings.flow.value
-                        .postsOnlyTo(it),
-                )
+        relayTargetFollower?.cancel()
+        relayTargetFollower = null
+        if (relay == null) {
+            relayTarget = null
+            return
+        }
+        val settings = accountViewModel.account.relaySettings.flow
+        val startedFrom = settings.value
+        relayTarget = PostRelayTarget(relay, exclusive ?: startedFrom.postsOnlyTo(relay))
+        relayTargetFollower =
+            viewModelScope.launch {
+                settings.collect { current ->
+                    // The settings the target started from (or the caller's value) stay as they are.
+                    if (current === startedFrom) return@collect
+                    val target = relayTarget ?: return@collect
+                    if (target.relay == relay) relayTarget = target.copy(exclusive = current.postsOnlyTo(relay))
+                }
             }
     }
 
@@ -1427,7 +1441,7 @@ open class ShortNotePostViewModel :
 
             accountViewModel.account.sendMined(
                 rescheduledTemplate,
-                PoWReplay.Schedule(scheduledFor),
+                PoWReplay.Schedule(scheduledFor, target = relayTarget),
                 chosenPow,
             ) { readyTemplate ->
                 // Without a store the post would be lost, so the draft stays.
@@ -1463,7 +1477,7 @@ open class ShortNotePostViewModel :
 
         // A mined post that outlives the app is published again from its saved job: an exclusive one
         // must name its relay there, or it would reach the outbox after all.
-        val replay = if (relayTarget?.exclusive == true) PoWReplay.ToRelays(listOf(relayTarget.relay)) else PoWReplay.Broadcast()
+        val replay = PoWReplay.Broadcast(target = relayTarget)
         accountViewModel.account.sendMined(template, replay, chosenPow) { readyTemplate ->
             broadcastPublicPost(readyTemplate, relayTarget)
             accountViewModel.account.deleteDraftInBackground(draftToDelete)
