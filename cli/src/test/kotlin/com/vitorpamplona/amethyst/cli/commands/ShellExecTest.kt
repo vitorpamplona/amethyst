@@ -88,19 +88,20 @@ class ShellExecTest {
             val started = CopyOnWriteArrayList<ProcessHandle>()
             var left = emptyList<ProcessHandle>()
             val running =
-                // The dispatcher [ShellExec.run] uses, so the check comes on its thread, right after it.
+                // The dispatcher [ShellExec.run] uses, so the check comes right after it, with no switch to another thread.
                 launch(Dispatchers.IO) {
                     try {
                         ShellExec.run(command, "", mapOf("PIDS" to pids.path), timeoutSecs, workdir = null)
                     } finally {
                         left = started.filter { it.isAlive }
+                        // Here, not later: found too late, they were not checked.
+                        assertEquals(3, started.size, "the shell and its two sleeps")
                     }
                 }
             while (running.isActive && pids.readText().count { it == '\n' } < 3) delay(10)
             pids.readLines().mapTo(started) { ProcessHandle.of(it.toLong()).orElseThrow() }
             if (cancel) running.cancel()
             running.join()
-            assertEquals(3, started.size, "the shell and its two sleeps")
             left
         }
 }
