@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.PerUserEoseMa
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.AccountUiQueryState
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.client.subscriptions.Subscription
@@ -35,7 +36,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
@@ -115,7 +115,7 @@ class AccountNotificationsEoseFromRandomRelaysManager(
                 },
                 feedDepth?.let { depth ->
                     key.account.scope.launch(Dispatchers.IO) {
-                        depth.sample(5000).collectLatest {
+                        depth.sampleOnChange(5000).collectLatest {
                             invalidateFilters()
                         }
                     }

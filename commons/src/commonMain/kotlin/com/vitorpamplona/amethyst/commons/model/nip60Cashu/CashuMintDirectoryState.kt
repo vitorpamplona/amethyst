@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -143,7 +144,6 @@ class CashuMintDirectoryState(
         if (openers.size == 0) {
             // First opener — start the live indexer + relay subscription.
             startLiveIndex()
-            backfillFromCacheAsync()
         }
         openers.add(opener)
         syncSubscription(relays)
@@ -181,7 +181,8 @@ class CashuMintDirectoryState(
             if (liveJob != null) return
             liveJob =
                 scope.launch(Dispatchers.IO) {
-                    cache.live.newEventBundles.collect { notes ->
+                    // The cache is read once the bundles are listened to: they replay nothing.
+                    cache.live.newEventBundles.onSubscription { backfillFromCache() }.collect { notes ->
                         val touched =
                             notes.mapNotNull { note ->
                                 when (val e = note.event) {
@@ -210,21 +211,19 @@ class CashuMintDirectoryState(
         }
     }
 
-    private fun backfillFromCacheAsync() {
-        scope.launch(Dispatchers.IO) {
-            // NIP-87 kinds are addressable: the current version lives in `addressables` (its
-            // per-id note is weakly held and pruned once superseded). Both maps are keyed by id.
-            val visit = { note: Note ->
-                when (val e = note.event) {
-                    is CashuMintEvent -> announcements[e.id] = e
-                    is MintRecommendationEvent -> if (e.isCashuRecommendation()) recommendations[e.id] = e
-                    else -> Unit
-                }
+    private fun backfillFromCache() {
+        // NIP-87 kinds are addressable: the current version lives in `addressables` (its
+        // per-id note is weakly held and pruned once superseded). Both maps are keyed by id.
+        val visit = { note: Note ->
+            when (val e = note.event) {
+                is CashuMintEvent -> announcements[e.id] = e
+                is MintRecommendationEvent -> if (e.isCashuRecommendation()) recommendations[e.id] = e
+                else -> Unit
             }
-            cache.notes.forEach { _, note -> visit(note) }
-            cache.addressables.forEach { _, note -> visit(note) }
-            rebuildEntries()
         }
+        cache.notes.forEach { _, note -> visit(note) }
+        cache.addressables.forEach { _, note -> visit(note) }
+        rebuildEntries()
     }
 
     // ============================================================

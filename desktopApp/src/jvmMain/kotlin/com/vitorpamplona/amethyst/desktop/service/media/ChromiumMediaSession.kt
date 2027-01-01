@@ -250,6 +250,7 @@ class ChromiumMediaSession(
                         message.startsWith(FAILED) -> {
                             val reason = message.removePrefix(FAILED).trim()
                             Log.w(TAG) { "Chromium can't play $url either: $reason" }
+                            if (NO_SUPPORTED_STREAMS in reason) ChromiumVideoRoute.cannotDecode(url)
                             mutableState.value = State.Failed(reason)
                         }
                     }
@@ -592,6 +593,9 @@ class ChromiumMediaSession(
 
     companion object {
         private const val TAG = "ChromiumMediaSession"
+
+        // Chromium's MediaError message for a file it has no decoder for.
+        private const val NO_SUPPORTED_STREAMS = "NO_SUPPORTED_STREAMS"
 
         private val open = ConcurrentHashMap.newKeySet<ChromiumMediaSession>()
 

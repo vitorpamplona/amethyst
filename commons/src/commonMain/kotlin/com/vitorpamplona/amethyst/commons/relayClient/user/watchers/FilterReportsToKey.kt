@@ -35,6 +35,15 @@ fun filterReportsToKeysFromTrusted(
     relay: NormalizedRelayUrl,
     since: Long?,
     accountPubKey: HexKey? = null,
+): RelayBasedFilter? = filterReportsToKeysFromTrusted(targets.sorted(), trustedAccounts, relay, since, accountPubKey)
+
+/** For callers that ask many relays about the same [targets], already sorted. */
+internal fun filterReportsToKeysFromTrusted(
+    targets: List<HexKey>,
+    trustedAccounts: List<HexKey>,
+    relay: NormalizedRelayUrl,
+    since: Long?,
+    accountPubKey: HexKey? = null,
 ): RelayBasedFilter? {
     if (targets.isEmpty() || trustedAccounts.isEmpty()) return null
     return RelayBasedFilter(
@@ -45,7 +54,7 @@ fun filterReportsToKeysFromTrusted(
                 kinds = ReportKindList,
                 authors = trustedAccounts,
                 accountPubKeys = listOfNotNull(accountPubKey),
-                tags = mapOf("p" to targets.sorted()),
+                tags = mapOf("p" to targets),
                 since = since,
             ),
     )

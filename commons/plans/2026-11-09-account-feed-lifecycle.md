@@ -496,7 +496,7 @@ Done on the branch, each step its own commit:
      group now keeps every pending time (up to 64) and only those of notes in its universe, so a
      future-dated reaction no longer rebuilds Home.
    - The account's event-bundle collector queued without bound; bundles that arrive while the
-     feeds are busy now merge into one set (`coalesced()`).
+     feeds are busy now merge into one set (`AccountFeeds.Arrivals`, one listener across leases).
    - The Home badge and the Home bar item built hidden tabs (Everything walks the whole cache);
      they now only build the tabs Settings shows.
    - A public-chat message loading after the replies below it now re-checks them for

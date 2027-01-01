@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.paging.PagingStatus
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.AccountQueryState
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
@@ -39,11 +40,9 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 
 /**
@@ -140,7 +139,6 @@ class CashuWalletHistoryEoseManager(
 
     private val userJobMap = mutableMapOf<User, List<Job>>()
 
-    @OptIn(FlowPreview::class)
     override fun newSub(key: AccountQueryState): Subscription {
         // Repoint the single-active orchestrator at this account's cashu-history cursors and the relay
         // set it fans out to, refreshing the display flows from the restored progress.
@@ -154,7 +152,7 @@ class CashuWalletHistoryEoseManager(
                 // armed and a removed one drops out. Sampled — a relay-list edit lands as a burst.
                 key.account.scope.launch(Dispatchers.IO) {
                     key.account.outboxRelays.flow
-                        .sample(1000)
+                        .sampleOnChange(1000)
                         .collectLatest { invalidateFilters() }
                 },
             )

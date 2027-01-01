@@ -53,6 +53,10 @@ class VideoIndexPrefetchTest {
     // An MP4 with its index after the media, as phones record them: ftyp, mdat, moov.
     private val tailFile by lazy { box("ftyp", 24) + box("mdat", 200 * 1024) + container("moov", trak("soun", "mp4a") + trak("vide", "av01")) }
 
+    private val h264File by lazy { box("ftyp", 24) + box("mdat", 200 * 1024) + container("moov", trak("vide", "avc1") + trak("soun", "mp4a")) }
+
+    private val hevcFile by lazy { box("ftyp", 24) + box("mdat", 200 * 1024) + container("moov", trak("vide", "hvc1") + trak("soun", "mp4a")) }
+
     private lateinit var upstream: HttpServer
     private lateinit var base: String
     private val ranges = Collections.synchronizedList(mutableListOf<String?>())
@@ -64,12 +68,31 @@ class VideoIndexPrefetchTest {
             .readTimeout(10, TimeUnit.SECONDS)
             .build()
 
+    /** Sizes no file has, which the position in the file can't hold: not an index, and no exception. */
+    @Test
+    fun aBoxOfAnImpossibleSizeIsNoIndex() {
+        fun huge(type: String) = byteArrayOf(0, 0, 0, 1) + type.toByteArray(Charsets.ISO_8859_1) + byteArrayOf(0x7F) + ByteArray(7) { -1 }
+
+        for (head in listOf(huge("ftyp") + ByteArray(48), box("ftyp", 24) + huge("moov") + ByteArray(48), box("ftyp", 24) + huge("mdat") + ByteArray(48))) {
+            assertNull(VideoIndexPrefetch.endOfLeadingIndex(head))
+            assertNull(VideoIndexPrefetch.startOfTrailingIndex(head))
+            assertNull(VideoIndexPrefetch.videoCodec(head))
+        }
+        assertNull(VideoIndexPrefetch.videoCodec(container("moov", huge("trak") + ByteArray(48))))
+    }
+
     @BeforeTest
     fun startUpstream() {
         upstream =
             HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply {
                 createContext("/") { exchange ->
-                    val file = if (exchange.requestURI.path == "/tail.mp4") tailFile else file
+                    val file =
+                        when (exchange.requestURI.path) {
+                            "/tail.mp4" -> tailFile
+                            "/h264.mp4" -> h264File
+                            "/hevc.mp4" -> hevcFile
+                            else -> file
+                        }
                     val range = exchange.requestHeaders.getFirst("Range")
                     ranges += range
                     exchange.responseHeaders.add("Content-Type", "video/mp4")
@@ -149,6 +172,20 @@ class VideoIndexPrefetchTest {
         // The probe, then the index alone: none of the media between them.
         assertEquals(listOf("bytes=0-65535", "bytes=${24 + 200 * 1024}-${tailFile.size - 1}"), ranges.toList())
     }
+
+    @Test
+    fun h264AndHevcVideosAreKnownNotToPlayInChromium() =
+        runBlocking {
+            ChromiumVideoRoute.checkCodec("$base/h264.mp4")
+            ChromiumVideoRoute.checkCodec("$base/hevc.mp4")
+            ChromiumVideoRoute.checkCodec("$base/tail.mp4")
+            ChromiumVideoRoute.checkCodec("$base/unnamed.mp4")
+
+            assertTrue(ChromiumVideoRoute.isUndecodable("$base/h264.mp4"))
+            assertTrue(ChromiumVideoRoute.isUndecodable("$base/hevc.mp4"))
+            assertFalse(ChromiumVideoRoute.isUndecodable("$base/tail.mp4"))
+            assertFalse(ChromiumVideoRoute.isUndecodable("$base/unnamed.mp4"))
+        }
 
     @Test
     fun namesTheCodecOfTheVideoTrackNotTheSoundTrack() {
@@ -269,4 +306,14 @@ class VideoIndexPrefetchTest {
     ) {
         for (k in 0 until 8) b[at + k] = (v shr (8 * (7 - k))).toByte()
     }
+
+    /** Any text can be a video link in a note, and the card asks for its codec from the composition. */
+    @Test
+    fun aLinkThatIsNoUrlIsLeftAlone() =
+        runBlocking {
+            for (link in listOf("https://h:99999/v.mp4", "https://exa mple.com/v.mp4", "https://")) {
+                ChromiumVideoRoute.checkCodec(link)
+                assertFalse(ChromiumVideoRoute.isUndecodable(link))
+            }
+        }
 }

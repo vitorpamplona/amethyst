@@ -30,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onSubscription
 
 /** The game start note [this] Jester note belongs to: itself for a start, the note it replies to for a move. */
 fun Note.chessGameStartNote(): Note? {
@@ -76,14 +77,19 @@ fun chessGamesMissingTheirStart(
 ): Flow<Set<HexKey>> =
     flow {
         val missing = HashSet<HexKey>()
-        val held = mine?.snapshot()
-        if (held != null) {
-            held.forEach { note -> note.unloadedChessStartOf(me)?.let(missing::add) }
-        } else {
-            LocalCache.notes.forEach { _, note -> note.unloadedChessStartOf(me)?.let(missing::add) }
-        }
-        emit(missing.toSet())
-        LocalCache.getEventStream().newEventBundles.collect { bundle ->
+        // The bundles replay nothing: read the cache once listening, or a move that lands in between
+        // is never seen.
+        val bundles =
+            LocalCache.getEventStream().newEventBundles.onSubscription {
+                val held = mine?.snapshot()
+                if (held != null) {
+                    held.forEach { note -> note.unloadedChessStartOf(me)?.let(missing::add) }
+                } else {
+                    LocalCache.notes.forEach { _, note -> note.unloadedChessStartOf(me)?.let(missing::add) }
+                }
+                this@flow.emit(missing.toSet())
+            }
+        bundles.collect { bundle ->
             var changed = false
             bundle.forEach { note ->
                 if (missing.remove(note.idHex)) changed = true

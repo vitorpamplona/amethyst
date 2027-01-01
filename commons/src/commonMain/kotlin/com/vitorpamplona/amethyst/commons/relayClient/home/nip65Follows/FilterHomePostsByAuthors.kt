@@ -172,10 +172,15 @@ fun filterNewHomePostsByAuthors(
     relay: NormalizedRelayUrl,
     authors: Set<HexKey>,
     since: Long? = null,
-): List<RelayBasedFilter> {
-    val authorList = authors.sorted()
+): List<RelayBasedFilter> = filterNewHomePostsByAuthors(relay, authors.sorted(), since)
 
-    return listOf(
+/** For callers that build more than one filter for the same authors: [authorList] is already sorted. */
+internal fun filterNewHomePostsByAuthors(
+    relay: NormalizedRelayUrl,
+    authorList: List<HexKey>,
+    since: Long?,
+): List<RelayBasedFilter> =
+    listOf(
         RelayBasedFilter(
             relay = relay,
             filter =
@@ -210,16 +215,20 @@ fun filterNewHomePostsByAuthors(
                 ),
         ),
     )
-}
 
 fun filterReplyHomePostsByAuthors(
     relay: NormalizedRelayUrl,
     authors: Set<HexKey>,
     since: Long? = null,
-): List<RelayBasedFilter> {
-    val authorList = authors.sorted()
+): List<RelayBasedFilter> = filterReplyHomePostsByAuthors(relay, authors.sorted(), since)
 
-    return listOf(
+/** For callers that build more than one filter for the same authors: [authorList] is already sorted. */
+internal fun filterReplyHomePostsByAuthors(
+    relay: NormalizedRelayUrl,
+    authorList: List<HexKey>,
+    since: Long?,
+): List<RelayBasedFilter> =
+    listOf(
         RelayBasedFilter(
             relay = relay,
             filter =
@@ -232,7 +241,6 @@ fun filterReplyHomePostsByAuthors(
                 ),
         ),
     )
-}
 
 fun filterHomePostsByAuthors(
     authorSet: AuthorsTopNavPerRelayFilterSet,

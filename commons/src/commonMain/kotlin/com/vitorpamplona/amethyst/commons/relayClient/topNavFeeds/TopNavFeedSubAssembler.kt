@@ -28,17 +28,16 @@ import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.PerUserAndFol
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHolder
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.client.subscriptions.Subscription
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 
 /** Turns a resolved top-nav selection into the per-relay REQs for one feed kind. */
@@ -87,7 +86,6 @@ abstract class TopNavFeedSubAssembler<K : TopNavFeedQueryState>(
 
     private val userJobMap = mutableMapOf<User, List<Job>>()
 
-    @OptIn(FlowPreview::class)
     override fun newSub(key: K): Subscription {
         val user = user(key)
         userJobMap[user]?.forEach { it.cancel() }
@@ -107,7 +105,7 @@ abstract class TopNavFeedSubAssembler<K : TopNavFeedQueryState>(
                 )
                 add(
                     key.scope.launch(Dispatchers.IO) {
-                        key.followsPerRelay.sample(500).collectLatest {
+                        key.followsPerRelay.sampleOnChange(500).collectLatest {
                             invalidateFilters()
                         }
                     },
@@ -116,7 +114,7 @@ abstract class TopNavFeedSubAssembler<K : TopNavFeedQueryState>(
                 if (floors.isNotEmpty()) {
                     add(
                         key.scope.launch(Dispatchers.IO) {
-                            combine(floors) { }.sample(floorSampleMs).collectLatest {
+                            combine(floors) { }.sampleOnChange(floorSampleMs).collectLatest {
                                 invalidateFilters()
                             }
                         },

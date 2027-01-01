@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
@@ -42,7 +43,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
 import kotlin.reflect.KClass
 
@@ -69,11 +69,10 @@ class UserProfileZapsViewModel(
             .totalsBySender()
             .map { ZapAmount(LocalCache.getOrCreateUser(it.sender), it.amount) }
 
-    @OptIn(kotlinx.coroutines.FlowPreview::class)
     val receivedZapAmountsByUser: StateFlow<List<ZapAmount>> =
         account.cache
             .observeEvents<Event>(zapsToUser)
-            .sample(500)
+            .sampleOnChange(500)
             .map { zapEvents ->
                 zapEvents.sumAmountsByUser()
             }.flowOn(Dispatchers.IO)
