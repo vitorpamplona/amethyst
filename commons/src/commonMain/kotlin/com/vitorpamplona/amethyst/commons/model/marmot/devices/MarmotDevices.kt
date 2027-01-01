@@ -69,12 +69,17 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.Volatile
@@ -1361,19 +1366,37 @@ class MarmotDevices(
                 )
         if (route == MarmotDeviceGroupManager.SignOutRoute.THROUGH_SIBLINGS && !confirmed) Log.w(TAG) { "could not ask the siblings to take this device out; it leaves every chat itself" }
         val leftToSiblings = if (confirmed) mutex.withLock { groups.chatsLeftToSiblings() } else emptySet()
-        val left = HashSet<HexKey>()
-        val notLeft = HashSet<HexKey>()
-        for (chat in manager.activeGroupIds()) {
-            if (isDeviceGroup(chat) || chat in leftToSiblings) continue
-            // The SelfRemove alone: no decline, which would take the siblings out too.
-            val ok =
-                runCatchingCancellable {
-                    manager.leave(chat).selfRemove?.let { transport.publishGroupEvent(it) } ?: true
-                }.onFailure { Log.w(TAG, "could not leave ${chat.take(8)} while signing out", it) }.getOrDefault(false)
-            if (ok) left.add(chat) else notLeft.add(chat)
-        }
+        // The slots go before the chats: the caller bounds the whole sign-out, and chats on relays
+        // that never answer could use it up, leaving a KeyPackage others invite that nobody holds.
         val slotsDeleted = runCatchingCancellable { deleteOwnSlots() }.getOrDefault(false)
+        val chats = manager.activeGroupIds().filter { !isDeviceGroup(it) && it !in leftToSiblings }
+        val outcomes = leaveAll(chats)
+        val left = outcomes.filterValues { it }.keys
+        val notLeft = outcomes.filterValues { !it }.keys
         return SignOutReport(route, confirmed, leftToSiblings, left, notLeft, slotsDeleted)
+    }
+
+    /**
+     * Leaves each of [chats] with its SelfRemove alone (no decline, which would take the siblings out
+     * too), up to [SIGN_OUT_PARALLEL_LEAVES] publishing at once, so each chat's relays waiting out
+     * their timeout do not add up. Whether each was left.
+     */
+    private suspend fun leaveAll(chats: List<HexKey>): Map<HexKey, Boolean> {
+        val permits = Semaphore(SIGN_OUT_PARALLEL_LEAVES)
+        return coroutineScope {
+            chats
+                .map { chat ->
+                    async {
+                        chat to
+                            permits.withPermit {
+                                runCatchingCancellable {
+                                    manager.leave(chat).selfRemove?.let { transport.publishGroupEvent(it) } ?: true
+                                }.onFailure { Log.w(TAG, "could not leave ${chat.take(8)} while signing out", it) }.getOrDefault(false)
+                            }
+                    }
+                }.awaitAll()
+                .toMap()
+        }
     }
 
     /** `foundation/key-packages.md` "Stopping publication": this device's primary and derived slots go. */
@@ -2007,5 +2030,8 @@ class MarmotDevices(
 
         /** About how long [signOut] waits for its `leaving` Commit (MDK `SIGN_OUT_LEAVING_WAIT`). */
         const val SIGN_OUT_LEAVING_WAIT_MS = 30_000L
+
+        /** How many chats [signOut] leaves at once. */
+        const val SIGN_OUT_PARALLEL_LEAVES = 8
     }
 }

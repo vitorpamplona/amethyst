@@ -72,6 +72,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
@@ -1263,6 +1264,35 @@ class MarmotDevicesTest {
                     .single()
             assertTrue(prompt.state is DeviceLinkPrompt.State.Comparing)
             assertTrue(fresh.devices.state.value.newDevice is NewDeviceLinkState.Comparing)
+        }
+
+    /**
+     * Signing out deletes this device's slots before it leaves its chats, and leaves them side by
+     * side: a few chats on dead relays, each publish waiting out its timeout, must not use up the
+     * caller's bound before the slots go.
+     */
+    @Test
+    fun aSignOutDeletesItsSlotsFirstAndLeavesItsChatsTogether() =
+        runBlocking<Unit> {
+            val (_, fresh) = linked()
+            // Chats with someone else in them, so leaving each publishes a SelfRemove.
+            val other = MarmotManager(NostrSignerInternal(KeyPair()), InMemoryMlsGroupStateStore(), null, null, MarmotPublisher { _, _ -> true })
+            val chats = listOf("b1", "b2", "b3").map { it.repeat(32) }
+            chats.forEach { chat ->
+                fresh.manager.createCurrentProfileGroup(chat, listOf("wss://relay.invalid"), GroupProfileV1("duo", ""))
+                val kp = other.generateKeyPackageEvent(relays = emptyList())
+                fresh.manager.addMemberInvites(chat, listOf(MarmotManager.MemberInvite(other.signer.pubKey, Base64.decode(kp.content), kp.id)), emptyList())
+            }
+            pump()
+            val slow = CompletableDeferred<Unit>()
+            fresh.slowRelay = slow
+            val signingOut = async { fresh.devices.signOut() }
+            withTimeout(5_000) { while (fresh.publishesWaiting < chats.size) delay(1) }
+            assertTrue("the slots went before any chat was left", checkNotNull(fresh.devices.state.value.ownSlot) in deletedSlots(fresh.ownEvents))
+            slow.complete(Unit)
+            val report = signingOut.await()
+            assertTrue(report.slotsDeleted)
+            assertTrue(report.left.containsAll(chats))
         }
 
     @Test
