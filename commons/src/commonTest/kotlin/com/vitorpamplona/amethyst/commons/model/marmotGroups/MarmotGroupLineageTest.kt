@@ -60,7 +60,7 @@ class MarmotGroupLineageTest {
     }
 
     @Test
-    fun `the successor carries the predecessor's messages, earlier and later ones`() {
+    fun `the successor carries the predecessor's messages earlier and later ones`() {
         val list = MarmotGroupList(owner)
         val before = note(owner, "d".repeat(64))
         list.addMessage(old, before)
@@ -132,7 +132,7 @@ class MarmotGroupLineageTest {
         }
 
     @Test
-    fun `a chat list shows a lineage once, as its newest group`() {
+    fun `a chat list shows a lineage once as its newest group`() {
         val list = MarmotGroupList(owner)
         list.addMessage(old, note(peer, "e".repeat(64)))
         list.linkSuccessor(old, new)
