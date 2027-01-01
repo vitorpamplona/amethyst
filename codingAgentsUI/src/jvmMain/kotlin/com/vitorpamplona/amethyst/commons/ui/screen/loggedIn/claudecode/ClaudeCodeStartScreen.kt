@@ -138,13 +138,15 @@ fun ClaudeCodeStartScreen(
     )
 }
 
-/** The first message of each role [work] offers: what to do, with the item's title, repository and text. */
+/**
+ * The first message of each role [work] offers: what to do, with the item's title, repository and
+ * link. The item's text goes to the agent in its brief ([GitItemBriefs]), not into the message.
+ */
 @Composable
 private fun promptsFor(work: GitWorkStart): Map<GitAgentRole, String> {
     val title = work.item.title ?: ""
-    val body = work.content.trim()
+    val body = work.link
     val name = work.repositoryName
-    // An item with no description leaves an empty paragraph at the end.
     return gitItemRoles(work.item).associateWith { role ->
         when (role) {
             GitAgentRole.REVIEW -> {
