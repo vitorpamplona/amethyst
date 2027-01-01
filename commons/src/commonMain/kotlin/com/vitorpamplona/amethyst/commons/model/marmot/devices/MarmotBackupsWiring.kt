@@ -49,6 +49,11 @@ class MarmotHistoryBackupBlobs(
 ) : BackupBlobs {
     override suspend fun upload(bytes: ByteArray): String? = blobs.uploadAsAccount(bytes)
 
+    override suspend fun upload(
+        bytes: ByteArray,
+        before: suspend (server: String) -> Unit,
+    ): String? = blobs.uploadAsAccount(bytes, before)
+
     override suspend fun fetch(
         url: String,
         maxBytes: Long,

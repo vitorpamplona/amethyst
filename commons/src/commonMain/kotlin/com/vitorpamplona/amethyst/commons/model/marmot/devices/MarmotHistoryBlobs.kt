@@ -51,6 +51,16 @@ interface MarmotHistoryBlobs {
      */
     suspend fun uploadAsAccount(bytes: ByteArray): String? = null
 
+    /**
+     * [uploadAsAccount], calling [before] with each server's base URL before the upload to it starts,
+     * so the backup writer records the blob where it may land before it lands. The default cannot
+     * say where it uploads, so it never calls [before] and the writer records the blob afterwards.
+     */
+    suspend fun uploadAsAccount(
+        bytes: ByteArray,
+        before: suspend (server: String) -> Unit,
+    ): String? = uploadAsAccount(bytes)
+
     /** Deletes a backup blob the account uploaded, with a token the account signs; true once the server no longer holds it. */
     suspend fun deleteAsAccount(
         server: String,

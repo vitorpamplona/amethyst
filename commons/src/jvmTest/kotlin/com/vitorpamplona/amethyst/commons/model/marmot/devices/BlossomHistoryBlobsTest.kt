@@ -185,4 +185,30 @@ class BlossomHistoryBlobsTest {
             assertNotEquals(account.pubKey, oneTime)
             assertEquals(account.pubKey, authorPubKey(taken()))
         }
+
+    /**
+     * A backup blob is named to the writer at each server before its upload starts there (MDK
+     * `record_backup_run_blob`), so a crash mid-upload leaves a blob the next pass deletes.
+     */
+    @Test
+    fun aBackupBlobIsRecordedAtEachServerBeforeItsUpload() =
+        runBlocking {
+            val root = "http://127.0.0.1:${server.localPort}"
+            val one = "$root/one"
+            val two = "$root/two"
+            val backups = MarmotHistoryBackupBlobs(BlossomHistoryBlobs({ listOf(one, two) }, account) { client })
+            val bytes = ByteArray(64) { (it * 5).toByte() }
+            val hash = sha256(bytes).toHexKey()
+            val recorded = ArrayList<Pair<String, Int>>()
+            val refused = serveUpload(hash, refuse = true)
+            val upload =
+                async(Dispatchers.Default) {
+                    backups.upload(bytes) { target -> recorded += target to synchronized(accepted) { accepted.size } }
+                }
+            refused()
+            val taken = serveUpload(hash)
+            assertEquals(two, upload.await())
+            taken()
+            assertEquals("each server named before a request reached it", listOf(one to 0, two to 1), recorded)
+        }
 }

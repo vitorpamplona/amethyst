@@ -100,10 +100,17 @@ class BlossomHistoryBlobs(
     }
 
     /** A backup blob, to the first of the account's servers that takes it, authorized by the account. */
-    override suspend fun uploadAsAccount(bytes: ByteArray): String? {
+    override suspend fun uploadAsAccount(bytes: ByteArray): String? = uploadAsAccount(bytes) { }
+
+    /** [uploadAsAccount], naming each server to [before] ahead of its PUT. */
+    override suspend fun uploadAsAccount(
+        bytes: ByteArray,
+        before: suspend (server: String) -> Unit,
+    ): String? {
         val hash = sha256(bytes).toHexKey()
         val auth = BlossomAuth.createUploadAuth(hash, bytes.size.toLong(), "Uploading $hash", signer)
         for (server in servers().map { it.trimEnd('/') }.distinct()) {
+            before(server)
             uploadTo(server, bytes, hash, auth)?.let { return it }
         }
         return null
