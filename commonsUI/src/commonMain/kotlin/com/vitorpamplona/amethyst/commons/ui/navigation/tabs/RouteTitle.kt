@@ -61,6 +61,7 @@ import com.vitorpamplona.amethyst.commons.resources.nip46_signer_manage_apps
 import com.vitorpamplona.amethyst.commons.resources.nip_catalog_title
 import com.vitorpamplona.amethyst.commons.resources.nip_number
 import com.vitorpamplona.amethyst.commons.resources.quiet_follows_title
+import com.vitorpamplona.amethyst.commons.resources.relay_diagnostics_title
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_connected_now
 import com.vitorpamplona.amethyst.commons.resources.relay_setup
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NavBarCatalog
@@ -166,6 +167,18 @@ fun routeTitle(
 
         is Route.RelayDetails -> {
             return (RelayUrlNormalizer.normalizeOrNull(route.url)?.displayUrl() ?: route.url).take(MAX_TITLE)
+        }
+
+        is Route.RelayInfo -> {
+            return (RelayUrlNormalizer.normalizeOrNull(route.url)?.displayUrl() ?: route.url).take(MAX_TITLE)
+        }
+
+        is Route.RelayFeed -> {
+            return (RelayUrlNormalizer.normalizeOrNull(route.url)?.displayUrl() ?: route.url).take(MAX_TITLE)
+        }
+
+        is Route.RelayDiagnostics -> {
+            return stringRes(Res.string.relay_diagnostics_title, RelayUrlNormalizer.normalizeOrNull(route.url)?.displayUrl() ?: route.url).take(MAX_TITLE)
         }
 
         is Route.ConnectedRelays -> {
@@ -440,6 +453,19 @@ fun routeIcon(
 
         is Route.PersonalServer -> {
             MaterialSymbols.Dns
+        }
+
+        // A relay's page, the user's settings for it and its diagnostics share a title: the relay.
+        is Route.RelayInfo, is Route.RelayFeed -> {
+            MaterialSymbols.Dns
+        }
+
+        is Route.RelayDetails -> {
+            MaterialSymbols.Tune
+        }
+
+        is Route.RelayDiagnostics -> {
+            MaterialSymbols.Terminal
         }
 
         is Route.GitChanges -> {

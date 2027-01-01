@@ -20,9 +20,16 @@
  */
 package com.vitorpamplona.amethyst.commons.chats.ui
 
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTemplates
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip14Subject.subject
+import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderStatusEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.OrderStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class SubjectChangeTest {
@@ -67,5 +74,14 @@ class SubjectChangeTest {
         // A Concord forum post's subject is its own title (CORD-03 §3), not a rename of the Channel.
         assertNull(subjectChangeOf(message("First post"), message("Second post"), subjectsAreTitles = true))
         assertNull(subjectChangeOf(message(null), message("First post"), subjectsAreTitles = true))
+    }
+
+    @Test
+    fun anOrderMessageIsNoRename() {
+        // Every order message carries a fixed subject such as "order-info": a label, not a name.
+        val order = OrderKey(orderId = "o1", buyer = key, merchant = key.reversed())
+        val confirmed = RumorAssembler.assembleRumor<OrderStatusEvent>(order.merchant, OrderTemplates.status(order, order.merchant, OrderStatus.CONFIRMED, "", 1L))
+        assertNotNull(confirmed.subject())
+        assertNull(subjectChangeOf(message(null), confirmed))
     }
 }

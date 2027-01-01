@@ -97,6 +97,7 @@ class StoreAccountSessionStore(
     // Same for the secrets: AES-GCM re-randomises the IV, so DataStore can never skip an
     // unchanged group by itself and every save would rewrite and fsync the file.
     private val savedSecrets = ConcurrentMap<String, AccountSecrets>()
+    private val savingSecrets = Mutex()
 
     // Accounts whose key the user chose not to keep on this device during this run: the key file's
     // "Don't remember", which happens inside the vault, after the roster entry was built.
@@ -208,10 +209,16 @@ class StoreAccountSessionStore(
         if (settings.transientAccount) return
         val npub = settings.keyPair.pubKey.toNpub()
         settingsStores.save(settings)
-        val secrets = settings.toAccountSecrets()
-        if (savedSecrets[npub] != secrets) {
-            secretsStores.saveSecrets(npub, secrets)
-            savedSecrets[npub] = secrets
+        // Read and written in one turn: two saves at once could otherwise end with the older secrets on
+        // disk, after the newer save (an order payment) returned.
+        savingSecrets.withLock {
+            val secrets = settings.toAccountSecrets()
+            if (savedSecrets[npub] != secrets) {
+                // A write that failed may still have landed: the next one must not be skipped.
+                savedSecrets.remove(npub)
+                secretsStores.saveSecrets(npub, secrets)
+                savedSecrets[npub] = secrets
+            }
         }
         if (settings.rememberKey) {
             settings.keyPair.privKey?.let { saveKey(npub, it.toHexKey()) }
@@ -343,7 +350,7 @@ class StoreAccountSessionStore(
             keyPair = keyPair,
             externalSignerPackageName = records.identity.externalSignerPackageName,
             stores = records,
-            secrets = (secretsStores.loadSecrets(npub)?.also { savedSecrets[npub] = it }) ?: AccountSecrets(),
+            secrets = (secretsStores.loadSecrets(npub)?.also { savedSecrets[npub] = it }) ?: AccountSecrets(marketState = secretsStores.loadMarketState(npub)),
             pendingAttestationsJson = state[pendingAttestationsKey],
             lastReadPerRouteJson = state[lastReadPerRouteKey],
             cashuCounters = cashuCounters(npub),

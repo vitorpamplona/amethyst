@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationTarget
 import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 
 /** What an account's system notifications are about and open, on the platforms that post them while the app runs. */
 object SystemNotificationRules {
@@ -67,7 +68,9 @@ object SystemNotificationRules {
         note: Note,
     ): NotificationTarget {
         val event = note.event
+        val order = (event as? OrderMessageEvent)?.let { account.orderBook.keyOf(it) }
         return when {
+            order != null -> NotificationTarget.Link(NotificationRoutes.orderUri(order, NotificationRoutes.accountNpub(account)))
             event is ChatroomKeyable -> NotificationTarget.Link(NotificationRoutes.chatroomUri(event.chatroomKey(account.signer.pubKey), NotificationRoutes.accountNpub(account)))
             note.isPrivateRumor() -> NotificationTarget.Link(NotificationRoutes.privateNoteUri(note.idHex, NotificationRoutes.accountNpub(account)))
             else -> NotificationTarget.Note(note.idHex)

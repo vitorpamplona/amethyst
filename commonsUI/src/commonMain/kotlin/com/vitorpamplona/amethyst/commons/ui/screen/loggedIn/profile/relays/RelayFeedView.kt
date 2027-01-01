@@ -119,7 +119,7 @@ private fun RenderRelayRow(
             nav.nav(Route.EditRelays)
         },
         onClick = {
-            nav.nav(Route.RelayInfo(relay.url.url))
+            nav.nav(Route.RelayFeed(relay.url.url))
         },
     )
     HorizontalDivider(

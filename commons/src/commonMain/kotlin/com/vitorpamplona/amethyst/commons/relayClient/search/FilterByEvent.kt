@@ -29,6 +29,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.mapOfSet
 
+/** Asks where [eventId] may be found and [default] too: a link's hints go stale. */
 fun filterByEvent(
     cache: ICacheProvider,
     eventId: HexKey,
@@ -39,7 +40,7 @@ fun filterByEvent(
     val list =
         mapOfSet {
             if (note !is AddressableNote && note.event == null) {
-                potentialRelaysToFindEvent(cache, note).ifEmpty { default }.forEach { relayUrl ->
+                (potentialRelaysToFindEvent(cache, note) + default).forEach { relayUrl ->
                     add(relayUrl, note.idHex)
                 }
             }

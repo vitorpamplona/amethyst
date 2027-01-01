@@ -20,14 +20,22 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ShellExecTest {
+    @get:Rule val temp = TemporaryFolder()
+
     @Test
     fun aTimeoutStopsWhatTheShellStarted() {
         assumeTrue(File("/bin/sh").exists())
@@ -51,4 +59,49 @@ class ShellExecTest {
             assertEquals("me", result.stderr)
         }
     }
+
+    @Test
+    fun aCommandPastItsTimeoutIsGoneWhenRunReturns() {
+        assumeTrue(File("/bin/sh").exists())
+        assertEquals(emptyList(), leftRunning(timeoutSecs = 3))
+    }
+
+    @Test
+    fun aCancelledCommandIsGoneWhenRunReturns() {
+        assumeTrue(File("/bin/sh").exists())
+        // The first cancel in a JVM loads classes for long enough to hide a command that is still there.
+        repeat(3) { assertEquals(emptyList(), leftRunning(timeoutSecs = 20, cancel = true)) }
+    }
+
+    /**
+     * Runs a shell with two children, until its timeout or, with [cancel], until all three run. Gives
+     * those still there right after. The children hold no pipe, so reading the output to its end
+     * doesn't wait for them.
+     */
+    private fun leftRunning(
+        timeoutSecs: Long,
+        cancel: Boolean = false,
+    ): List<ProcessHandle> =
+        runBlocking {
+            val pids = temp.newFile()
+            val command = "sleep 30 >&- 2>&- & echo $! >> \"\$PIDS\"; sleep 30 >&- 2>&- & echo $! >> \"\$PIDS\"; echo $$ >> \"\$PIDS\"; wait"
+            val started = CopyOnWriteArrayList<ProcessHandle>()
+            var left = emptyList<ProcessHandle>()
+            val running =
+                // The dispatcher [ShellExec.run] uses, so the check comes right after it, with no switch to another thread.
+                launch(Dispatchers.IO) {
+                    try {
+                        ShellExec.run(command, "", mapOf("PIDS" to pids.path), timeoutSecs, workdir = null)
+                    } finally {
+                        left = started.filter { it.isAlive }
+                        // Here, not later: found too late, they were not checked.
+                        assertEquals(3, started.size, "the shell and its two sleeps")
+                    }
+                }
+            while (running.isActive && pids.readText().count { it == '\n' } < 3) delay(10)
+            pids.readLines().mapTo(started) { ProcessHandle.of(it.toLong()).orElseThrow() }
+            if (cancel) running.cancel()
+            running.join()
+            left
+        }
 }

@@ -4,4 +4,6 @@
     <string name="relay_management_role_color">Colour</string>
     <string name="app_catalog_section">App catalogue relays</string>
     <string name="app_catalog_section_explainer">Relays where the Apps screens look for software (NIP-82, kind 10067). Once you have a list, only these catalogues are asked. Without one, Zapstore's relay is.</string>
+    <string name="relay_favorite_add">Add to favourite relays</string>
+    <string name="relay_favorite_remove">Remove from favourite relays</string>
 </resources>

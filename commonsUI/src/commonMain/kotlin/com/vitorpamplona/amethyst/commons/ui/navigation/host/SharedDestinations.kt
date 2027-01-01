@@ -25,6 +25,16 @@ import com.vitorpamplona.amethyst.commons.chats.ui.NewConversationScreen
 import com.vitorpamplona.amethyst.commons.llamagarden.ui.AddTorrentScreen
 import com.vitorpamplona.amethyst.commons.llamagarden.ui.RequestModelScreen
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ListingPageMaxWidth
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.browse.SavedProductsScreen
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.checkout.CheckoutScreen
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.checkout.listingAddress
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.MarketOrderScreen
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.MyOrdersScreen
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.reviews.WriteReviewScreen
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.MyShopScreen
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.ProductCollectionEditorScreen
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.ShippingOptionEditorScreen
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.EventKindScreen
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.NipsScreen
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.OfficialNipScreen
@@ -35,6 +45,8 @@ import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.BlossomBlobMan
 import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.BlossomImportScreen
 import com.vitorpamplona.amethyst.commons.ui.actions.nestsServers.NestsServersScreen
 import com.vitorpamplona.amethyst.commons.ui.actions.paymentTargets.PaymentTargetsScreen
+import com.vitorpamplona.amethyst.commons.ui.layouts.CappedScreenContent
+import com.vitorpamplona.amethyst.commons.ui.layouts.FeedContentMaxWidth
 import com.vitorpamplona.amethyst.commons.ui.note.PayViaIntentScreen
 import com.vitorpamplona.amethyst.commons.ui.note.UpdateReactionTypeScreen
 import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.ReplyCommentPostScreen
@@ -147,6 +159,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.devtools.Nip19ToolS
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.devtools.RelayConsoleScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.DiscoverScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.nip23LongForm.LongFormPostScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.nip99Classifieds.EditProductScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.nip99Classifieds.NewProductScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.drafts.DraftListScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.drss.DrssCollectToScreen
@@ -246,12 +259,13 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.payment.Sen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.publicChats.PublicChatsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.ShowQRScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.redirect.LoadRedirectScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relay.RelayFeedScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relay.RelayPageTab
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relay.RelayScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relayList.RelayListMembersScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relayauth.RelayAuthSettingsScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.RelayInformationScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.RelayCheckupReportScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.RelayCheckupScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.diagnostics.RelayDiagnosticsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.eventsync.EventSyncScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.finder.RelayFinderScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.local.LocalRelaySyncScreen
@@ -410,6 +424,21 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     }
     composerArgs<Route.NewCalendarCollection>(ComposerSize.FORM) { NewCalendarCollectionScreen(nav, accountViewModel, it.dTag) }
     composableFromEnd<Route.Products> { ProductsScreen(accountViewModel, nav) }
+    composableFromEnd<Route.MyShop> { MyShopScreen(accountViewModel, nav) }
+    composableFromEnd<Route.SavedProducts> { SavedProductsScreen(accountViewModel, nav) }
+    composerArgs<Route.WriteProductReview>(ComposerSize.FORM) { WriteReviewScreen(it.subject, accountViewModel, nav) }
+    composableFromEnd<Route.MyOrders> { MyOrdersScreen(openSelling = false, accountViewModel, nav) }
+    composableFromEnd<Route.ShopOrders> { MyOrdersScreen(openSelling = true, accountViewModel, nav) }
+    composableFromEndArgs<Route.MarketOrder> { MarketOrderScreen(it.orderKey, accountViewModel, nav) }
+    composableFromEndArgs<Route.Checkout>(capWidth = false) {
+        val address = Address.parse(it.address)
+        if (address == null) UnavailableScreen(nav) else CheckoutScreen(address, it.quantity, accountViewModel, nav)
+    }
+    composerArgs<Route.EditProduct>(ComposerSize.FORM) {
+        EditProductScreen(Address(it.kind, it.pubKeyHex, it.dTag), it.duplicate, accountViewModel, nav)
+    }
+    composerArgs<Route.EditProductCollection>(ComposerSize.FORM) { ProductCollectionEditorScreen(it.dTag, accountViewModel, nav) }
+    composerArgs<Route.EditShippingOption>(ComposerSize.FORM) { ShippingOptionEditorScreen(it.dTag, accountViewModel, nav) }
     composableFromEndArgs<Route.Geocaches> { GeocachesScreen(it.initialTab, accountViewModel, nav) }
     composableFromEndArgs<Route.Bounties> { BountiesScreen(it.initialTab, accountViewModel, nav) }
     composableFromEndArgs<Route.GeocacheDetail> {
@@ -567,7 +596,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEndArgs<Route.UpdateZapAmount> { UpdateZapAmountScreen(accountViewModel, nav, it.nip47) }
     composableFromEndArgs<Route.EditRelays>(capWidth = false) { RelaySettingsScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.RelayJobSettings> { RelayJobScreen(it.job, accountViewModel, nav) }
-    composableFromEndArgs<Route.RelayDetails> { RelayDetailsScreen(it.url, accountViewModel, nav) }
+    composableFromEndArgs<Route.RelayDetails> { RelayDetailsScreen(it.url, accountViewModel, nav, fromRelayPage = it.fromRelayPage) }
     composableFromEndArgs<Route.ConnectedRelays> { ConnectedRelaysScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.ActiveSubscriptions> { ActiveSubscriptionsScreen(accountViewModel, nav) }
     composableFromEnd<Route.EventSync> { EventSyncScreen(accountViewModel, nav) }
@@ -604,7 +633,10 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     // Sizes itself: a reading column on narrow panes, identity and feed side by side on wide ones.
     composableFromEndArgs<Route.Profile>(capWidth = false) { ProfileScreen(it.id, accountViewModel, nav) }
     composableFromEndArgs<Route.ProfileSection> { ProfileSectionScreen(it.id, it.section, accountViewModel, nav) }
-    composableFromEndArgs<Route.Note> { ThreadScreen(it.id, accountViewModel, nav) }
+    composableFromEndArgs<Route.Note>(capWidth = false) {
+        // A product page has two columns where there is room.
+        CappedScreenContent(if (listingAddress(it.id) != null) ListingPageMaxWidth else FeedContentMaxWidth) { ThreadScreen(it.id, accountViewModel, nav) }
+    }
     composableFromEndArgs<Route.Nip> { OfficialNipScreen(it.number, it.anchor, accountViewModel, nav) }
     composableFromEndArgs<Route.EventKind> { EventKindScreen(it.kind, accountViewModel, nav) }
     composableFromEndArgs<Route.WikiTopic> { WikiTopicScreen(it.slug, it.from, accountViewModel, nav) }
@@ -619,9 +651,10 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEndArgs<Route.Hashtag> { HashtagScreen(it, accountViewModel, nav) }
     composableFromEndArgs<Route.Geohash> { GeoHashScreen(it, accountViewModel, nav) }
     composableFromEndArgs<Route.Url> { UrlScreen(it, accountViewModel, nav) }
-    composableFromEndArgs<Route.RelayFeed> { RelayFeedScreen(it, accountViewModel, nav) }
+    composableFromEndArgs<Route.RelayFeed> { RelayScreen(it.url, RelayPageTab.FEED, accountViewModel, nav) }
     composableFromEndArgs<Route.ChessGame>(capWidth = false) { ChessGameScreen(it.gameId, accountViewModel, nav) }
-    composableFromEndArgs<Route.RelayInfo> { RelayInformationScreen(it.url, accountViewModel, nav) }
+    composableFromEndArgs<Route.RelayInfo> { RelayScreen(it.url, RelayPageTab.ABOUT, accountViewModel, nav) }
+    composableFromEndArgs<Route.RelayDiagnostics> { RelayDiagnosticsScreen(it.url, accountViewModel, nav) }
     composableFromEndArgs<Route.BackupConflictReview> { BackupConflictReviewScreen(it.slot, accountViewModel, nav) }
     composableFromEndArgs<Route.RelayManagement> { RelayManagementScreen(it.url, accountViewModel, nav) }
     composableFromEndArgs<Route.RelayMembers> { RelayMembersScreen(it.url, accountViewModel, nav) }
@@ -918,6 +951,8 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
             draftId = it.draft,
             groupThreadId = it.groupThreadId,
             groupThreadRelayUrl = it.groupThreadRelayUrl,
+            relayUrl = it.relay,
+            relayOnly = it.relayOnly,
             accountViewModel = accountViewModel,
             nav = nav,
         )

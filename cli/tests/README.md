@@ -127,6 +127,8 @@ cli/tests/
 ├── lab/                   # a multi-app interop lab: lab.sh (relay, hosts, desktops off
 │   ├── lab.sh             #   screen), offscreen.sh, the Staircase / cordn-web drivers
 │   └── README.md          #   the runbook: rules, layout, "do not tap", a walk
+├── orders/                # Open Markets orders: buyer and seller accounts vs embedded
+│   └── order-flow.sh      #   `amy serve`: order, request, receipt, confirmed, shipped
 ├── relaygroup/            # NIP-29 round-trip vs embedded `amy serve` (geode)
 │   ├── relaygroup-headless.sh
 │   ├── relaygroup-relay29.sh       # amy vs fiatjaf/relay29, a second NIP-29 relay

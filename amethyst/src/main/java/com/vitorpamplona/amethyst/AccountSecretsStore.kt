@@ -79,32 +79,36 @@ class AccountSecretsStore(
             } catch (e: Exception) {
                 Log.w(TAG, "Could not read the secrets store for $npub; using the legacy file", e)
                 unreadable.add(npub)
-                return legacy
+                return legacy.copy(marketState = stores.loadMarketState(npub))
             }
         unreadable.remove(npub)
 
         if (stored != null) return stored
 
         // Not migrated yet: copy the legacy values across and use them.
-        mirror(npub, legacy)
-        return legacy
+        // The marketplace state was never in the legacy file: one that is here can't be read.
+        val copied = legacy.copy(marketState = stores.loadMarketState(npub))
+        mirror(npub, copied)
+        return copied
     }
 
-    /** Mirrors a save into the new store. The legacy write stays where it is. */
+    /** Mirrors a save into the new store. The legacy write stays where it is. False when nothing was written. */
     suspend fun mirror(
         npub: String,
         value: AccountSecrets,
-    ) {
+    ): Boolean {
         if (npub in unreadable) {
             Log.w(TAG, "Not writing the secrets for $npub: this run could not read them, so it would drop what only that store holds")
-            return
+            return false
         }
-        try {
+        return try {
             stores.saveSecrets(npub, value)
+            true
         } catch (e: Exception) {
             // Never fatal: the legacy file still has them, and the next save or
             // load tries again.
             Log.w(TAG, "Could not write the secrets for $npub to the current store", e)
+            false
         }
     }
 

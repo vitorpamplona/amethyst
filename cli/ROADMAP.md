@@ -95,6 +95,7 @@ Status legend: ✅ shipped · 📦 logic lives in `commons/`, needs a command ·
 | Calendars (NIP-52) | ✅ | `CalendarCommands` over commons' `CalendarTemplates`: events, calendars, RSVPs, `.ics` export. |
 | Geocaches and hunts (NIP-CC) | ✅ | `GeocacheCommands`, `GeocacheHuntCommands` over commons' `GeocacheTemplates` / `GeocacheHuntTemplates`. |
 | Catallax contract work (nostr-protocol/nips#1714) | ✅ | `CatallaxCommands`, `CatallaxTaskCommands` over commons' `CatallaxTemplates` and `CatallaxTaskState`: arbiter services, tasks, bids, conclusions. |
+| Open Markets orders (NIP-99 + NIP-17) | ✅ | `OrderCommands` over commons' `OrderBook`, `OrderActions`, `OrderPayments` and `CheckoutQuote`: quote, place, request, pay, receipt, status, ship, cancel. Not covered: paying with ecash. |
 | Polls (NIP-88) and zap polls (kind 6969) | ✅ | `PollVoteCommand` (list, vote, results), `notes post --poll-option [--poll-zap]`, `zap event --poll-option`. |
 | PGN games (NIP-64 kind:64) | 🆕 | |
 | Badges, calendars, geocaches, goals, workouts, classifieds, music, wiki, highlights, labels, reports, web bookmarks, polls, DVM requests, app recommendations, user statuses, NIP-41 edits, public chats | ✅ | One `amy` group each, on the app's shared templates; `amy <group> --help`. |

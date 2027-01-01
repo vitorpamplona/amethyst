@@ -396,6 +396,7 @@ class EventBroadcaster(
     suspend fun <T : Event> signAndComputeBroadcast(
         template: EventTemplate<T>,
         broadcast: List<Event> = emptyList(),
+        target: PostRelayTarget? = null,
     ): T {
         refuseIfCitesPrivateNote(template.tags, template.content)
         val event = account.signer.sign(template)
@@ -407,7 +408,8 @@ class EventBroadcaster(
                 account.cache.getOrCreateNote(event.id)
             }
 
-        val relayList = computeRelayListToBroadcast(note)
+        val planned = computeRelayListToBroadcast(note)
+        val relayList = target?.routes(planned) ?: planned
 
         account.client.publish(event, relayList)
 
@@ -421,6 +423,7 @@ class EventBroadcaster(
         template: EventTemplate<T>,
         broadcast: List<Event> = emptyList(),
         anonymousSigner: NostrSigner = NostrSignerInternal(KeyPair()),
+        target: PostRelayTarget? = null,
     ): T {
         refuseIfCitesPrivateNote(template.tags, template.content)
         // Not the account's signer, so its own check does not run.
@@ -437,7 +440,8 @@ class EventBroadcaster(
 
         // No list of ours names a stranger's outbox: with nobody addressed and no broadcast list, the
         // post goes where new accounts start. A group's stays with its host.
-        val relayList = computeRelayListToBroadcast(note).ifEmpty { if (event.isGroupScoped()) emptySet() else DefaultNIP65RelaySet }
+        val planned = computeRelayListToBroadcast(note).ifEmpty { if (event.isGroupScoped()) emptySet() else DefaultNIP65RelaySet }
+        val relayList = target?.routes(planned) ?: planned
 
         account.client.publish(event, relayList)
 

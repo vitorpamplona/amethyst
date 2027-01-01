@@ -233,6 +233,7 @@ object LocalPreferences : AccountSessionStore {
     // read in parallel, and the migration branch could double-write ALL_ACCOUNT_INFO.
     private val savedAccountsMutex = Mutex()
     private val cachedAccounts: MutableMap<String, AccountSettings?> = mutableMapOf()
+    private val savingSecrets = Mutex()
 
     /**
      * The per-account DataStore: every non-secret setting this account has.
@@ -826,10 +827,15 @@ object LocalPreferences : AccountSessionStore {
                 // Mirrored into the key store after the legacy write, not
                 // instead of it: both stores carry the key during the
                 // transition so a rollback still loads the account.
-                accountSecretsStore.mirror(
-                    npub = settings.keyPair.pubKey.toNpub(),
-                    value = settings.toAccountSecrets(),
-                )
+                // Read and written in one turn: two saves at once could otherwise end with the older
+                // secrets on disk, after the newer save (an order payment) returned.
+                savingSecrets.withLock {
+                    settings.secretsNotSaved =
+                        !accountSecretsStore.mirror(
+                            npub = settings.keyPair.pubKey.toNpub(),
+                            value = settings.toAccountSecrets(),
+                        )
+                }
                 accountKeyStore.mirrorSave(
                     npub = settings.keyPair.pubKey.toNpub(),
                     usesExternalSigner = settings.externalSignerPackageName != null,

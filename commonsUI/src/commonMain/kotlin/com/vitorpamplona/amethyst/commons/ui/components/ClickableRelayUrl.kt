@@ -50,7 +50,7 @@ fun ClickableRelayUrl(
                             clipboardManager.setText(relayUrl)
                         }
                     },
-                    onClick = { nav.nav(Route.RelayInfo(relayUrl)) },
+                    onClick = { nav.nav(Route.RelayFeed(relayUrl)) },
                 )
         }
 

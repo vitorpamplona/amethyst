@@ -28,12 +28,17 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip13Pow.miner.PoWMiner
 import com.vitorpamplona.quartz.nip17Dm.NIP17Factory
+import com.vitorpamplona.quartz.nip17Dm.base.BaseDMGroupEvent
 import com.vitorpamplona.quartz.nip17Dm.files.ChatMessageEncryptedFileHeaderEvent
 import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapTemplateConversion
+import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.withoutClientTag
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.isActive
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -59,7 +64,7 @@ interface Nip17SendPort {
      * send, for a bubble that failed.
      */
     fun showLocally(
-        rumor: ChatMessageEvent,
+        rumor: BaseDMGroupEvent,
         retry: suspend () -> Unit,
     ) {}
 
@@ -85,11 +90,29 @@ interface Nip17SendPort {
         block: suspend () -> T,
     ): T = block()
 
+    /**
+     * The user sends a message to [people] again: finds the relays they read at, when those aren't known.
+     * They may not be after a restart with no connection, and without them it reaches no one.
+     */
+    suspend fun findInboxes(people: Set<HexKey>) {}
+
+    /** The user sends [result] again: the relays its wraps go to are dialed at once, however often they failed. */
+    fun forgiveDials(result: NIP17Factory.Result) {}
+
     /** Publishes [result]'s wraps, each to the relays [com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelays] picks for its recipient. */
     suspend fun deliver(result: NIP17Factory.Result)
 
+    /**
+     * Waits until a relay the other person reads said it has their wrap of [result], which [deliver]
+     * only handed over. False when none did in time, or for a port that can't tell.
+     */
+    suspend fun isAccepted(result: NIP17Factory.Result): Boolean = false
+
+    /** [isAccepted] for as long as it is collected, for a relay that takes [message], by its id, late. Never true from a port that can't tell. */
+    fun acceptance(message: HexKey): Flow<Boolean> = flowOf(false)
+
     /** The send of [rumor] threw: its bubble shows the failure. */
-    fun markFailed(rumor: ChatMessageEvent) {}
+    fun markFailed(rumor: BaseDMGroupEvent) {}
 }
 
 /**
@@ -165,6 +188,62 @@ class Nip17DmSender(
             }
         port.deliver(result)
         return result
+    }
+
+    /**
+     * Sends an Open Markets order message, shown under its final id like a chat message. Its rumor is
+     * never signed: a signature would turn a kind 16 or 17 into a public repost or reaction. Its wraps
+     * are mined here even when the port has a queue: a checkout has to know that the order went out.
+     * Returns null when NIP-17 is off. [onSending] runs once it is signed, right before a relay can get
+     * it, and stops the send by throwing.
+     */
+    suspend fun <T : OrderMessageEvent> sendOrder(
+        template: EventTemplate<T>,
+        onSending: suspend () -> Unit = {},
+    ): NIP17Factory.Result? {
+        port.signer.refuseSecretKey(template)
+        val rumor: OrderMessageEvent = RumorAssembler.assembleRumor(port.signer, template)
+        return port.holding(rumor.groupMembers()) { sendHeldOrder(rumor, isRetry = false, onSending) }
+    }
+
+    /** [sendOrder] for a [rumor] already assembled: the user sends it again, so its relays are dialed at once. */
+    suspend fun sendOrder(
+        rumor: OrderMessageEvent,
+        onSending: suspend () -> Unit = {},
+    ): NIP17Factory.Result? = port.holding(rumor.groupMembers()) { sendHeldOrder(rumor, isRetry = true, onSending) }
+
+    /** [Nip17SendPort.isAccepted]. */
+    suspend fun isAccepted(result: NIP17Factory.Result): Boolean = port.isAccepted(result)
+
+    /** [Nip17SendPort.acceptance]. */
+    fun acceptance(message: HexKey): Flow<Boolean> = port.acceptance(message)
+
+    private suspend fun sendHeldOrder(
+        rumor: OrderMessageEvent,
+        isRetry: Boolean,
+        onSending: suspend () -> Unit,
+    ): NIP17Factory.Result? {
+        if (!port.nip17Enabled()) return null
+        // It holds a home address or spendable proofs: one person reads it, never a group.
+        requireNotNull(rumor.recipient()) { "An order message goes to exactly one user" }
+        port.showLocally(rumor) { sendOrder(rumor, onSending) }
+        return try {
+            if (isRetry) port.findInboxes(rumor.groupMembers())
+            val difficulty = port.wrapPowDifficulty()
+            if (difficulty != null) {
+                NIP17Factory.Result(rumor, mineWrapsCancellably(PrivateWraps.seal(rumor, rumor.groupMembers(), port.signer), difficulty))
+            } else {
+                NIP17Factory().wrapOrderNIP17(rumor, port.signer.withoutClientTag())
+            }.also {
+                onSending()
+                if (isRetry) port.forgiveDials(it)
+                port.deliver(it)
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            port.markFailed(rumor)
+            throw e
+        }
     }
 
     /** [mineWraps] inline, stopping (with a [CancellationException]) once the calling coroutine is cancelled. */

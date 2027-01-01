@@ -93,6 +93,8 @@ class TopNavFollowListStoreTest {
         assertEquals(TopFilter.AllFollows, FollowListSlot.HOME.default)
         assertEquals(TopFilter.Selected, FollowListSlot.NOTIFICATION.default)
         assertEquals(TopFilter.AroundMe, FollowListSlot.GEOCACHES.default)
+        // Around Me opens an empty marketplace on an account without a location.
+        assertEquals(TopFilter.Global, FollowListSlot.PRODUCTS.default)
         assertEquals(TopFilter.Mine, FollowListSlot.BADGES.default)
     }
 

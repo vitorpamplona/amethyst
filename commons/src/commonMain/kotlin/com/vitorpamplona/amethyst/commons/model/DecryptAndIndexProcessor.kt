@@ -57,6 +57,7 @@ import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.seals.SealEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.EphemeralGiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import com.vitorpamplona.quartz.nipACWebRtcCalls.events.CallAnswerEvent
 import com.vitorpamplona.quartz.nipACWebRtcCalls.events.CallHangupEvent
 import com.vitorpamplona.quartz.nipACWebRtcCalls.events.CallIceCandidateEvent
@@ -140,6 +141,8 @@ class EventProcessor(
             }
 
             is ChatroomKeyable -> {
+                // The order book keeps the message itself, whatever happens to the chat that shows it.
+                if (event is OrderMessageEvent) account.orderBook.add(event)
                 // A DM protocol turned off in Settings › Messages never reaches the rooms; admit checks
                 // and adds atomically with an unload, so nothing slips in as it turns off.
                 if (account.chatFeedToggles.admit(event) { account.chatroomList.add(event, eventNote) }) {
@@ -727,7 +730,16 @@ class SealEventHandler(
                 Log.w("RumorEvent", "Fail to decrypt or parse Rumor", e)
                 return
             }
-        val innerRumor = event.unsealed(rumor)
+        val innerRumor =
+            try {
+                event.unsealed(rumor)
+            } catch (e: IllegalArgumentException) {
+                // An order message that names another author than its sealer. It never becomes one, so
+                // its content goes too: a later copy of the envelope must not cost the signer again.
+                Log.w("RumorEvent", "Dropped what the seal ${event.id} holds", e)
+                eventNote.event = event.copyNoContent()
+                return
+            }
 
         // A Concord Direct Invite (CORD-05 §6) is a standard NIP-59 giftwrap, so the DM inbox sees
         // it too — tagged `k=3313` or not. It is not a DM: its rumor carries a community's keys. Hand

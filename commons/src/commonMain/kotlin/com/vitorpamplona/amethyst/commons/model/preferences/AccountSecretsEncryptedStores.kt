@@ -20,9 +20,14 @@
  */
 package com.vitorpamplona.amethyst.commons.model.preferences
 
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MarketDeviceState
 import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
+import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.cache.LargeCache
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -53,6 +58,11 @@ class AccountSecretsEncryptedStores(
 ) {
     companion object {
         val nwc = stringPreferencesKey("nwc")
+
+        /** Stands for a value that is there and can't be read: no decoder takes it. */
+        const val UNREADABLE = "?"
+
+        private const val DAMAGED = ".damaged"
     }
 
     /**
@@ -78,6 +88,24 @@ class AccountSecretsEncryptedStores(
      */
     fun file(npub: String): Path = rootFilesDir() / "datastore" / "$npub.secrets.preferences_pb"
 
+    /**
+     * The whole file can't be parsed: it stays beside the new one, which starts with a marketplace state
+     * that can't be read either, so that nobody takes it for a buyer who never paid. Fails, leaving the
+     * file where it is, when it can't be copied.
+     */
+    private fun keepDamagedFile(npub: String): Preferences {
+        val file = file(npub)
+        PreferencesFiles.copy(file, damagedFile(npub))
+        Log.w("AccountSecrets") { "The secrets store of $npub can't be parsed; it was kept aside" }
+        return preferencesOf(AccountSecretKeys.marketState to UNREADABLE)
+    }
+
+    private fun damagedFile(npub: String): Path {
+        val file = file(npub)
+        val taken = PreferencesFiles.names(requireNotNull(file.parent))
+        return requireNotNull(file.parent) / freeName(file.name + DAMAGED) { it in taken }
+    }
+
     fun getDataStore(npub: String): EncryptedDataStore =
         storeCache
             .getOrCreate(npub) {
@@ -85,7 +113,7 @@ class AccountSecretsEncryptedStores(
                 Entry(
                     child,
                     EncryptedDataStore(
-                        PreferencesFiles.open(scope = child, produceFile = { file(npub) }),
+                        PreferencesFiles.open(scope = child, onCorruption = { keepDamagedFile(npub) }, produceFile = { file(npub) }),
                         encryption,
                         scope = child,
                     ),
@@ -115,6 +143,8 @@ class AccountSecretsEncryptedStores(
         }
         storeCache.remove(npub)
         val path = file(npub)
+        val folder = requireNotNull(path.parent)
+        PreferencesFiles.names(folder).filter { it.startsWith(path.name + DAMAGED) }.forEach { PreferencesFiles.delete(folder / it) }
         if (!PreferencesFiles.exists(path)) return false
         PreferencesFiles.delete(path)
         return true
@@ -150,8 +180,42 @@ class AccountSecretsEncryptedStores(
             remoteSignerTransportKey = stored[AccountSecretKeys.remoteSignerTransportKey],
             localSignerSocket = stored[AccountSecretKeys.localSignerSocket],
             localSignerSecret = stored[AccountSecretKeys.localSignerSecret],
+            marketState = loadMarketState(npub),
         )
     }
+
+    /**
+     * The marketplace state on its own, for an account whose group isn't here ([loadSecrets] is null).
+     * Null only when nothing was saved: a state that is there and can't be read is [UNREADABLE].
+     */
+    suspend fun loadMarketState(npub: String): String? =
+        try {
+            getDataStore(npub).getOrThrow(AccountSecretKeys.marketState)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AccountSecrets", "Could not read the saved marketplace state", e)
+            UNREADABLE
+        }
+
+    /** Whether writing [new] would drop a marketplace state that [new] doesn't know: one that couldn't be read when it was made. */
+    private fun EncryptedDataStore.Editor.losesMarketState(new: String?): Boolean {
+        if (AccountSecretKeys.marketState !in this) return false
+        val old =
+            try {
+                get(AccountSecretKeys.marketState)?.let { MarketDeviceState.decode(it) }
+            } catch (e: Exception) {
+                Log.w("AccountSecrets", "The saved marketplace state can't be decrypted", e)
+                null
+            } ?: return true
+        val lostAt = new?.let { MarketDeviceState.decode(it) }?.paymentsLostAt
+        return lostAt != null && lostAt != old.paymentsLostAt
+    }
+
+    private fun freeName(
+        base: String,
+        isTaken: (String) -> Boolean,
+    ): String = generateSequence(1) { it + 1 }.map { "$base$it" }.first { !isTaken(it) }
 
     /**
      * Writes the group and its marker as one edit.
@@ -179,6 +243,10 @@ class AccountSecretsEncryptedStores(
             putOrRemove(AccountSecretKeys.clinkDebitWallets, value.clinkDebitWalletsJson)
             putOrRemove(AccountSecretKeys.defaultPaymentSourceId, value.defaultPaymentSourceId)
             putOrRemove(AccountSecretKeys.paymentOrder, value.paymentOrder)
+            if (losesMarketState(value.marketState)) {
+                copy(AccountSecretKeys.marketState, AccountSecretKeys.marketStateAside(freeName("") { AccountSecretKeys.marketStateAside(it) in this }))
+            }
+            putOrRemove(AccountSecretKeys.marketState, value.marketState)
             putOrRemove(AccountSecretKeys.legacyDefaultNwcWalletId, value.legacyDefaultNwcWalletId)
             putOrRemove(AccountSecretKeys.legacyZapPaymentRequestServer, value.legacyZapPaymentRequestServer)
             putOrRemove(AccountSecretKeys.remoteSignerBunkerUri, value.remoteSignerBunkerUri)

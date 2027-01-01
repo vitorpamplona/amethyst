@@ -28,7 +28,9 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.isInCatalog
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.arrangeCatalog
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.browse.marketTrustNow
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.isCatalogListing
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 
 open class DiscoverMarketplaceFeedFilter(
@@ -56,7 +58,7 @@ open class DiscoverMarketplaceFeedFilter(
                 val notes =
                     LocalCache.addressables.filterIntoSet(ClassifiedsEvent.KIND) { _, it ->
                         val noteEvent = it.event
-                        noteEvent is ClassifiedsEvent && noteEvent.isWellFormed() && noteEvent.isInCatalog() && params.match(noteEvent, it.relays)
+                        noteEvent is ClassifiedsEvent && it.isCatalogListing() && params.match(noteEvent, it.relays)
                     }
                 notes
             },
@@ -75,9 +77,22 @@ open class DiscoverMarketplaceFeedFilter(
 
         return collection.filterTo(HashSet()) {
             val noteEvent = it.event
-            noteEvent is ClassifiedsEvent && noteEvent.isWellFormed() && noteEvent.isInCatalog() && params.match(noteEvent, it.relays)
+            noteEvent is ClassifiedsEvent && it.isCatalogListing() && params.match(noteEvent, it.relays)
         }
     }
 
-    override fun sort(items: Set<Note>): List<Note> = items.sortedWith(compareByDescending<Note> { it.createdAt() }.thenBy { it.idHex })
+    /**
+     * The additive merge only ever adds: a listing already on screen that its seller has just
+     * marked sold, or hidden, leaves here.
+     */
+    override fun updateListWith(
+        oldList: List<Note>,
+        newItems: Set<Note>,
+    ): List<Note> {
+        if (newItems.none { it.event is ClassifiedsEvent }) return oldList
+        val forSale = if (oldList.all { it.isCatalogListing() }) oldList else oldList.filter { it.isCatalogListing() }
+        return super.updateListWith(forSale, newItems)
+    }
+
+    override fun sort(items: Set<Note>): List<Note> = arrangeCatalog(items, LocalCache::getAddressableNoteIfExists, account.marketTrustNow().isTrusted)
 }

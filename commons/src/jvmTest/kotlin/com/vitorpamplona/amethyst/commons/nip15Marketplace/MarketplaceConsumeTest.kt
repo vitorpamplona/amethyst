@@ -138,7 +138,7 @@ class MarketplaceConsumeTest {
         assertEquals("12.50", formatMarketAmount(12.5))
         assertEquals("0.07", formatMarketAmount(0.07))
         assertEquals("-3", formatMarketAmount(-3.0))
-        assertEquals("2100 sats", formatMarketPrice(2100.0, "sat"))
+        assertEquals("2,100 sats", formatMarketPrice(2100.0, "sat"))
         assertEquals("9 USD", formatMarketPrice(9.0, "usd"))
         assertEquals("9", formatMarketPrice(9.0, " "))
         assertNull(marketCurrencyLabel(null))

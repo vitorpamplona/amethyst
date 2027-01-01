@@ -384,6 +384,58 @@ sealed class Route {
     @Serializable object Products : Route()
 
     /**
+     * Orders the kind-30402 listing [address] from its seller. [quantity] is where its field starts.
+     * [placedBefore] tells a new checkout from one that is finished and still open in a tab.
+     */
+    @Serializable data class Checkout(
+        val address: String,
+        val quantity: Long = 1,
+        val placedBefore: Int = 0,
+    ) : Route()
+
+    /** The user's own shop: their listings, collections, shipping options and how they are paid. */
+    @Serializable object MyShop : Route()
+
+    /** The products among the user's bookmarks. */
+    @Serializable object SavedProducts : Route()
+
+    /** The review form for [subject]: a product's address, or `p:<merchant>`. */
+    @Serializable data class WriteProductReview(
+        val subject: String,
+    ) : Route()
+
+    /** What the user bought and sold. */
+    @Serializable object MyOrders : Route()
+
+    /** The orders the user's shop received: [MyOrders], opened on what they sold. */
+    @Serializable object ShopOrders : Route()
+
+    /** One order, by its `OrderKey` as text: `buyer:merchant:order id`. */
+    @Serializable data class MarketOrder(
+        val orderKey: String,
+    ) : Route()
+
+    /** The listing form opened on the user's own listing, or with [duplicate] on a copy of it. */
+    @Serializable data class EditProduct(
+        val kind: Int,
+        val pubKeyHex: HexKey,
+        val dTag: String,
+        val duplicate: Boolean = false,
+    ) : Route() {
+        constructor(address: Address, duplicate: Boolean = false) : this(address.kind, address.pubKeyHex, address.dTag, duplicate)
+    }
+
+    /** The editor of the user's own product collection [dTag], or a new one. */
+    @Serializable data class EditProductCollection(
+        val dTag: String? = null,
+    ) : Route()
+
+    /** The editor of the user's own shipping option [dTag], or a new one. */
+    @Serializable data class EditShippingOption(
+        val dTag: String? = null,
+    ) : Route()
+
+    /**
      * The short-video feed. [attachments] and [message] are set by the "New Short" share target: the content
      * URIs of the shared files and the text Android sent alongside them, which pre-load the media
      * composer and its caption. Empty for every other way of reaching the feed.
@@ -841,9 +893,13 @@ sealed class Route {
         val job: RelayJob,
     ) : Route()
 
-    /** One of the user's relays: the jobs it does and how it has been doing. */
+    /**
+     * One of the user's relays: the jobs it does and how it has been doing. [fromRelayPage] when
+     * the relay's own page opened it, so "Open relay page" goes back instead of stacking another.
+     */
     @Serializable data class RelayDetails(
         val url: String,
+        val fromRelayPage: Boolean = false,
     ) : Route()
 
     /** Every relay the app is connected to or wants to be. */
@@ -1268,6 +1324,7 @@ sealed class Route {
         val slot: String,
     ) : Route()
 
+    /** A relay's page on its About tab; [RelayFeed] is the same page on its Feed tab. */
     @Serializable data class RelayInfo(
         val url: String,
     ) : Route()
@@ -1281,6 +1338,11 @@ sealed class Route {
     ) : Route()
 
     @Serializable data class RelayFeed(
+        val url: String,
+    ) : Route()
+
+    /** What the app is doing with one relay right now: its subscriptions, outbox, timings and log. */
+    @Serializable data class RelayDiagnostics(
         val url: String,
     ) : Route()
 
@@ -1647,6 +1709,10 @@ sealed class Route {
         val groupThreadRelayUrl: String? = null,
         /** The files another app shared, besides [attachment]. */
         val attachments: List<String> = emptyList(),
+        /** The relay whose feed the post was started from: it goes there too, or only there (see PostRelayTarget). */
+        val relay: String? = null,
+        /** Whether the post goes to [relay] alone, carried over when an inline composer expands; null follows the relay's saved setting. */
+        val relayOnly: Boolean? = null,
     ) : Route()
 
     @Serializable

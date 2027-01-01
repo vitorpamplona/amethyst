@@ -488,7 +488,7 @@ object DmCommands {
      * kind:10002 (fetched from the bootstrap relays first for anyone the store knows nothing of,
      * as the app's relay-list loading would have), and ours.
      */
-    private suspend fun roomCache(
+    internal suspend fun roomCache(
         ctx: Context,
         room: List<HexKey>,
     ): OneShotNoteCache {
@@ -516,7 +516,7 @@ object DmCommands {
     ) = if (CustomEmoji.findAllEmojiCodes(message).isEmpty()) emptyList() else customEmojiTagsIn(message, ChatSupport.selectedEmojis(ctx, timeoutSecs * 1000))
 
     /** No relay for one of the wraps: nothing was published. */
-    private class NoDmRelays(
+    internal class NoDmRelays(
         val recipient: HexKey,
     ) : Exception("no DM relays for $recipient")
 
@@ -526,13 +526,15 @@ object DmCommands {
      * mined here, there is no background queue), and a delivery that publishes each wrap where
      * [planner] routes it and waits for the relays' OKs, reporting them per recipient.
      */
-    private class CliSender(
+    internal class CliSender(
         private val ctx: Context,
         private val planner: BroadcastRelayPlanner,
         private val strict: Boolean,
         private val pow: Int?,
     ) {
-        private var delivered: Delivery? = null
+        /** What the last [port] send delivered. */
+        var delivered: Delivery? = null
+            private set
 
         fun relaysFor(recipient: HexKey): Nip17WrapRelaySet = planner.computeGiftWrapRelays(recipient).let { if (strict) Nip17WrapRelays.strict(it) else it }
 
@@ -542,28 +544,35 @@ object DmCommands {
             return (recipients + ctx.signer.pubKey).distinct().firstOrNull { relaysFor(it).relays.isEmpty() }?.let { noRelays(it) }
         }
 
-        private fun nip17Off() = Output.error("nip17_off", "NIP-17 is off in your Messages settings, so the app would not send this; turn it on with `amy settings set nip17 on`")
+        fun nip17Off() = Output.error("nip17_off", "NIP-17 is off in your Messages settings, so the app would not send this; turn it on with `amy settings set nip17 on`")
+
+        /** amy as the sender's port. What it delivers is in [delivered]. */
+        suspend fun port(): Nip17SendPort {
+            // Only a send reads the account's settings: a reaction or deletion inside a DM is not mined.
+            val account = ctx.account()
+            val difficulty = account.powDifficultyFor(GiftWrapEvent.KIND, pow)
+            return object : Nip17SendPort {
+                override val signer: NostrSigner = ctx.signer
+
+                override fun nip17Enabled() = account.chatFeedToggles.isEnabled(ChatFeedType.NIP17)
+
+                override fun wrapPowDifficulty() = difficulty
+
+                override suspend fun deliver(result: NIP17Factory.Result) {
+                    delivered = deliverAll(result)
+                }
+
+                override suspend fun isAccepted(result: NIP17Factory.Result) = delivered?.acks.orEmpty().any { ack -> ack.values.any { it.accepted } }
+            }
+        }
 
         /** Runs [send] through the shared sender and emits what it delivered. */
         suspend fun run(
             extra: Map<String, Any?> = emptyMap(),
             send: suspend (Nip17SendPort) -> NIP17Factory.Result?,
         ): Int {
-            // Only a send reads the account's settings: a reaction or deletion inside a DM is not mined.
-            val account = ctx.account()
-            val difficulty = account.powDifficultyFor(GiftWrapEvent.KIND, pow)
-            val port =
-                object : Nip17SendPort {
-                    override val signer: NostrSigner = ctx.signer
-
-                    override fun nip17Enabled() = account.chatFeedToggles.isEnabled(ChatFeedType.NIP17)
-
-                    override fun wrapPowDifficulty() = difficulty
-
-                    override suspend fun deliver(result: NIP17Factory.Result) {
-                        delivered = deliverAll(result)
-                    }
-                }
+            val port = port()
+            val difficulty = port.wrapPowDifficulty()
             if (!port.nip17Enabled()) return nip17Off()
             try {
                 if (difficulty != null) System.err.println("mining $difficulty bits on each gift wrap…")
@@ -586,7 +595,7 @@ object DmCommands {
                 noRelays(e.recipient)
             }
 
-        private fun noRelays(target: HexKey): Int {
+        fun noRelays(target: HexKey): Int {
             val who = if (target == ctx.signer.pubKey) "your account ($target)" else target
             val hint = if (strict) "it has no usable kind:10050 (a local relay in it is dialed only when it is in your lists too); drop --strict to also use its NIP-65 inbox or where it was seen" else "nothing about it is known (no kind:10050, kind:10002 or relay hint)"
             return Output.error("no_dm_relays", "nowhere to deliver to $who: $hint; nothing was sent")

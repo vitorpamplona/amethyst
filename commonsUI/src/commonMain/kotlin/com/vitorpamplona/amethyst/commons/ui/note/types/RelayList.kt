@@ -436,7 +436,7 @@ fun RelayListRow(
             Modifier
                 .fillMaxWidth()
                 .combinedClickable(
-                    onClick = { nav.nav(Route.RelayInfo(relay.url)) },
+                    onClick = { nav.nav(Route.RelayFeed(relay.url)) },
                     onLongClick = { scope.launch { clipboardManager.setText(relay.url) } },
                 ).padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

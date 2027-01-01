@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.privateChats.roomSubject
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserName
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.chat_subject_changed_by
@@ -36,7 +37,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.LocalCha
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip14Subject.subject
 import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
@@ -115,7 +115,7 @@ fun chatDayKey(timeSeconds: Long): Int = calendarYearAndDay(timeSeconds * 1000)
  * The subject [newer] sets, or null when it sets none or repeats the one [older] already carried.
  * Some clients tag every message of a named group with its subject; without the repeat check each
  * of those would announce a rename. Where [subjectsAreTitles] (a Concord forum, CORD-03 §3), each
- * post carries its own title in `subject`, so no subject is a rename.
+ * post carries its own title in `subject`, so no subject is a rename. Neither is an order's.
  */
 fun subjectChangeOf(
     older: Event?,
@@ -123,8 +123,8 @@ fun subjectChangeOf(
     subjectsAreTitles: Boolean = false,
 ): String? {
     if (subjectsAreTitles) return null
-    val subject = newer?.subject()?.trim()?.ifBlank { null } ?: return null
-    return if (older?.subject()?.trim() == subject) null else subject
+    val subject = newer?.roomSubject()?.trim()?.ifBlank { null } ?: return null
+    return if (older?.roomSubject()?.trim() == subject) null else subject
 }
 
 /**

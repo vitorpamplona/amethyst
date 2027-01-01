@@ -54,12 +54,17 @@ sealed interface ShippingCost {
     /** Both the option and the product's extra come to nothing. */
     data object Free : ShippingCost
 
+    /** The option is published without a price: never read as free. [extra] is what the product adds. */
+    data class SetBySeller(
+        val extra: String?,
+    ) : ShippingCost
+
     /** One amount in one money: the option's price, plus the extra when it is the same money. */
     data class Priced(
         val text: String,
     ) : ShippingCost
 
-    /** The option is unpriced (or not loaded) and the product adds [extra] to it. */
+    /** The option is not loaded yet and the product adds [extra] to it. */
     data class Surcharge(
         val extra: String,
     ) : ShippingCost
@@ -74,16 +79,21 @@ sealed interface ShippingCost {
 /**
  * The option's own price plus the product's extra cost (`["shipping_option", <address>, <extra>]`),
  * which is in the product's currency. They are added only when both are known to be one money;
- * otherwise they are shown side by side. Null when nothing is known.
+ * otherwise they are shown side by side. An option without a price it can state leaves the cost to
+ * the seller. A price of zero is free in any money, so it needs no currency.
  */
 fun shippingCost(
     price: PriceTag?,
     extra: String?,
     productCurrency: String?,
-): ShippingCost? {
+): ShippingCost {
     val extraAmount = parseMarketAmount(extra)?.takeIf { it > 0 }
     val option = price?.amountAndCurrency()
-    if (option == null) return extraAmount?.let { ShippingCost.Surcharge(formatMarketPrice(it, productCurrency)) }
+    if (option == null) {
+        val extraPrice = extraAmount?.let { formatMarketPrice(it, productCurrency) }
+        if (price == null || parseMarketAmount(price.amount) != 0.0) return ShippingCost.SetBySeller(extraPrice)
+        return extraPrice?.let { ShippingCost.Priced(it) } ?: ShippingCost.Free
+    }
     val (amount, currency) = option
     if (extraAmount == null) return if (amount == 0.0) ShippingCost.Free else ShippingCost.Priced(formatMarketPrice(amount, currency))
     val productMoney = marketCurrencyLabel(productCurrency)
@@ -94,6 +104,12 @@ fun shippingCost(
     }
     return ShippingCost.Split(formatMarketPrice(amount, currency), formatMarketPrice(extraAmount, productCurrency))
 }
+
+/** What is known of an option that has not loaded: the product's extra, which adds to a price unknown yet. */
+fun pendingShippingCost(
+    extra: String?,
+    productCurrency: String?,
+): ShippingCost? = parseMarketAmount(extra)?.takeIf { it > 0 }?.let { ShippingCost.Surcharge(formatMarketPrice(it, productCurrency)) }
 
 enum class ShippingDurationUnit {
     HOURS,

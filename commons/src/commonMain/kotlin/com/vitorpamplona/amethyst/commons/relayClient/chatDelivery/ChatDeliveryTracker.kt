@@ -104,6 +104,18 @@ data class ChatDelivery(
     val otherRecipients: List<RecipientDelivery>?
         get() = recipients?.filterNot { it.isSelf }
 
+    /**
+     * Whether everybody else has it at a relay their wrap was aimed at: the device's own local relays
+     * get a copy of everything and their OK says nothing. Null while an answer may still come.
+     */
+    val isTakenByOthers: Boolean?
+        get() {
+            val others = otherRecipients.orEmpty()
+            if (others.isNotEmpty() && others.all { it.acceptedRelays.any { relay -> relay in it.targetRelays } }) return true
+            val cannot = sendState == ChatSendState.FAILED || (sendState == ChatSendState.SENT && others.any { it.targetRelays.isEmpty() })
+            return if (cannot) false else null
+        }
+
     val isFullyAccepted: Boolean
         get() {
             if (sendState != ChatSendState.SENT) return false

@@ -44,6 +44,7 @@ import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotHistoryBlob
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
 import com.vitorpamplona.amethyst.commons.model.preferences.SecretEncryption
+import com.vitorpamplona.amethyst.commons.relayClient.RelayDialParking
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
 import com.vitorpamplona.amethyst.commons.service.UsageCounter
 import com.vitorpamplona.amethyst.commons.service.georelay.GeoRelay
@@ -112,6 +113,9 @@ class AmyPlatformFactories(
 
     /** The run's own pool: one set of sockets, AUTH answers and diagnostics for the verbs and the account. */
     override fun baseRelayClient(): INostrClient = ctx.client
+
+    // One command dials each relay once: nothing to hold back.
+    override val dialParking: RelayDialParking? = null
 
     // Bulk syncs (Web of Trust) are amy's own `wot` verbs.
     override val sideClientBuilder: (() -> INostrClient)? = null

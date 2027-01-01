@@ -570,6 +570,8 @@ internal class IosAppModules(
                     .also { it.expectsAuthChallenge = { relay -> nip11Cache.promisesAuthChallenge(relay) } }
                     .also { relayDialParking.attach(it) }
 
+            override val dialParking get() = this@IosAppModules.relayDialParking
+
             // Same sockets as the app (Tor, blocked relays), but never filed into LocalCache.
             override val sideClientBuilder: () -> INostrClient = { NostrClient(parkingWebsocketBuilder) }
             override val torRelayState: TorRelayState get() = this@IosAppModules.torRelayState

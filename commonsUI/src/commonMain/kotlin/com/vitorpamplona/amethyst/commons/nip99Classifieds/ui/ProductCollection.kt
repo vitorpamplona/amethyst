@@ -29,25 +29,29 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
-import com.vitorpamplona.amethyst.commons.nip15Marketplace.formatMarketPrice
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.MarketCardBody
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.MarketCardFrame
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.MarketDescription
@@ -57,19 +61,20 @@ import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.MarketKindLabel
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.MarketTitle
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.MarketTopics
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.rememberMarketImages
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.isPublicPicture
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.normalized
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.parseMarketAmount
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.shownImages
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.shows
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.chips_n_more
+import com.vitorpamplona.amethyst.commons.resources.market_show_more_products
 import com.vitorpamplona.amethyst.commons.resources.marketplace_merchant
 import com.vitorpamplona.amethyst.commons.resources.marketplace_shipping
 import com.vitorpamplona.amethyst.commons.resources.open_markets_collection
 import com.vitorpamplona.amethyst.commons.resources.open_markets_products
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
-import com.vitorpamplona.amethyst.commons.ui.note.DisplayAuthorBanner
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
 import com.vitorpamplona.amethyst.commons.ui.note.types.trust.LabeledInlineUser
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
@@ -81,6 +86,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.ShippingOptionEvent
+import com.vitorpamplona.quartz.nip99Classifieds.tags.PriceTag
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -122,7 +128,7 @@ private class CollectionCardState(
                         .trim()
                         .ifEmpty { null }
                         ?.takeIf { it != summary },
-                images = event.image()?.let { persistentListOf(it) } ?: persistentListOf(),
+                images = event.image()?.takeIf(::isPublicPicture)?.let { persistentListOf(it) } ?: persistentListOf(),
                 location = event.location()?.trim()?.ifEmpty { null },
                 topics = event.categories().distinct().toImmutableList(),
                 products =
@@ -183,13 +189,19 @@ fun RenderProductCollection(
                     MaterialSymbols.Storefront,
                     pluralStringRes(Res.plurals.open_markets_products, state.products.size, state.products.size),
                 )
-                val limit = if (isPage) PAGE_PRODUCTS else FEED_PRODUCTS
+                var limit by remember(isPage) { mutableStateOf(if (isPage) PAGE_PRODUCTS else FEED_PRODUCTS) }
                 val shown = remember(state, limit) { state.products.take(limit) }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    shown.forEach { CollectionProduct(it, collection, accountViewModel, nav) }
+                if (isPage) {
+                    ProductGrid(shown) { CollectionProduct(it, collection, accountViewModel, nav, Modifier.fillMaxWidth()) }
+                } else {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        shown.forEach { CollectionProduct(it, collection, accountViewModel, nav, Modifier.width(TILE_WIDTH)) }
+                    }
                 }
                 val more = state.products.size - shown.size
-                if (more > 0) {
+                if (more > 0 && isPage) {
+                    OutlinedButton(onClick = { limit += PAGE_PRODUCTS }) { Text(stringRes(Res.string.market_show_more_products)) }
+                } else if (more > 0) {
                     Text(
                         text = pluralStringRes(Res.plurals.chips_n_more, more, more),
                         style = MaterialTheme.typography.bodySmall,
@@ -235,6 +247,27 @@ fun RenderProductCollection(
 /** A product tile's width: two side by side on a phone, more on a wide window. */
 private val TILE_WIDTH = 150.dp
 
+/**
+ * [products] in as many equal columns as fit. Not a lazy grid: the page around it already scrolls.
+ * A product that is not loaded or not for sale leaves no gap, since it places nothing.
+ */
+@Composable
+private fun ProductGrid(
+    products: List<Address>,
+    tile: @Composable (Address) -> Unit,
+) {
+    Layout(content = { products.forEach { key(it) { tile(it) } } }, modifier = Modifier.fillMaxWidth()) { measurables, constraints ->
+        val gap = 10.dp.roundToPx()
+        val columns = ((constraints.maxWidth + gap) / (TILE_WIDTH.roundToPx() + gap)).coerceAtLeast(2)
+        val width = (constraints.maxWidth - gap * (columns - 1)) / columns
+        val rows = measurables.map { it.measure(Constraints.fixedWidth(width)) }.chunked(columns)
+        val tops = rows.runningFold(0) { top, row -> top + row.maxOf { it.height } + gap }
+        layout(constraints.maxWidth, (tops.last() - gap).coerceAtLeast(0)) {
+            rows.forEachIndexed { index, row -> row.forEachIndexed { column, tile -> tile.placeRelative(column * (width + gap), tops[index]) } }
+        }
+    }
+}
+
 /** One product of the collection, as a tappable tile, once it has loaded and qualifies. */
 @Composable
 private fun CollectionProduct(
@@ -242,6 +275,7 @@ private fun CollectionProduct(
     collection: ProductCollectionEvent,
     accountViewModel: AccountViewModel,
     nav: INav,
+    modifier: Modifier,
 ) {
     LoadAddressableNote(address) { productNote ->
         if (productNote == null) return@LoadAddressableNote
@@ -251,22 +285,12 @@ private fun CollectionProduct(
         Column(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             modifier =
-                Modifier
-                    .width(TILE_WIDTH)
+                modifier
                     .clip(SmallBorder)
                     .clickable { routeFor(productNote, accountViewModel.account)?.let { nav.nav(it) } },
         ) {
             Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(SmallBorder)) {
-                if (tile.image != null) {
-                    AsyncImage(
-                        model = tile.image,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    DisplayAuthorBanner(productNote, accountViewModel, Modifier.fillMaxSize())
-                }
+                ListingPhoto(tile.image, Modifier.fillMaxSize())
             }
             Text(
                 text = tile.title,
@@ -275,16 +299,39 @@ private fun CollectionProduct(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            tile.price?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                )
-            }
+            tile.price?.let { ListingPrice(it, style = MaterialTheme.typography.bodySmall) }
         }
+    }
+}
+
+/** A collection as a tile among products: its picture, its name and how many products it holds. */
+@Composable
+fun CollectionTile(
+    note: Note,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    val event by observeNoteEvent<ProductCollectionEvent>(note, accountViewModel)
+    val collection = event ?: return
+    val state = remember(collection) { CollectionCardState.from(collection) } ?: return
+    Column(
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(5.dp)
+                .clip(SmallBorder)
+                .clickable { routeFor(note, accountViewModel.account)?.let { nav.nav(it) } },
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(SmallBorder)) {
+            ListingPhoto(state.images.firstOrNull(), Modifier.fillMaxSize())
+        }
+        Text(text = state.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(
+            text = pluralStringRes(Res.plurals.open_markets_products, state.products.size, state.products.size),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.grayText,
+        )
     }
 }
 
@@ -293,7 +340,7 @@ private fun CollectionProduct(
 private class ProductTile(
     val title: String,
     val image: String?,
-    val price: String?,
+    val price: PriceTag?,
 ) {
     companion object {
         /** Null for a product the collection does not show, or one no longer for sale. */
@@ -303,11 +350,10 @@ private class ProductTile(
         ): ProductTile? {
             if (!collection.shows(listing) || listing.listingStatus()?.gone == true) return null
             val title = listing.title()?.trim()?.ifEmpty { null } ?: return null
-            val price = listing.price()
             return ProductTile(
                 title = title,
-                image = listing.image(),
-                price = price?.let { tag -> parseMarketAmount(tag.amount)?.let { formatMarketPrice(it, tag.currency) } ?: tag.amount },
+                image = listing.shownImages().firstOrNull(),
+                price = listing.price(),
             )
         }
     }

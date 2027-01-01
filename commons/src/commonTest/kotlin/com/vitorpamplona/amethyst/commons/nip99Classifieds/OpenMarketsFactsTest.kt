@@ -22,11 +22,13 @@ package com.vitorpamplona.amethyst.commons.nip99Classifieds
 
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.formatMarketAmount
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.formatMarketPrice
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.InactiveClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.ShippingOptionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.tags.DurationTag
+import com.vitorpamplona.quartz.nip99Classifieds.tags.ConditionTag
 import com.vitorpamplona.quartz.nip99Classifieds.tags.PriceTag
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -140,10 +142,68 @@ class OpenMarketsFactsTest {
         assertEquals(ShippingCost.Priced("600 sats"), shippingCost(PriceTag("500", "sat", null), "100", "SATS"))
         assertEquals(ShippingCost.Priced("0.3 BTC"), shippingCost(PriceTag("0.1", "BTC", null), "0.2", "BTC"))
         assertEquals(ShippingCost.Free, shippingCost(PriceTag("0", "USD", null), "0", "USD"))
-        assertEquals(ShippingCost.Surcharge("5 USD"), shippingCost(null, "5", "USD"))
-        assertEquals(ShippingCost.Surcharge("5 USD"), shippingCost(PriceTag("10", null, null), "5", "USD"))
-        assertNull(shippingCost(null, null, "USD"))
-        assertNull(shippingCost(null, "-5", "USD"))
+    }
+
+    @Test
+    fun anOptionWithoutAPriceIsNeverFree() {
+        assertEquals(ShippingCost.SetBySeller(null), shippingCost(null, null, "USD"))
+        assertEquals(ShippingCost.SetBySeller(null), shippingCost(null, "-5", "USD"))
+        assertEquals(ShippingCost.SetBySeller("5 USD"), shippingCost(null, "5", "USD"))
+        assertEquals(ShippingCost.SetBySeller("5 USD"), shippingCost(PriceTag("10", null, null), "5", "USD"))
+        assertEquals(ShippingCost.SetBySeller(null), shippingCost(PriceTag("ask", "USD", null), null, "USD"))
+        // Zero is zero in any money.
+        assertEquals(ShippingCost.Free, shippingCost(PriceTag("0", null, null), null, "USD"))
+        assertEquals(ShippingCost.Priced("5 USD"), shippingCost(PriceTag("0", null, null), "5", "USD"))
+        // Not loaded: only the extra is known.
+        assertEquals(ShippingCost.Surcharge("5 USD"), pendingShippingCost("5", "USD"))
+        assertNull(pendingShippingCost(null, "USD"))
+    }
+
+    @Test
+    fun aSoldListingLeavesTheCatalogAndAPictureIsNotNeeded() {
+        val price = arrayOf("price", "10", "USD")
+        assertTrue(listing(price).isListable())
+        assertFalse(listing().isListable(), "no price")
+        assertFalse(listing(arrayOf("price", " ", "USD")).isListable(), "blank price")
+        listOf("sold", "ended", "inactive", "deleted").forEach { assertFalse(listing(price, arrayOf("status", it)).isInCatalog(), it) }
+        assertFalse(listing(price, arrayOf("stock", "0")).isInCatalog())
+        assertTrue(listing(price, arrayOf("status", "active"), arrayOf("stock", "2")).isInCatalog())
+    }
+
+    @Test
+    fun packageAndConditionReadAsWritten() {
+        val lamp = listing(arrayOf("weight", "454", "g"), arrayOf("dim", "40x40X10", "cm"), arrayOf("condition", "New"))
+        assertEquals("454 g", lamp.packageWeight())
+        assertEquals("40 × 40 × 10 cm", lamp.packageDimensions())
+        assertEquals(ConditionTag.CONDITION.NEW, lamp.knownCondition())
+        assertEquals("58", listing(arrayOf("weight", "58")).packageWeight())
+        assertNull(listing(arrayOf("weight", "")).packageWeight())
+        assertNull(listing(arrayOf("condition", "Used - excellent")).knownCondition())
+    }
+
+    @Test
+    fun aLocationThatIsAnAddressIsNotText() {
+        assertEquals("Lisbon", listing(arrayOf("location", " Lisbon ")).locationText())
+        assertNull(listing(arrayOf("location", "Lisbon")).locationCollection())
+        val taken = listing(arrayOf("location", "30405:${seller.uppercase()}:summit"))
+        assertNull(taken.locationText())
+        assertEquals(Address(30405, seller, "summit"), taken.locationCollection()?.normalized())
+        assertEquals("Chicago", collection(arrayOf("location", "Chicago")).locationText())
+        assertNull(collection(arrayOf("location", "30405:$seller:other")).locationText())
+    }
+
+    @Test
+    fun aSummaryThatRepeatsTheDescriptionIsNotShownTwice() {
+        fun product(
+            summary: String,
+            description: String,
+        ) = ClassifiedsEvent("00".repeat(32), seller, 1L, arrayOf(arrayOf("d", "socks"), arrayOf("title", "Socks"), arrayOf("summary", summary)), description, "22".repeat(64))
+        assertNull(product("Warm wool socks", "Warm wool socks").summaryBesideDescription())
+        assertNull(product("Warm wool\u2026", "**Warm**  wool socks, made by hand").summaryBesideDescription())
+        assertNull(product("Warm wool...", "# Warm wool socks").summaryBesideDescription())
+        assertNull(product("Made by hand.", "Socks\n\nMade by hand. Pay in BTC.").summaryBesideDescription())
+        assertNull(product("socks", "Made by hand").summaryBesideDescription())
+        assertEquals("Made by hand", product("Made by hand", "Warm wool socks").summaryBesideDescription())
     }
 
     @Test
@@ -172,7 +232,7 @@ class OpenMarketsFactsTest {
             listOf(
                 ShippingLimitFact(ShippingLimit.MAX_WEIGHT, "30 kg"),
                 ShippingLimitFact(ShippingLimit.PER_WEIGHT, "0.75 USD / kg"),
-                ShippingLimitFact(ShippingLimit.PER_DISTANCE, "0.1 EUR / km"),
+                ShippingLimitFact(ShippingLimit.PER_DISTANCE, "0.10 EUR / km"),
             ),
             facts,
         )

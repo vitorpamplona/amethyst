@@ -20,6 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.service.pow
 
+import com.vitorpamplona.amethyst.commons.model.PostRelayTarget
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +36,8 @@ import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class PoWJobStoreTest {
     private val dir = Files.createTempDirectory("powjobs").toOkioPath()
@@ -63,6 +69,27 @@ class PoWJobStoreTest {
             assertEquals(listOf("two"), first.listFor("a").map { it.id })
 
             assertEquals(listOf("two"), store().listFor("a").map { it.id })
+        }
+
+    /** A post started from a relay's feed still goes where the user chose after the app restarts mid-mining. */
+    @Test
+    fun theRelayTargetOfAMiningPostSurvivesARestart() =
+        runTest {
+            val relay = NormalizedRelayUrl("wss://nostr.wine/")
+            val template = EventTemplate<Event>(TimeUtils.now(), 1, emptyArray(), "hi")
+            val first = store()
+            first.save(PoWReplay.Schedule(TimeUtils.now() + 60, target = PostRelayTarget(relay, exclusive = true)).toRecord("s", "a", template, 20))
+            first.save(PoWReplay.Broadcast(target = PostRelayTarget(relay)).toRecord("b", "a", template, 20))
+            first.save(PoWReplay.Broadcast().toRecord("plain", "a", template, 20))
+            // Saves are queued: reading through the same store waits for them.
+            assertEquals(3, first.listFor("a").size)
+
+            val restored = store().listFor("a").associateBy { it.id }
+            assertEquals(relay.url, restored.getValue("s").targetRelay)
+            assertTrue(restored.getValue("s").targetExclusive)
+            assertEquals(relay.url, restored.getValue("b").targetRelay)
+            assertFalse(restored.getValue("b").targetExclusive)
+            assertEquals(null, restored.getValue("plain").targetRelay)
         }
 
     @Test

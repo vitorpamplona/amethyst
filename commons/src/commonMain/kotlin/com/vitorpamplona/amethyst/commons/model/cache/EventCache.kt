@@ -68,6 +68,7 @@ import com.vitorpamplona.amethyst.commons.model.observables.RelaySeenObserver
 import com.vitorpamplona.amethyst.commons.model.privateChats.ChatroomList
 import com.vitorpamplona.amethyst.commons.model.redirectStrayRelayGroupContent
 import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderBook
 import com.vitorpamplona.amethyst.commons.rendering.unknown.isStorableUnknownKind
 import com.vitorpamplona.amethyst.commons.rendering.unknown.unknownKindAddress
 import com.vitorpamplona.amethyst.commons.service.BundledInsert
@@ -526,6 +527,7 @@ import com.vitorpamplona.quartz.nip96FileStorage.config.FileServersEvent
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.InactiveClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import com.vitorpamplona.quartz.nip99Classifieds.review.ProductReviewEvent
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.ShippingOptionEvent
 import com.vitorpamplona.quartz.nipA0VoiceMessages.VoiceEvent
@@ -633,6 +635,9 @@ open class EventCache :
     val addressables = LargeSoftCache<Address, AddressableNote>()
 
     val chatroomList = LargeCache<HexKey, ChatroomList>()
+
+    /** The Open Markets orders of each account, kept as long as its chat rooms. */
+    val orderBooks = LargeCache<HexKey, OrderBook>()
     val publicChatChannels = LargeCache<HexKey, PublicChatChannel>()
     val liveChatChannels = LargeCache<Address, LiveActivitiesChannel>()
     val ephemeralChannels = LargeCache<RoomId, EphemeralChatChannel>()
@@ -1242,6 +1247,8 @@ open class EventCache :
     }
 
     fun getOrCreateChatroomList(key: HexKey): ChatroomList = chatroomList.getOrCreate(key) { ChatroomList(key) }
+
+    fun getOrCreateOrderBook(key: HexKey): OrderBook = orderBooks.getOrCreate(key) { OrderBook(key) }
 
     fun getOrCreatePublicChatChannel(key: HexKey): PublicChatChannel = publicChatChannels.getOrCreate(key) { PublicChatChannel(key) }
 
@@ -5192,6 +5199,8 @@ open class EventCache :
                 is CashuMintQuoteEvent,
                 is ChatMessageEncryptedFileHeaderEvent,
                 is ChatMessageEvent,
+                // Unsigned kind 16 and 17 rumors out of a NIP-17 wrap; signed ones are reposts and web reactions.
+                is OrderMessageEvent,
                 is BirdDetectionEvent,
                 is CommentEvent,
                 // OpenAgents package releases (3184): immutable, pointed at by a 30184 listing.
