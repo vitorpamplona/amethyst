@@ -47,6 +47,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.BooleanType
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.PostRelayTarget
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.composer.DraftTagState
@@ -758,6 +759,56 @@ open class ShortNotePostViewModel :
         if (groupThreadTarget != null) wantsSubject = true
     }
 
+    /**
+     * The relay this post is written for (the feed it was started from), or null for a post that
+     * goes where every post goes. Not used for private notes, which travel as gift wraps, nor for
+     * group threads, which have their own host.
+     */
+    var relayTarget by mutableStateOf<PostRelayTarget?>(null)
+        private set
+
+    /** Keeps [relayTarget]'s switch on what the account's relay settings say for its relay. */
+    private var relayTargetFollower: Job? = null
+
+    /**
+     * Points the post at [relayUrl]. It starts [exclusive] when given (an expanded inline composer
+     * passes the switch along), else as the account's relay settings say for that relay, and from
+     * then on follows those settings: they may arrive after the composer opened, or change in
+     * another composer for the same relay. The user's own flip saves to them, so it holds too.
+     */
+    fun setRelayTarget(
+        relayUrl: String?,
+        exclusive: Boolean? = null,
+    ) {
+        val relay = relayUrl?.let { RelayUrlNormalizer.normalizeOrNull(it) }
+        if (relay == relayTarget?.relay) return
+        relayTargetFollower?.cancel()
+        relayTargetFollower = null
+        if (relay == null) {
+            relayTarget = null
+            return
+        }
+        val settings = accountViewModel.account.relaySettings.flow
+        val startedFrom = settings.value
+        relayTarget = PostRelayTarget(relay, exclusive ?: startedFrom.postsOnlyTo(relay))
+        relayTargetFollower =
+            viewModelScope.launch {
+                settings.collect { current ->
+                    // The settings the target started from (or the caller's value) stay as they are.
+                    if (current === startedFrom) return@collect
+                    val target = relayTarget ?: return@collect
+                    if (target.relay == relay) relayTarget = target.copy(exclusive = current.postsOnlyTo(relay))
+                }
+            }
+    }
+
+    /** Sends the post to [relayTarget] alone, or there and to the usual relays too, and remembers it for that relay. */
+    fun setRelayTargetExclusive(exclusive: Boolean) {
+        val target = relayTarget ?: return
+        relayTarget = target.copy(exclusive = exclusive)
+        accountViewModel.setPostsOnlyTo(target.relay, exclusive)
+    }
+
     open fun load(
         replyingTo: Note?,
         quote: Note?,
@@ -1300,6 +1351,7 @@ open class ShortNotePostViewModel :
         val scheduledFor = scheduledForSec
         val privately = wantsPrivateNote
         val threadTarget = groupThreadTarget
+        val relayTarget = relayTarget.takeIf { !privately && threadTarget == null }
         val usesAnonymousPow = anonymous && !privately && threadTarget == null
 
         // A mined post leaves the phone minutes after this returns — much later if the
@@ -1333,7 +1385,7 @@ open class ShortNotePostViewModel :
 
         // When the post is not mined, the signer signs inside sendTemplate, and one that times out
         // or refuses throws out of it before sendPostSync clears the composer.
-        sendTemplate(template, chosenPow, draftToDelete, anonymous, scheduledFor, privately, threadTarget)
+        sendTemplate(template, chosenPow, draftToDelete, anonymous, scheduledFor, privately, threadTarget, relayTarget)
         return true
     }
 
@@ -1349,6 +1401,7 @@ open class ShortNotePostViewModel :
         scheduledFor: Long?,
         privately: Boolean,
         threadTarget: GroupThreadTarget?,
+        relayTarget: PostRelayTarget?,
     ) {
         // Draft deletion lives INSIDE each publish continuation: when the post
         // is mined first, the draft must survive until the mined event is
@@ -1388,11 +1441,11 @@ open class ShortNotePostViewModel :
 
             accountViewModel.account.sendMined(
                 rescheduledTemplate,
-                PoWReplay.Schedule(scheduledFor),
+                PoWReplay.Schedule(scheduledFor, target = relayTarget),
                 chosenPow,
             ) { readyTemplate ->
                 // Without a store the post would be lost, so the draft stays.
-                if (storeScheduledPost(readyTemplate, scheduledFor)) {
+                if (storeScheduledPost(readyTemplate, scheduledFor, relayTarget)) {
                     accountViewModel.account.deleteDraftInBackground(draftToDelete)
                 }
             }
@@ -1412,18 +1465,21 @@ open class ShortNotePostViewModel :
                         // (NIP-13 recommendation), starting from the moment a worker
                         // picks the job up rather than when it was queued.
                         val mined = PoWMiner.mine(accountViewModel.account.anonymousTemplate(template), anonSigner.pubKey, powDifficulty, accountViewModel.account.powMinerWorkers(), isActive, TimeUtils::now)
-                        accountViewModel.account.signAnonymouslyAndBroadcast(mined, anonymousSigner = anonSigner)
+                        accountViewModel.account.signAnonymouslyAndBroadcast(mined, anonymousSigner = anonSigner, target = relayTarget)
                         accountViewModel.account.deleteDraftInBackground(draftToDelete)
                     }
             if (!enqueued) {
-                accountViewModel.account.signAnonymouslyAndBroadcast(template, anonymousSigner = anonSigner)
+                accountViewModel.account.signAnonymouslyAndBroadcast(template, anonymousSigner = anonSigner, target = relayTarget)
                 accountViewModel.account.deleteDraftInBackground(draftToDelete)
             }
             return
         }
 
-        accountViewModel.account.sendMined(template, PoWReplay.Broadcast(), chosenPow) { readyTemplate ->
-            broadcastPublicPost(readyTemplate)
+        // A mined post that outlives the app is published again from its saved job: an exclusive one
+        // must name its relay there, or it would reach the outbox after all.
+        val replay = PoWReplay.Broadcast(target = relayTarget)
+        accountViewModel.account.sendMined(template, replay, chosenPow) { readyTemplate ->
+            broadcastPublicPost(readyTemplate, relayTarget)
             accountViewModel.account.deleteDraftInBackground(draftToDelete)
         }
     }
@@ -1438,13 +1494,14 @@ open class ShortNotePostViewModel :
     private suspend fun storeScheduledPost(
         template: EventTemplate<out Event>,
         publishAtSec: Long,
+        relayTarget: PostRelayTarget?,
     ): Boolean {
         val store = accountViewModel.host.scheduledPostStore
         if (store == null) {
             Log.e("ShortNotePostViewModel", "A scheduled post reached an app with no scheduled-post store; the draft is kept")
             return false
         }
-        val (event, relays, extras) = accountViewModel.account.createPostEvent(template)
+        val (event, relays, extras) = accountViewModel.account.createPostEvent(template, target = relayTarget)
         try {
             store.add(ScheduledPostTemplates.post(event, relays, extras, publishAtSec))
         } catch (e: IOException) {
@@ -1464,9 +1521,12 @@ open class ShortNotePostViewModel :
      * only progress reporting remains). Runs on the mining queue's scope when
      * PoW is on, so it must not touch viewModelScope.
      */
-    private suspend fun broadcastPublicPost(template: EventTemplate<out Event>) {
+    private suspend fun broadcastPublicPost(
+        template: EventTemplate<out Event>,
+        relayTarget: PostRelayTarget?,
+    ) {
         if (accountViewModel.settings.useTrackedBroadcasts()) {
-            val (event, relays, extras) = accountViewModel.account.createPostEvent(template)
+            val (event, relays, extras) = accountViewModel.account.createPostEvent(template, target = relayTarget)
             accountViewModel.account.scope.launch {
                 accountViewModel.account.consumePostEvent(event, relays, extras)
                 accountViewModel.broadcastTracker.trackBroadcast(
@@ -1476,7 +1536,7 @@ open class ShortNotePostViewModel :
                 )
             }
         } else {
-            accountViewModel.account.signAndComputeBroadcast(template)
+            accountViewModel.account.signAndComputeBroadcast(template, target = relayTarget)
         }
     }
 

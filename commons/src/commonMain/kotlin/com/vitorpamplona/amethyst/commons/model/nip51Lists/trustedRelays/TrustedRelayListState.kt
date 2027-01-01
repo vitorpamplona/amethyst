@@ -84,6 +84,13 @@ class TrustedRelayListState(
         return saveRelayList(current.toList() + relay)
     }
 
+    /** The list without [relay], or null when it isn't there. */
+    suspend fun removeRelay(relay: NormalizedRelayUrl): TrustedRelayListEvent? {
+        val current = listedRelays()
+        if (relay !in current) return null
+        return saveRelayList(current.toList() - relay)
+    }
+
     suspend fun saveRelayList(trustedRelays: List<NormalizedRelayUrl>): TrustedRelayListEvent {
         val relayListForTrusted = getTrustedRelayList()
 

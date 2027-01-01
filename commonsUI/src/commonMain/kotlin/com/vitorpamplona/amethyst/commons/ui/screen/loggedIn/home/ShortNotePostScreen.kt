@@ -188,12 +188,15 @@ fun ShortNotePostScreen(
     draftId: HexKey? = null,
     groupThreadId: HexKey? = null,
     groupThreadRelayUrl: String? = null,
+    relayUrl: String? = null,
+    relayOnly: Boolean? = null,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
     val postViewModel: ShortNotePostViewModel = rememberViewModel { ShortNotePostViewModel() }
     postViewModel.init(accountViewModel)
     postViewModel.setGroupThread(groupThreadId, groupThreadRelayUrl)
+    LaunchedEffect(postViewModel, relayUrl) { postViewModel.setRelayTarget(relayUrl, relayOnly) }
 
     val mediaResolver = rememberSharedMediaResolver()
 
@@ -417,6 +420,11 @@ internal fun NewPostScreenBody(
                     onRemoveGroup = { postViewModel.removeListFromAudience(it) },
                     onToggleNotify = { postViewModel.toggleNotify(it) },
                 )
+
+                val relayTarget = postViewModel.relayTarget
+                if (relayTarget != null && !postViewModel.wantsPrivateNote && postViewModel.groupThreadTarget == null) {
+                    PostRelayTargetRow(relayTarget, onExclusiveChange = postViewModel::setRelayTargetExclusive)
+                }
 
                 if (postViewModel.wantsSubject || postViewModel.groupThreadTarget != null) {
                     // Styled like the "To"/"Subject" rows in the new-DM composer: an inline label

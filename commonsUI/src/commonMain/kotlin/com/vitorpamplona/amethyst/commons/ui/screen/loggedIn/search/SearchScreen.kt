@@ -900,7 +900,7 @@ private fun DisplaySearchResults(
                     item = relayInfo,
                     loadProfilePicture = LocalDisplaySettings.current.showProfilePictures,
                     loadRobohash = LocalDisplaySettings.current.loadRobohash,
-                    onClick = { nav.nav(Route.RelayInfo(relayInfo.relay.url)) },
+                    onClick = { nav.nav(Route.RelayFeed(relayInfo.relay.url)) },
                     onDelete = null,
                     nip11CachedRetriever = LocalCache.appHost.nip11Cache,
                     modifier = Modifier.padding(vertical = 5.dp, horizontal = 10.dp),

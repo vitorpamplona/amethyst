@@ -141,6 +141,8 @@ class RelaySettingsActions(
     val openJob: (RelayJob) -> Unit = {},
     val openRelay: (NormalizedRelayUrl) -> Unit = {},
     val openConnected: () -> Unit = {},
+    /** Opens what the app is doing with this relay right now. */
+    val openDiagnostics: (NormalizedRelayUrl) -> Unit = {},
     /** Opens the Checkup and starts it on these jobs; on every job when empty. */
     val check: (List<RelayJob>) -> Unit = {},
     /** Opens the Checkup as it is, to follow a run. */

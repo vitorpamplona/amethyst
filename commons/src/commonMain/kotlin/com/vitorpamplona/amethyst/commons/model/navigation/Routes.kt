@@ -893,9 +893,13 @@ sealed class Route {
         val job: RelayJob,
     ) : Route()
 
-    /** One of the user's relays: the jobs it does and how it has been doing. */
+    /**
+     * One of the user's relays: the jobs it does and how it has been doing. [fromRelayPage] when
+     * the relay's own page opened it, so "Open relay page" goes back instead of stacking another.
+     */
     @Serializable data class RelayDetails(
         val url: String,
+        val fromRelayPage: Boolean = false,
     ) : Route()
 
     /** Every relay the app is connected to or wants to be. */
@@ -1320,6 +1324,7 @@ sealed class Route {
         val slot: String,
     ) : Route()
 
+    /** A relay's page on its About tab; [RelayFeed] is the same page on its Feed tab. */
     @Serializable data class RelayInfo(
         val url: String,
     ) : Route()
@@ -1333,6 +1338,11 @@ sealed class Route {
     ) : Route()
 
     @Serializable data class RelayFeed(
+        val url: String,
+    ) : Route()
+
+    /** What the app is doing with one relay right now: its subscriptions, outbox, timings and log. */
+    @Serializable data class RelayDiagnostics(
         val url: String,
     ) : Route()
 
@@ -1699,6 +1709,10 @@ sealed class Route {
         val groupThreadRelayUrl: String? = null,
         /** The files another app shared, besides [attachment]. */
         val attachments: List<String> = emptyList(),
+        /** The relay whose feed the post was started from: it goes there too, or only there (see PostRelayTarget). */
+        val relay: String? = null,
+        /** Whether the post goes to [relay] alone, carried over when an inline composer expands; null follows the relay's saved setting. */
+        val relayOnly: Boolean? = null,
     ) : Route()
 
     @Serializable

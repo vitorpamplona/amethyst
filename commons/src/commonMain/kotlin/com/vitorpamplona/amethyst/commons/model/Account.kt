@@ -198,6 +198,7 @@ import com.vitorpamplona.amethyst.commons.model.nip65RelayList.Nip65RelayListSta
 import com.vitorpamplona.amethyst.commons.model.nip72Communities.CommunityListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip72Communities.CommunityListState
 import com.vitorpamplona.amethyst.commons.model.nip78AppSpecific.AppSpecificState
+import com.vitorpamplona.amethyst.commons.model.nip78AppSpecific.RelaySettingsState
 import com.vitorpamplona.amethyst.commons.model.nip82SoftwareApps.AppCatalogRelayListState
 import com.vitorpamplona.amethyst.commons.model.nip85TrustedAssertions.TrustProviderListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip85TrustedAssertions.UserAssertionDecryptionCache
@@ -1214,6 +1215,9 @@ class Account(
     val vanish = VanishRequestsState(signer, cache, client, scope)
 
     val appSpecific = AppSpecificState(signer, cache, scope, settings)
+
+    /** Per-relay choices ("only this relay" for posts from its feed), in their own NIP-78 event. */
+    val relaySettings = RelaySettingsState(signer, cache, scope) { sendMyPublicAndPrivateOutbox(it) }
 
     val blossomServers = BlossomServerListState(signer, cache, scope, settings)
 
@@ -3056,7 +3060,8 @@ class Account(
     suspend fun <T : Event> signAndComputeBroadcast(
         template: EventTemplate<T>,
         broadcast: List<Event> = emptyList(),
-    ): T = broadcaster.signAndComputeBroadcast(template, broadcast)
+        target: PostRelayTarget? = null,
+    ): T = broadcaster.signAndComputeBroadcast(template, broadcast, target)
 
     /** [template] as [signAnonymouslyAndBroadcast] will sign it: mine this one, or the work is lost. */
     fun <T : Event> anonymousTemplate(template: EventTemplate<T>): EventTemplate<T> = broadcaster.planner.anonymous(template)
@@ -3065,7 +3070,8 @@ class Account(
         template: EventTemplate<T>,
         broadcast: List<Event> = emptyList(),
         anonymousSigner: NostrSigner = NostrSignerInternal(KeyPair()),
-    ): T = broadcaster.signAnonymouslyAndBroadcast(template, broadcast, anonymousSigner)
+        target: PostRelayTarget? = null,
+    ): T = broadcaster.signAnonymouslyAndBroadcast(template, broadcast, anonymousSigner, target)
 
     fun republishEventsTo(
         events: List<Event>,
@@ -3575,12 +3581,14 @@ class Account(
     suspend fun <T : Event> createPostEvent(
         template: EventTemplate<T>,
         extraNotesToBroadcast: List<Event> = emptyList(),
+        target: PostRelayTarget? = null,
     ): Triple<T, Set<NormalizedRelayUrl>, List<Event>> {
         broadcaster.refuseIfCitesPrivateNote(template.tags, template.content)
         val event = signer.sign(template)
 
         // Use event-based relay computation (not note-based, since note is empty)
-        val relayList = computeRelayListToBroadcast(event)
+        val planned = computeRelayListToBroadcast(event)
+        val relayList = target?.routes(planned) ?: planned
 
         return Triple(event, relayList, extraNotesToBroadcast)
     }
@@ -5330,6 +5338,9 @@ class Account(
 
     /** Adds [relay] to the trusted list, keeping whatever is already there. */
     suspend fun trustRelay(relay: NormalizedRelayUrl) = editList(trustedRelayList) { trustedRelayList.addRelay(relay) }
+
+    /** Takes [relay] off the trusted list, so Tor treats it by the rules of the user's other lists. */
+    suspend fun untrustRelay(relay: NormalizedRelayUrl) = editList(trustedRelayList) { trustedRelayList.removeRelay(relay) }
 
     suspend fun saveFavoriteRelayList(trustedRelays: List<NormalizedRelayUrl>) = editList(favoriteRelayList) { favoriteRelayList.saveRelayList(trustedRelays) }
 

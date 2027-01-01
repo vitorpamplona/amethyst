@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.service.pow
 
+import com.vitorpamplona.amethyst.commons.model.PostRelayTarget
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -32,9 +33,10 @@ import com.vitorpamplona.quartz.utils.TimeUtils
  * the platform restorer can replay headlessly.
  */
 sealed class PoWReplay {
-    /** Sign and broadcast to the account's computed outbox relays. */
+    /** Sign and broadcast to the account's computed outbox relays, or as [target] routes it. */
     class Broadcast(
         val extras: List<Event> = emptyList(),
+        val target: PostRelayTarget? = null,
     ) : PoWReplay()
 
     /** Sign and publish to exactly [relays] (e.g. a NIP-29 group host). */
@@ -42,10 +44,11 @@ sealed class PoWReplay {
         val relays: List<NormalizedRelayUrl>,
     ) : PoWReplay()
 
-    /** Sign and park in the scheduled-post store for [publishAtSec]. */
+    /** Sign and park in the scheduled-post store for [publishAtSec], routed as [target] says. */
     class Schedule(
         val publishAtSec: Long,
         val extras: List<Event> = emptyList(),
+        val target: PostRelayTarget? = null,
     ) : PoWReplay()
 
     fun toRecord(
@@ -64,6 +67,8 @@ sealed class PoWReplay {
                     templateJson = template.toJson(),
                     replayType = PersistedPoWJob.REPLAY_BROADCAST,
                     extraEventsJson = extras.map { it.toJson() },
+                    targetRelay = target?.relay?.url,
+                    targetExclusive = target?.exclusive == true,
                     createdAtSec = TimeUtils.now(),
                 )
             }
@@ -91,6 +96,8 @@ sealed class PoWReplay {
                     replayType = PersistedPoWJob.REPLAY_SCHEDULE,
                     extraEventsJson = extras.map { it.toJson() },
                     publishAtSec = publishAtSec,
+                    targetRelay = target?.relay?.url,
+                    targetExclusive = target?.exclusive == true,
                     createdAtSec = TimeUtils.now(),
                 )
             }
