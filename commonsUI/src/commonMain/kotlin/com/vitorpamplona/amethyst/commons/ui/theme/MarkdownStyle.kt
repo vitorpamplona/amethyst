@@ -109,6 +109,18 @@ val DefaultHeadingStyle: HeadingStyle = { level, textStyle ->
     }
 }
 
+/**
+ * Headings for markdown read as a reply or a report rather than a page: a `##` is a section, not a
+ * page title. The coding-agent chat and git issues, pull requests and patches share them.
+ */
+val CompactHeadingStyle: HeadingStyle = { level, base ->
+    when (level) {
+        0, 1 -> base.copy(fontSize = 19.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold)
+        2 -> base.copy(fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
+        else -> base.copy(fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
 val RichTextDefaults = RichTextStyle().resolveDefaults()
 
 /**
@@ -240,3 +252,23 @@ val MarkDownStyleOnLight =
 
 val ColorScheme.markdownStyle: RichTextStyle
     get() = if (isLight) MarkDownStyleOnLight else MarkDownStyleOnDark
+
+private fun RichTextStyle.compact(): RichTextStyle =
+    copy(
+        paragraphSpacing = CompactParagraphSpacing,
+        headingStyle = CompactHeadingStyle,
+        listStyle = listStyle?.copy(itemSpacing = CompactListItemSpacing),
+        // Code a step under the 15sp text, as in the chat.
+        codeBlockStyle = codeBlockStyle?.copy(textStyle = codeBlockStyle?.textStyle?.copy(fontSize = 13.sp, lineHeight = 19.sp)),
+        stringStyle = stringStyle?.copy(codeStyle = stringStyle?.codeStyle?.copy(fontSize = 13.5.sp)),
+    )
+
+private val CompactMarkDownStyleOnDark = MarkDownStyleOnDark.compact()
+private val CompactMarkDownStyleOnLight = MarkDownStyleOnLight.compact()
+
+/**
+ * [markdownStyle] with the coding-agent chat's sizes ([CompactMarkdownTextStyle], [CompactHeadingStyle]),
+ * for markdown under its own title: git issues, pull requests and patches.
+ */
+val ColorScheme.compactMarkdownStyle: RichTextStyle
+    get() = if (isLight) CompactMarkDownStyleOnLight else CompactMarkDownStyleOnDark

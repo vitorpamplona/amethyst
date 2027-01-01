@@ -54,20 +54,16 @@ import coil3.compose.AsyncImage
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
-import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.EmojiPackInMyList
+import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.EmojiPackUseButton
 import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.EmojiPreviewDialog
 import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.LocalEmojiSearchTerms
-import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.toggleEmojiPack
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_emoji_count
 import com.vitorpamplona.amethyst.commons.resources.kind_emoji_packs
 import com.vitorpamplona.amethyst.commons.resources.nip51_list_has_private_members
 import com.vitorpamplona.amethyst.commons.search.EmojiSearch
-import com.vitorpamplona.amethyst.commons.ui.components.AddButton
-import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
-import com.vitorpamplona.amethyst.commons.ui.components.RemoveButton
 import com.vitorpamplona.amethyst.commons.ui.components.ShowMoreButton
 import com.vitorpamplona.amethyst.commons.ui.note.fadeIntoNoteBackground
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.hidesPrivateMembers
@@ -346,13 +342,5 @@ private fun EmojiListOptions(
     accountViewModel: AccountViewModel,
     emojiPackNote: Note,
 ) {
-    EmojiPackInMyList(emojiPackNote, accountViewModel) { inList ->
-        CrossfadeIfEnabled(targetState = inList, label = "EmojiListOptions") {
-            if (!it) {
-                AddButton(modifier = Modifier.padding(start = 3.dp)) { toggleEmojiPack(emojiPackNote, false, accountViewModel) }
-            } else {
-                RemoveButton(modifier = Modifier.padding(start = 3.dp)) { toggleEmojiPack(emojiPackNote, true, accountViewModel) }
-            }
-        }
-    }
+    EmojiPackUseButton(emojiPackNote, accountViewModel, Modifier.padding(start = 3.dp))
 }

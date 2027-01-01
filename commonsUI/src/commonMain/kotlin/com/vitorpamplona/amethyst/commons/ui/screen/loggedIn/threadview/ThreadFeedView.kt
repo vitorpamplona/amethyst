@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
@@ -101,6 +102,9 @@ import com.vitorpamplona.amethyst.commons.ui.components.LoadNote
 import com.vitorpamplona.amethyst.commons.ui.components.MyAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.ShowFullTextCache
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
+import com.vitorpamplona.amethyst.commons.ui.feeds.FeedEmpty
+import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
+import com.vitorpamplona.amethyst.commons.ui.feeds.LoadingFeed
 import com.vitorpamplona.amethyst.commons.ui.feeds.RefresheableBox
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.markdown.LocalMarkdownAnchors
@@ -227,12 +231,19 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/**
+ * The thread of [noteId]. [master], when given, draws the thread's root itself, as its own list
+ * items, in place of the note card: a screen that is a richer page for one kind (an emoji pack)
+ * keeps the replies, their levels and their collapsing exactly as every thread has them. It also
+ * draws alone while the thread is loading, empty or failed, so that page never waits on the thread.
+ */
 @Composable
 fun ThreadFeedView(
     noteId: String,
     viewModel: LevelFeedViewModel,
     accountViewModel: AccountViewModel,
     nav: INav,
+    master: (LazyListScope.() -> Unit)? = null,
 ) {
     RefresheableBox(viewModel) {
         RenderFeedState(
@@ -242,10 +253,27 @@ fun ThreadFeedView(
             nav = nav,
             routeForLastRead = null,
             onLoaded = {
-                RenderThreadFeed(noteId, it, viewModel.llState, viewModel, accountViewModel, nav)
+                RenderThreadFeed(noteId, it, viewModel.llState, viewModel, accountViewModel, nav, master)
             },
+            onEmpty = { if (master != null) ThreadMasterOnly(viewModel.llState, master) else FeedEmpty { viewModel.invalidateData() } },
+            onError = { if (master != null) ThreadMasterOnly(viewModel.llState, master) else FeedError(it) { viewModel.invalidateData() } },
+            onLoading = { if (master != null) ThreadMasterOnly(viewModel.llState, master) else LoadingFeed() },
         )
     }
+}
+
+/** A custom thread root ([ThreadFeedView]'s `master`) before, or without, any replies. */
+@Composable
+private fun ThreadMasterOnly(
+    listState: LazyListState,
+    master: LazyListScope.() -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().keyboardScrollable(listState),
+        contentPadding = rememberFeedContentPadding(FeedPadding),
+        state = listState,
+        content = master,
+    )
 }
 
 @Composable
@@ -256,6 +284,7 @@ fun RenderThreadFeed(
     viewModel: LevelFeedViewModel,
     accountViewModel: AccountViewModel,
     nav: INav,
+    master: (LazyListScope.() -> Unit)? = null,
 ) {
     val items by loaded.feed.collectAsStateWithLifecycle()
     val levels by viewModel.levelCacheFlow.collectAsStateWithLifecycle()
@@ -369,12 +398,16 @@ fun RenderThreadFeed(
         contentPadding = contentPadding,
         state = listState,
     ) {
+        // A custom root takes the place of the first card; the replies keep their own indexes.
+        val root = visibleItems.firstOrNull()
+        val replaced = master != null && root != null
+        if (master != null && root != null) master.invoke(this)
         itemsIndexed(
-            visibleItems,
+            if (replaced) visibleItems.subList(1, visibleItems.size) else visibleItems,
             key = { _, item -> item.idHex },
             contentType = { index, item ->
                 when {
-                    index == 0 -> "master"
+                    index == 0 && !replaced -> "master"
                     item.idHex in hidden.placeholders -> "hidden"
                     viewModel.isCollapsed(item.idHex, collapsedByDefault) -> "collapsed"
                     else -> "reply"
@@ -396,7 +429,7 @@ fun RenderThreadFeed(
                         isFocused = item.idHex == noteId,
                     )
 
-            if (index == 0) {
+            if (index == 0 && !replaced) {
                 // A git item's tools (diff, clone, status buttons) belong to its own thread.
                 CompositionLocalProvider(LocalGitThreadRoot provides item.idHex, LocalThreadReaderAnchors provides anchors) {
                     NoteMaster(

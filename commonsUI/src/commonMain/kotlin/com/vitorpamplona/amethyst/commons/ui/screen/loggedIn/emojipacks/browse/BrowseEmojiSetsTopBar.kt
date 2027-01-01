@@ -42,16 +42,22 @@ fun BrowseEmojiSetsTopBar(
     nav: INav,
 ) {
     UserDrawerSearchTopBar(accountViewModel, nav, SearchSeed.ofKinds(EmojiPackEvent.KIND)) {
-        val list by accountViewModel.account.settings.defaultBrowseEmojiSetsFollowList
-            .collectAsStateWithLifecycle()
-
-        BrowseEmojiSetsTopNavFilterBar(
-            followListsModel = accountViewModel.feedStates.feedListOptions,
-            listName = list,
-            accountViewModel = accountViewModel,
-            onChange = { accountViewModel.account.settings.changeDefaultBrowseEmojiSetsFollowList(it.code) },
-        )
+        BrowseEmojiSetsFollowListFilter(accountViewModel)
     }
+}
+
+/** Whose emoji packs the browse feed shows: the spinner of follow lists, global and relays. */
+@Composable
+fun BrowseEmojiSetsFollowListFilter(accountViewModel: AccountViewModel) {
+    val list by accountViewModel.account.settings.defaultBrowseEmojiSetsFollowList
+        .collectAsStateWithLifecycle()
+
+    BrowseEmojiSetsTopNavFilterBar(
+        followListsModel = accountViewModel.feedStates.feedListOptions,
+        listName = list,
+        accountViewModel = accountViewModel,
+        onChange = { accountViewModel.account.settings.changeDefaultBrowseEmojiSetsFollowList(it.code) },
+    )
 }
 
 @Composable

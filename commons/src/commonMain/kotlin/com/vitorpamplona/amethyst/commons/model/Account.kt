@@ -4228,6 +4228,9 @@ class Account(
 
     suspend fun removeEmojiPack(emojiPack: Note) = editList(emoji) { emoji.removeEmojiPack(emojiPack) }
 
+    /** Publishes the emoji list with its packs in [orderedPackIds] order (`kind:pubkey:d` ids). */
+    suspend fun reorderEmojiPacks(orderedPackIds: List<String>) = editList(emoji) { emoji.reorderEmojiPacks(orderedPackIds) }
+
     /**
      * Adds [emojiPack] to the kind 10030 emoji list. Returns false, publishing nothing, when the
      * list is not on this device yet and no relay could say whether one exists: building on
