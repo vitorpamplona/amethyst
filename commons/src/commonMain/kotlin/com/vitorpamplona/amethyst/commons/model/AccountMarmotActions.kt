@@ -907,22 +907,24 @@ class AccountMarmotActions(
     /** Each KeyPackage this session published and the relays that accepted it (see [MarmotKeyPackageReach]). */
     private val keyPackageReach = MarmotKeyPackageReach()
 
+    /** The relays that took [event], or null when the device group's gate held it back. */
     private suspend fun publishKeyPackageTo(
         event: KeyPackageEvent,
         relays: Set<NormalizedRelayUrl>,
-    ): Set<NormalizedRelayUrl> {
+    ): Set<NormalizedRelayUrl>? =
         // Every publication of a KeyPackage, a new one or the current one again, passes the device
-        // group's gate first (`device-group.md` "Slot announcements"): announced in this device's
-        // roster entry (primary) or advertised by its leaf (secondary), never after a timeout.
-        val devices = account.marmotDevices
-        if (devices != null && !devices.beforeKeyPackagePublish(event)) return emptySet()
-        val reached =
-            keyPackageReach.publish(event, relays) { e, targets ->
-                account.client.publishAndCollectResults(e, targets).mapValues { it.value.accepted }
-            }
-        if (reached.isNotEmpty()) devices?.keyPackagePublished(event)
-        return reached
-    }
+        // group's gate first: announced in this device's roster entry (primary) or advertised by its
+        // leaf (secondary), never after a timeout. amy publishes through the same gate.
+        MarmotKeyPackageUpkeep.publishThroughGate(
+            account.marmotDevices,
+            event,
+            publish = {
+                keyPackageReach.publish(event, relays) { e, targets ->
+                    account.client.publishAndCollectResults(e, targets).mapValues { it.value.accepted }
+                }
+            },
+            accepted = { it.isNotEmpty() },
+        )
 
     /**
      * Keeps this account's KeyPackages on the relays it currently chose: whenever that set
@@ -1071,7 +1073,7 @@ class AccountMarmotActions(
     ) {
         // [publishKeyPackageTo] holds it back until the device group took its announcement.
         val reached = publishKeyPackageTo(event, relays)
-        if (reached.isNotEmpty()) {
+        if (!reached.isNullOrEmpty()) {
             manager.confirmKeyPackagePublished(event)
             return
         }
@@ -1097,9 +1099,8 @@ class AccountMarmotActions(
                 // Recomputed each time: the relay lists may have loaded since the first attempt,
                 // and retrying the app's defaults would keep missing the relays inviters read.
                 val now = keyPackagePublishRelays().ifEmpty { relays }
-                val held = account.marmotDevices?.beforeKeyPackagePublish(event) == false
-                if (held) continue
-                val reached = publishKeyPackageTo(event, now)
+                // Held again for its announcement: not a relay failure, so it keeps trying.
+                val reached = publishKeyPackageTo(event, now) ?: continue
                 if (reached.isNotEmpty()) {
                     manager.confirmKeyPackagePublished(event)
                     return@launch
@@ -1420,8 +1421,9 @@ class AccountMarmotActions(
 
         val event = manager.generateKeyPackageEvent(relays.toList())
         account.cache.justConsumeMyOwnEvent(event)
+        // Null: held for its announcement in the device group, so not published either.
         val reached = publishKeyPackageTo(event, relays)
-        val accepted = reached.isNotEmpty()
+        val accepted = !reached.isNullOrEmpty()
         Log.d("MarmotDbg") {
             "republishKeyPackageConfirmed: id=${event.id.take(8)}… accepted=$accepted on ${relays.size} relay(s)"
         }

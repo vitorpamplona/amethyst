@@ -108,6 +108,7 @@ object MarmotPqSuiteCommand {
             // deleted, then every stale KeyPackage replaced, on the app's KeyPackage relays.
             var deleted: List<String> = emptyList()
             var replaced: List<String> = emptyList()
+            var held: List<String> = emptyList()
             if (ctx.marmot.hasActiveKeyPackages()) {
                 val publisher = CliKeyPackagePublisher(ctx)
                 try {
@@ -122,8 +123,9 @@ object MarmotPqSuiteCommand {
                         ?.map { it[1].substringAfterLast(':') }
                         .orEmpty()
                 replaced = publisher.published.map { it.first.id }
+                held = publisher.held.map { it.id }
             }
-            Output.emit(state(ctx) + mapOf("slots_deleted" to deleted, "key_packages_published" to replaced))
+            Output.emit(state(ctx) + mapOf("slots_deleted" to deleted, "key_packages_published" to replaced, "key_packages_held" to held))
             return 0
         }
     }

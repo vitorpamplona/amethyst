@@ -118,14 +118,25 @@ object KeyPackageCommands {
             // A fresh KeyPackage, then one per other ciphersuite turned on, each in its derived
             // secondary slot (`foundation/key-packages.md`): the app's steps, shared.
             val publisher = CliKeyPackagePublisher(ctx)
-            try {
-                MarmotKeyPackageUpkeep.publishFresh(ctx.marmot, relays, publisher)
-            } catch (e: CliKeyPackagePublisher.Refused) {
-                return e.exitCode
-            }
-            val (event, ack) = publisher.published.first()
+            val minted =
+                try {
+                    MarmotKeyPackageUpkeep.publishFresh(ctx.marmot, relays, publisher)
+                } catch (e: CliKeyPackagePublisher.Refused) {
+                    return e.exitCode
+                }
+            // An unlinked device publishes no KeyPackage (`device-group.md` "On the removed device").
+            val primary = minted.firstOrNull() ?: return Output.error("unlinked", "this device was removed from the account's device group; it publishes no KeyPackage")
+            // The device group holds a KeyPackage until its announcement is in: nothing went out for it.
+            val heldIds = publisher.held.map { it.id }
+            val (event, ack) =
+                publisher.published.firstOrNull { it.first.id == primary.id }
+                    ?: return Output.error(
+                        "held",
+                        "the device group has not taken this KeyPackage's announcement yet; run `amy marmot devices sync`, then try again",
+                        mapOf("held_key_packages" to heldIds),
+                    )
             val suiteEvents =
-                publisher.published.drop(1).map { (suiteEvent, _) ->
+                publisher.published.filter { it.first.id != primary.id }.map { (suiteEvent, _) ->
                     mapOf("ciphersuite" to suiteCode(suiteEvent.content), "event_id" to suiteEvent.id, "slot" to suiteEvent.dTag())
                 }
             Output.emit(
@@ -133,6 +144,7 @@ object KeyPackageCommands {
                     "event_id" to event.id,
                     "kind" to event.kind,
                     "ciphersuite_key_packages" to suiteEvents,
+                    "held_key_packages" to heldIds,
                     "relays" to relays.map { it.url },
                 ) + RawEventSupport.ackFields(ack),
             )
