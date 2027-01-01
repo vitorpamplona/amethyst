@@ -110,6 +110,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.cancellation.CancellationException
@@ -991,6 +992,10 @@ class AccountMarmotActions(
     @OptIn(ExperimentalAtomicApi::class)
     private val postWelcomeReplacement = AtomicReference<Job?>(null)
 
+    /** A Welcome asked for a replacement while [postWelcomeReplacement] ran ([publishMarmotKeyPackagesAfterWelcome]). */
+    @OptIn(ExperimentalAtomicApi::class)
+    private val postWelcomeRequestedAgain = AtomicBoolean(false)
+
     /**
      * The KeyPackage a Welcome consumed, replaced 5 to 25 s later (MDK #4459) rather than at once,
      * so relays cannot pair the join with the replacement's publication by its timing. Joins inside
@@ -1000,12 +1005,22 @@ class AccountMarmotActions(
     fun publishMarmotKeyPackagesAfterWelcome() {
         val current = postWelcomeReplacement.load()
         // Not completed, rather than active: a replacement another caller just set is not started yet.
-        if (current != null && !current.isCompleted) return
+        if (current != null && !current.isCompleted) {
+            // A Welcome that consumed a KeyPackage after the running replacement read what needs
+            // rotating (another slot's, or the replacement it just published): it runs again when done.
+            postWelcomeRequestedAgain.store(true)
+            // Unless it finished meanwhile, perhaps before its completion handler saw the flag: then
+            // whichever of the two clears the flag first starts the next one.
+            if (!current.isCompleted || !postWelcomeRequestedAgain.compareAndSet(true, false)) return
+        }
         val next =
             account.scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
                 delay(Random.nextLong(POST_WELCOME_REPLACEMENT_MIN_MS, POST_WELCOME_REPLACEMENT_MAX_MS + 1))
+                // A request that came during the delay is served by this run.
+                postWelcomeRequestedAgain.store(false)
                 publishMarmotKeyPackages()
             }
+        next.invokeOnCompletion { if (postWelcomeRequestedAgain.compareAndSet(true, false)) publishMarmotKeyPackagesAfterWelcome() }
         // Only one of two Welcomes ingested together sets its replacement; the other's never runs.
         if (postWelcomeReplacement.compareAndSet(current, next)) next.start() else next.cancel()
     }
