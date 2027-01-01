@@ -27,6 +27,8 @@ import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -182,10 +184,51 @@ class ClaudeCodeWorkspaceViewModel(
                     // A commit since the checks ran outdates their pass.
                     if (!ws.isFreed) ws.repos.forEach { gateOf(it.name)?.recheck() }
                     lastRows[known.id] = _rows.value
+                    checkProposals(ws)
                 } finally {
                     // A refresh that gave way leaves the bar to the one that replaced it.
                     if (generation == self) _loading.value = false
                 }
+            }
+    }
+
+    private var proposalsCheck: Job? = null
+
+    /** When each open Nostr proposal's relays were last read, by its link. */
+    private val proposalCheckedAt = ConcurrentHashMap<String, Long>()
+
+    /**
+     * Reads the status of [ws]'s open Nostr proposals from their relays, all at once and off the
+     * rows' way, at most once a [PROPOSAL_CHECK_MS] each, and shows the rows again when one changed.
+     */
+    private fun checkProposals(ws: AgentWorkspace) {
+        if (proposalsCheck?.isActive == true) return
+        val now = System.currentTimeMillis()
+        val due =
+            ws.repos.mapNotNull { repo ->
+                val saved = ws.pullRequests[repo.name]?.takeIf { it.isOpen && NostrProposalPublisher.isNostr(it.url) } ?: return@mapNotNull null
+                if (now - (proposalCheckedAt[saved.url] ?: 0L) < PROPOSAL_CHECK_MS) return@mapNotNull null
+                repo to saved
+            }
+        if (due.isEmpty()) return
+        proposalsCheck =
+            viewModelScope.launch {
+                val changed =
+                    due
+                        .map { (repo, saved) ->
+                            async {
+                                proposalCheckedAt[saved.url] = System.currentTimeMillis()
+                                val repoRef = withContext(Dispatchers.IO) { service.nostrRepoOf(File(ws.dir, repo.name), repo) }
+                                val read = service.nostrProposals.state(saved.url, repoRef)
+                                if (read != null && read.state != saved.state) {
+                                    service.recordPullRequest(ws.id, repo.name, read)
+                                    true
+                                } else {
+                                    false
+                                }
+                            }
+                        }.awaitAll()
+                if (changed.any { it }) refresh()
             }
     }
 
@@ -230,8 +273,8 @@ class ClaudeCodeWorkspaceViewModel(
         val saved = ws.pullRequests[status.repo.name]
         val pr =
             if (saved != null && NostrProposalPublisher.isNostr(saved.url)) {
-                // A Nostr proposal: its status from its repository's relays, else as last seen.
-                (if (saved.isOpen) service.nostrProposals.state(saved.url) else null) ?: PullRequestInfo(saved.url, saved.state, saved.isDraft, saved.checkedAt)
+                // A Nostr proposal, as last seen: its relays are read after the rows show ([checkProposals]).
+                PullRequestInfo(saved.url, saved.state, saved.isDraft, saved.checkedAt)
             } else if (gitHub == null && nostr != null) {
                 // Only on Nostr: gh has nothing to find.
                 null
@@ -394,6 +437,9 @@ class ClaudeCodeWorkspaceViewModel(
     }
 
     companion object {
+        /** How often the screen reads an open Nostr proposal's status from its relays. */
+        private const val PROPOSAL_CHECK_MS = 60_000L
+
         /**
          * The agent's [request] while it still waits on the user, given the branch's pull request
          * [pr] as GitHub has it now: answered once one is open, or once one was opened after the

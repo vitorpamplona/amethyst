@@ -94,6 +94,18 @@ class NostrCheckoutsTest {
     }
 
     @Test
+    fun theBranchsGitHubPullRequestIsItsOpenOne() {
+        // A checkout on both: the GitHub pull request it opened is remembered, so the next publish updates it.
+        val dir = checkout("app")
+        git(dir, "remote", "add", "origin", "https://github.com/o/app.git")
+        git(dir, "config", "branch.main.${GitWorkspace.KEY_REPO}", "30617:$pubKey:app")
+        git(dir, "config", "branch.main.${GitWorkspace.KEY_GITHUB_PR}", "https://github.com/o/app/pull/9")
+        val ws = assertNotNull(NostrCheckouts.workspace(dir))
+        assertEquals("https://github.com/o/app/pull/9", ws.pullRequests.getValue("app").url)
+        assertTrue(NostrCheckouts.brief(ws).contains("its branch's pull request: https://github.com/o/app/pull/9"))
+    }
+
+    @Test
     fun aPlainCheckoutIsNot() {
         val dir = checkout("plain")
         git(dir, "remote", "add", "origin", "https://github.com/o/plain.git")

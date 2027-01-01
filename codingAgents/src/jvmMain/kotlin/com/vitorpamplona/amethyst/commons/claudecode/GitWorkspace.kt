@@ -480,6 +480,9 @@ object GitWorkspace {
     const val KEY_ISSUE = "nostr-issue"
     const val KEY_PROPOSAL = "nostr-proposal"
     const val KEY_BASE = "amethyst-base"
+
+    /** The GitHub pull request a checkout outside the workstreams opened from the branch ([NostrCheckouts]). */
+    const val KEY_GITHUB_PR = "amethyst-github-pr"
     const val KEY_REVIEWED = "nostr-reviewed"
 
     private val SHORTSTAT_FILES = Regex("(\\d+) files? changed")

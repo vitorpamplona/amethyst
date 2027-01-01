@@ -47,6 +47,7 @@ import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
 import com.vitorpamplona.claudecode.ClaudeBackend
 import com.vitorpamplona.claudecode.session.ClaudeSessionStore
 import com.vitorpamplona.codex.CodexBackend
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -441,7 +442,7 @@ class ClaudeCodeService(
                         // A Nostr proposal's state is its latest status, read from its repository's relays.
                         if (saved != null && NostrProposalPublisher.isNostr(saved.url)) {
                             if (saved.isOpen) {
-                                val now = nostrProposals.state(saved.url)
+                                val now = nostrProposals.state(saved.url, nostrRepoOf(File(workspace.dir, repo.name), repo))
                                 if (now != null && now.state != saved.state) {
                                     recordPullRequest(workspace.id, repo.name, now, notify = false)
                                     changed = true
@@ -1640,11 +1641,16 @@ class ClaudeCodeService(
     /** The merge tool of the chat [key]: the user is asked there. */
     private fun mergeTool(key: String) =
         MergeToolServer(
-            mergers = { listOf(GitHubMerger(onMerged = ::recordState), NostrMerger { nostrSession }) },
+            mergers = { listOf(GitHubMerger(onMerged = ::recordState), NostrMerger(onMerged = { id -> recordNostrState(id, "MERGED") }, session = { nostrSession })) },
             confirm = confirmIn(key),
         )
 
-    private fun repositoryTool(key: String) = RepositoryToolServer(GitHubActions(onClosed = ::recordState), NostrActions({ nostrSession }), confirmIn(key))
+    private fun repositoryTool(key: String) =
+        RepositoryToolServer(
+            GitHubActions(onClosed = ::recordState),
+            NostrActions({ nostrSession }, onClosed = { id, resolved -> recordNostrState(id, if (resolved) "MERGED" else "CLOSED") }),
+            confirmIn(key),
+        )
 
     /** Asks the user in the chat [key]; no chat, no yes. */
     private fun confirmIn(key: String): suspend (String, JsonObject, ApprovalCard) -> Boolean = { tool, arguments, card -> chats.value[key]?.confirm(tool, arguments, card) ?: false }
@@ -1653,6 +1659,18 @@ class ClaudeCodeService(
     private fun recordState(pr: PullRequestInfo) {
         workspacesState.value.forEach { workspace ->
             workspace.pullRequests.forEach { (repo, saved) -> if (saved.url.equals(pr.url, ignoreCase = true)) recordPullRequest(workspace.id, repo, pr) }
+        }
+    }
+
+    /** A Nostr proposal the app's own tools merged or closed, recorded now rather than at the next check. */
+    private fun recordNostrState(
+        id: HexKey,
+        state: String,
+    ) {
+        workspacesState.value.forEach { workspace ->
+            workspace.pullRequests.forEach { (repo, saved) ->
+                if (NostrProposalPublisher.eventIdOf(saved.url) == id) recordPullRequest(workspace.id, repo, PullRequestInfo(saved.url, state, false, System.currentTimeMillis()))
+            }
         }
     }
 
@@ -1749,6 +1767,11 @@ class ClaudeCodeService(
                 is GitHubPullRequests.Result.Opened -> {
                     // The new one is the branch's now, over any merged or closed before it, and answers any request.
                     recordPullRequest(workspace.id, repo.name, PullRequestInfo(result.url, "OPEN", request.draft, System.currentTimeMillis()))
+                    // A checkout has no record: its branch remembers it, so the next publish updates it ([NostrCheckouts]).
+                    if (workspace.id.startsWith(NostrCheckouts.ID_PREFIX)) {
+                        withContext(Dispatchers.IO) { GitWorkspace.git(dir, "config", "branch.${repo.branch}.${GitWorkspace.KEY_GITHUB_PR}", result.url) }
+                            ?: Log.w(TAG) { "could not remember ${result.url} in ${repo.name}" }
+                    }
                     recordPublishRequest(workspace.id, repo.name, null)
                     PublishOutcome.Opened(result.url, result.fork, checked.notes)
                 }
@@ -1784,6 +1807,11 @@ class ClaudeCodeService(
                     PublishOutcome.Blocked("the Nostr proposal", sent.reason, forUser = sent.forUser)
                 }
 
+                is NostrProposalPublisher.Result.Ended -> {
+                    recordPullRequest(workspace.id, repo.name, PullRequestInfo(sent.url, sent.state, false, System.currentTimeMillis()))
+                    ended(sent.url, sent.state)
+                }
+
                 is NostrProposalPublisher.Result.Sent -> {
                     recordPullRequest(workspace.id, repo.name, PullRequestInfo(sent.url, "OPEN", false, System.currentTimeMillis()))
                     if (proposalId == null) recordPublishRequest(workspace.id, repo.name, null)
@@ -1809,6 +1837,15 @@ class ClaudeCodeService(
         // A Nostr proposal takes a new version: a new event, signed and sent as the first was.
         NostrProposalPublisher.eventIdOf(url)?.let { id -> return openProposal(workspace, repo, dir, PublishRequest("", "", false, System.currentTimeMillis()), proposalId = id) }
         return publishLock(dir).withLock {
+            // Merged or closed since it was last seen: a push would go nowhere anyone looks.
+            val now = GitHubPullRequests.state(dir, repo.branch, upstream = GitHubPullRequests.gitHubRepo(repo.url), knownUrl = url)
+            if (now != null && !now.isOpen) {
+                recordPullRequest(workspace.id, repo.name, now)
+                if (workspace.id.startsWith(NostrCheckouts.ID_PREFIX)) {
+                    withContext(Dispatchers.IO) { GitWorkspace.git(dir, "config", "--unset", "branch.${repo.branch}.${GitWorkspace.KEY_GITHUB_PR}") }
+                }
+                return@withLock ended(url, now.state)
+            }
             val checked = checksBeforePush(dir, repo.branch)
             checked.blocked?.let { return@withLock it }
             val push =
@@ -1823,6 +1860,17 @@ class ClaudeCodeService(
             if (push.code != 0) PublishOutcome.Blocked("the push", push.output.trim().takeLast(GATE_TAIL_CHARS)) else PublishOutcome.Opened(url, notes = checked.notes, updated = true)
         }
     }
+
+    /** What the agent is told when the pull request it would update was merged or closed meanwhile. */
+    private fun ended(
+        url: String,
+        state: String,
+    ) = PublishOutcome.Blocked(
+        "the pull request",
+        "$url was ${if (state == "MERGED") "merged" else "closed"}, so it takes no new commits. Tell the user; if they want this work " +
+            "in a new pull request, call ${PublishToolServer.OPEN} again with its title and description.",
+        forUser = true,
+    )
 
     private fun recountNeedsYou() {
         _needsYou.value = chats.value.values.count { it.state.value.needsUser }

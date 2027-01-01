@@ -45,6 +45,8 @@ import com.vitorpamplona.quartz.nip34Git.merge.GitMergeStrategy
  * no git checkout.
  */
 class NostrMerger(
+    /** The proposal it merged, once it did: the workstream records it at once. */
+    private val onMerged: (HexKey) -> Unit = {},
     /** The account on screen and its git transport; null while none is signed in. */
     private val session: () -> Session?,
 ) : PullRequestMerger {
@@ -162,6 +164,7 @@ class NostrMerger(
             }
 
             is GitMergeOutcome.Merged -> {
+                onMerged(id)
                 MergeOutcome.Merged(
                     buildString {
                         append("Merged “${merge.inputs.title}” into ${outcome.branch} of ${merge.inputs.repository.dTag}, now at ${outcome.newTip}.")

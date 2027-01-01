@@ -43,7 +43,11 @@ import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusAppliedEvent
+import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.net.URI
 import java.net.URISyntaxException
 import kotlin.coroutines.cancellation.CancellationException
@@ -71,6 +75,17 @@ class NostrProposalPublisher(
             val servers: List<String>,
         ) : Result
 
+        /**
+         * The branch's proposal was merged or closed meanwhile: it takes no new version, and a new
+         * one needs a title the user gave. Its link is dropped from the branch, so the next
+         * publish opens a new proposal.
+         */
+        class Ended(
+            val url: String,
+            /** `MERGED` or `CLOSED`. */
+            val state: String,
+        ) : Result
+
         class Blocked(
             val reason: String,
             /** Nothing the agent can mend: no account, a read-only one, a repository that can't take it. */
@@ -80,7 +95,8 @@ class NostrProposalPublisher(
 
     /**
      * Proposes [branch] of the clone [dir] to [repo]: a new proposal called [title], or, with
-     * [proposalId] (the branch's earlier one, still open), its next version.
+     * [proposalId] (the branch's earlier one, still open), its next version. An earlier one merged
+     * or closed since is [Result.Ended] when there is no [title] for a new one.
      */
     suspend fun publish(
         dir: File,
@@ -103,7 +119,8 @@ class NostrProposalPublisher(
         val tip = GitWorkspace.objects.resolve(dir, "refs/heads/$branch") ?: return Result.Blocked("git can't read the tip of $branch.", forUser = false)
 
         // The announcements and the maintainers' signed state, read from the relays now.
-        when (GitRepositoryRefs(account, session.http).load(address, relayHints(address, dir, cloneUrl))) {
+        val hints = relayHints(address, dir, cloneUrl)
+        when (GitRepositoryRefs(account, session.http).load(address, hints)) {
             is GitRepositoryRefs.Load.Loaded -> Unit
             GitRepositoryRefs.Load.NotFound -> return Result.Blocked("the announcement of ${repo.identifier} was not found on any relay.", forUser = true)
             GitRepositoryRefs.Load.RelaysSilent -> return Result.Blocked("none of the relays of ${repo.identifier} answered. Try again in a while.", forUser = false)
@@ -113,7 +130,12 @@ class NostrProposalPublisher(
             proposals.targetFor(LocalCache.getOrCreateAddressableNote(address))
                 ?: return Result.Blocked("the announcement of ${repo.identifier} was not found on any relay.", forUser = true)
 
-        val existing = proposalId?.let { id -> openProposal(session, id) ?: return Result.Blocked("the proposal $id was not found, so its new version can't be sent. Try again in a while.", forUser = false) }
+        // Looked for where the repository keeps its events too: a private one's are on its own relays only.
+        val existing = proposalId?.let { id -> openProposal(session, id, hints + target.relays) ?: return Result.Blocked("the proposal $id was not found, so its new version can't be sent. Try again in a while.", forUser = false) }
+        if (existing != null && !existing.open && title.isBlank()) {
+            unlink(dir, branch)
+            return Result.Ended(urlOf(proposalId), if (existing.merged) "MERGED" else "CLOSED")
+        }
         val existingEvent = existing?.takeIf { it.open }?.note?.event
         if (existingEvent != null && existingEvent.pubKey != account.signer.pubKey && LocalCache.gitAuthority.membership(address)?.isMaintainer(account.signer.pubKey) != true) {
             return Result.Blocked("the proposal ${existingEvent.id} is someone else's, and the account signed in to Amethyst is not a maintainer, so it can't send a new version.", forUser = true)
@@ -125,6 +147,13 @@ class NostrProposalPublisher(
             head?.let { GitWorkspace.objects.mergeBase(dir, it, tip, cloneUrls, target.defaultBranch) }
                 ?: GitWorkspace.git(dir, "merge-base", tip, "refs/remotes/origin/$baseBranch")?.trim()?.takeIf { it.isNotEmpty() }
         val hasGrasp = target.targets.grasp.isNotEmpty()
+        // Without a base, the commits to send would be the repository's whole history.
+        if (mergeBase == null && (hasGrasp || existingEvent is GitPullRequestEvent)) {
+            return Result.Blocked(
+                "git can't find where $branch left $baseBranch: there is no signed state of ${repo.identifier}, and refs/remotes/origin/$baseBranch is missing. Fetch $baseBranch from origin, then call again.",
+                forUser = false,
+            )
+        }
 
         // Read only where they decide the route: patches are three git runs over the branch.
         val patches: List<LocalPatch>? =
@@ -184,7 +213,14 @@ class NostrProposalPublisher(
                 if (result.reachedNoRelay) return Result.Blocked("no relay accepted the proposal: ${result.refusals()}", forUser = false)
                 // A new proposal (or a pull request replacing a patch series) is the branch's now: the next version goes to it.
                 val proposal = if (route == ProposalRoute.OPEN_PULL_REQUEST || route == ProposalRoute.SEND_PATCHES || route == ProposalRoute.REPLACE_PATCHES) result.event else existingEvent!!
-                if (proposal.id != proposalId) GitWorkspace.link(dir, branch, repo = repo, proposalId = proposal.id)
+                // It is out already: a link git failed to write must not hide it, or the next call sends a second one.
+                if (proposal.id != proposalId) {
+                    try {
+                        GitWorkspace.link(dir, branch, repo = repo, proposalId = proposal.id)
+                    } catch (e: IOException) {
+                        Log.w(TAG, "could not link $branch to its proposal ${proposal.id}", e)
+                    }
+                }
                 Result.Sent(urlOf(proposal, target), proposal.id, route, result.servers)
             }
         }
@@ -209,22 +245,34 @@ class NostrProposalPublisher(
         val merged: Boolean,
     )
 
-    /** [id] read from the relays, with its latest status; null when no relay has it or no account is signed in. */
-    suspend fun openProposal(id: HexKey): Proposal? = session()?.let { openProposal(it, id) }
+    /** Drops [branch]'s link to a proposal that ended: its next publish opens a new one. */
+    private suspend fun unlink(
+        dir: File,
+        branch: String,
+    ) = withContext(Dispatchers.IO) { GitWorkspace.git(dir, "config", "--unset", "branch.$branch.${GitWorkspace.KEY_PROPOSAL}") }
 
     private suspend fun openProposal(
         session: NostrMerger.Session,
         id: HexKey,
+        hints: Collection<NormalizedRelayUrl>,
     ): Proposal? {
-        val loaded = GitMergeLoader(session.account).load(id) as? GitMergeLoad.Loaded ?: return null
+        val loaded = GitMergeLoader(session.account).load(id, hints) as? GitMergeLoad.Loaded ?: return null
         val status = GitStatuses.latest(loaded.item, LocalCache.gitAuthority)
         return Proposal(loaded.item, open = !GitStatuses.isClosedOrResolved(status), merged = status is GitStatusAppliedEvent)
     }
 
-    /** The proposal at [url] ([isNostr]) as the Pull requests screen shows it; null when it can't be read now. */
-    suspend fun state(url: String): PullRequestInfo? {
-        val id = eventIdOf(url) ?: return null
-        val proposal = openProposal(id) ?: return null
+    /**
+     * The proposal at [url] ([isNostr]) as the Pull requests screen shows it, looked for on the
+     * relays its link names and [repo]'s; null when it can't be read now.
+     */
+    suspend fun state(
+        url: String,
+        repo: NostrRepoRef? = null,
+    ): PullRequestInfo? {
+        val session = session() ?: return null
+        val (id, linkRelays) = NostrMerger.eventOf(url)?.takeIf { isNostr(url) } ?: return null
+        val repoRelays = repo?.let { (LocalCache.getAddressableNoteIfExists(Address(it.kind, it.pubKeyHex, it.identifier))?.event as? GitRepositoryEvent)?.relaysNorm() }.orEmpty()
+        val proposal = openProposal(session, id, linkRelays + repoRelays) ?: return null
         val state =
             when {
                 proposal.open -> "OPEN"
@@ -285,6 +333,7 @@ class NostrProposalPublisher(
                 }
             }
 
+        private const val TAG = "NostrProposalPublisher"
         private const val SCHEME = "nostr:"
 
         /** The relay of the git server at [cloneUrl] (`https://host/…` → `wss://host`), as a GRASP server is both. */

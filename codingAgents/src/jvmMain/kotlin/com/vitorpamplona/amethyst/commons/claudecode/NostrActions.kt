@@ -37,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.status.publishGitStatus
 import com.vitorpamplona.amethyst.commons.nip34Git.title.GitItemTitles
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DEFAULT_TRANSPORT_RETRIES
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCollectResults
@@ -65,6 +66,8 @@ class NostrActions(
     private val publishTimeoutS: Long = PUBLISH_TIMEOUT_S,
     /** How many times the publish re-sends to a relay that hung up or never connected; each adds its grace to the wait. */
     private val publishRetries: Int = DEFAULT_TRANSPORT_RETRIES,
+    /** A proposal it closed (or marked resolved), once the status went out: the workstream records it at once. */
+    private val onClosed: (id: HexKey, resolved: Boolean) -> Unit = { _, _ -> },
 ) {
     class Announcement(
         val identifier: String,
@@ -143,6 +146,7 @@ class NostrActions(
             // Merged by someone meanwhile, say: a status signed now would say otherwise.
             val now = openItem(account, reference, issues = true)
             account.publishGitStatus(now.note, if (resolved) GitStatusEvent.KIND_APPLIED else GitStatusEvent.KIND_CLOSED) ?: throw ActionRefused("its status could not be written.")
+            onClosed(item.event.id, resolved)
             "Signed and sent: ${item.event.id} is ${if (resolved) "resolved" else "closed"}."
         }
     }

@@ -26,9 +26,11 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** A workstream's branch sent to a real GRASP server (geode's) as a Nostr proposal, then its next version. */
@@ -65,6 +67,52 @@ class NostrProposalGraspTest : GraspRepositoryTest() {
             assertEquals(sent.eventId, again.eventId)
             val update = stored(GitPullRequestUpdateEvent.KIND).single()
             assertTrue(update.tags.any { it[0] == "c" && it[1] == second }, update.toJson())
+        }
+
+    @Test
+    fun aMergedProposalTakesNoUntitledNewVersion() =
+        runBlocking {
+            openProposal()
+            signedIn = contributor
+            git(work, "checkout", "--quiet", "-b", "agent/m", "main")
+            commit("m.txt", "m\n")
+            val sent = publisher.publish(work, repo, "agent/m", "main", "Add m", "", proposalId = null, cloneUrl = cloneUrl)
+            sent as? NostrProposalPublisher.Result.Sent ?: error((sent as NostrProposalPublisher.Result.Blocked).reason)
+            // A maintainer marks it merged.
+            publish(
+                maintainer,
+                1631,
+                "",
+                arrayOf("e", sent.eventId, relay.url, "root"),
+                arrayOf("a", "30617:${maintainer.pubKey}:$identifier", relay.url),
+                arrayOf("p", contributor.pubKey),
+                at = TimeUtils.now(),
+            )
+            commit("n.txt", "n\n")
+
+            // The agent's unasked update: no new proposal with an empty title, and the branch forgets the merged one.
+            val update = publisher.publish(work, repo, "agent/m", "main", "", "", proposalId = sent.eventId, cloneUrl = cloneUrl)
+            update as? NostrProposalPublisher.Result.Ended ?: error("not ended: $update")
+            assertEquals("MERGED", update.state)
+            assertEquals(1, stored(GitPullRequestEvent.KIND).count { it.tags.any { t -> t[0] == "subject" && t[1] == "Add m" } })
+            assertTrue(stored(GitPullRequestUpdateEvent.KIND).isEmpty())
+            assertNull(GitWorkspace.git(work, "config", "--get", "branch.agent/m.${GitWorkspace.KEY_PROPOSAL}"))
+        }
+
+    @Test
+    fun noBaseSendsNoWholeHistory() =
+        runBlocking {
+            openProposal()
+            signedIn = contributor
+            // Announced on the GRASP server, but with no signed state, and the clone has no origin/main.
+            val unsigned = "$identifier-u"
+            publish(maintainer, 30617, "", arrayOf("d", unsigned), arrayOf("name", "U"), arrayOf("clone", "$base/$npub/$unsigned.git"), arrayOf("relays", relay.url))
+            git(work, "checkout", "--quiet", "-b", "agent/u", "main")
+            commit("u.txt", "u\n")
+            val result = publisher.publish(work, NostrRepoRef(maintainer.pubKey, unsigned, 30617), "agent/u", "main", "U", "", proposalId = null, cloneUrl = cloneUrl)
+            result as? NostrProposalPublisher.Result.Blocked ?: error("sent: $result")
+            assertTrue(result.reason.contains("can't find where agent/u left main"), result.reason)
+            assertTrue(stored(GitPullRequestEvent.KIND).none { it.tags.any { t -> t[0] == "subject" && t[1] == "U" } })
         }
 
     @Test

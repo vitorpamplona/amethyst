@@ -37,9 +37,12 @@ import kotlin.test.assertTrue
 
 /** An agent's merge of a Nostr pull request, against a real GRASP server and real git. */
 class NostrMergerTest : GraspRepositoryTest() {
+    /** What the merger reported merged, for the workstream to record at once. */
+    private val merged = mutableListOf<String>()
+
     private val tool =
         MergeToolServer(
-            mergers = { listOf(GitHubMerger(gh = { null }), NostrMerger { sessionOf(signedIn) }) },
+            mergers = { listOf(GitHubMerger(gh = { null }), NostrMerger(onMerged = { merged.add(it) }) { sessionOf(signedIn) }) },
             confirm = { _, _, card ->
                 cards.add(card)
                 whileAsking()
@@ -63,6 +66,7 @@ class NostrMergerTest : GraspRepositoryTest() {
             openProposal()
             val done = merge()
             assertFalse(done.isError, done.text)
+            assertEquals(listOf(proposal.id), merged)
 
             // A merge commit of the two, on the server, under a state the maintainer signed.
             assertEquals(listOf(mainTip, git(work, "rev-parse", "fix")), git(bare, "show", "-s", "--format=%P", "main").split(' '))

@@ -93,7 +93,11 @@ object NostrCheckouts {
                 ?.takeIf { it.isNotEmpty() }
                 ?: listOf("main", "master").firstOrNull { GitWorkspace.git(top, "rev-parse", "--verify", "--quiet", "refs/remotes/origin/$it") != null }
                 ?: "main"
-        val proposal = GitWorkspace.git(top, "config", "--get", "branch.$branch.${GitWorkspace.KEY_PROPOSAL}")?.trim()?.takeIf { it.isNotEmpty() }
+
+        fun linked(key: String) = GitWorkspace.git(top, "config", "--get", "branch.$branch.$key")?.trim()?.takeIf { it.isNotEmpty() }
+        // Taken as open: no record holds their state here. Publishing to one that ended finds out,
+        // drops the link and says so ([NostrProposalPublisher.Result.Ended], the GitHub update's check).
+        val open = linked(GitWorkspace.KEY_PROPOSAL)?.let(NostrProposalPublisher::urlOf) ?: linked(GitWorkspace.KEY_GITHUB_PR)
         val repo = WorkspaceRepo(url, top.name, base, branch, nostr.toConfig())
         return AgentWorkspace(
             id = ID_PREFIX + top.path,
@@ -101,7 +105,7 @@ object NostrCheckouts {
             dir = top.parentFile?.path ?: return null,
             repos = listOf(repo),
             createdAt = 0,
-            pullRequests = proposal?.let { mapOf(repo.name to SavedPullRequest(NostrProposalPublisher.urlOf(it), "OPEN")) }.orEmpty(),
+            pullRequests = open?.let { mapOf(repo.name to SavedPullRequest(it, "OPEN")) }.orEmpty(),
         )
     }
 
@@ -111,7 +115,7 @@ object NostrCheckouts {
         return buildString {
             append("This checkout (${repo.name}/, on branch ${repo.branch}, from ${repo.baseBranch}) is ")
             append(AgentWorkspace.placeOf(repo) ?: "on GitHub")
-            workspace.pullRequests[repo.name]?.let { append("; its branch's Nostr proposal: ${it.url}") }
+            workspace.pullRequests[repo.name]?.let { append(if (NostrProposalPublisher.isNostr(it.url)) "; its branch's Nostr proposal: ${it.url}" else "; its branch's pull request: ${it.url}") }
             append(
                 ". Proposals here are NIP-34 events signed with the user's account in Amethyst: never send one with ngit, amy or gh, which don't hold the user's key. " +
                     "Commit on a branch of your own, not ${repo.baseBranch}, before you publish.",
