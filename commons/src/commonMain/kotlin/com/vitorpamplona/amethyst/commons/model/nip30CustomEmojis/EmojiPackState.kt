@@ -71,16 +71,26 @@ class EmojiPackState(
     fun getEmojiListFlow(): StateFlow<NoteState> = emojiPackListNote.flow().metadata.stateFlow
 
     /**
-     * The addresses (`kind:pubkey:d`) of the packs in the emoji list, or empty while the list is not
-     * on this device. One shared set, so a screen of pack cards answers "is this one added?" with
-     * a lookup instead of a subscription and a tag scan per card.
+     * The addresses (`kind:pubkey:d`) of the packs in the emoji list, in the list's order (which is
+     * the picker's order), or empty while the list is not on this device. A list, not a set: a
+     * reorder changes nothing but the order, and a set would drop that update.
      */
-    val selectedPackIds: StateFlow<Set<String>> =
+    val selectedPackIdList: StateFlow<List<String>> =
         getEmojiListFlow()
-            .map { (it.note.event as? EmojiListEvent)?.emojiPackIds()?.toSet() ?: emptySet() }
+            .map { (it.note.event as? EmojiListEvent)?.emojiPackIds()?.distinct() ?: emptyList() }
             .distinctUntilChanged()
             .flowOn(Dispatchers.Default)
-            .stateIn(scope, SharingStarted.Eagerly, getEmojiList()?.emojiPackIds()?.toSet() ?: emptySet())
+            .stateIn(scope, SharingStarted.Eagerly, getEmojiList()?.emojiPackIds()?.distinct() ?: emptyList())
+
+    /**
+     * [selectedPackIdList] as a set. One shared set, so a screen of pack cards answers "is this
+     * one added?" with a lookup instead of a subscription and a tag scan per card.
+     */
+    val selectedPackIds: StateFlow<Set<String>> =
+        selectedPackIdList
+            .map { it.toSet() }
+            .distinctUntilChanged()
+            .stateIn(scope, SharingStarted.Eagerly, selectedPackIdList.value.toSet())
 
     fun convertEmojiSelectionPack(selection: EmojiListEvent?): List<StateFlow<NoteState>>? =
         selection?.emojiPacks()?.map {

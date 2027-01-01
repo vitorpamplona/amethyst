@@ -458,7 +458,9 @@ private fun PackThread(
 
         // The thread's list pads its bottom by this, so the last reply clears the owner's FAB.
         CompositionLocalProvider(LocalDisappearingScaffoldPadding provides PaddingValues(bottom = bottomSpace)) {
-            ThreadFeedView(noteId, feedViewModel, accountViewModel, nav) { _ ->
+            // Rows of the grid, cut once per pack and width rather than on every recomposition.
+            val rows = remember(info, columns) { info?.emojis?.chunked(columns).orEmpty() }
+            ThreadFeedView(noteId, feedViewModel, accountViewModel, nav) {
                 if (info != null) {
                     item(key = "pack-header") {
                         Box(Modifier.padding(start = PackPadding, end = PackPadding, top = PackPadding, bottom = 8.dp)) { header(info) }
@@ -466,7 +468,6 @@ private fun PackThread(
                     if (info.emojis.isEmpty()) {
                         emptyBody?.let { body -> item(key = "pack-empty") { body() } }
                     } else {
-                        val rows = info.emojis.chunked(columns)
                         items(rows.size, key = { "pack-row-$columns-$it" }) { index ->
                             Row(
                                 Modifier.fillMaxWidth().padding(horizontal = PackPadding).padding(bottom = EmojiGap),

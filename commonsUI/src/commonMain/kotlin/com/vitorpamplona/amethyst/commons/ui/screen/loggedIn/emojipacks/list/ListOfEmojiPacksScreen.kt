@@ -195,7 +195,7 @@ fun ListOfEmojiPacksScreen(
         ) {
             ListOfEmojiPacksFeedView(
                 listSource = accountViewModel.account.ownedEmojiPacks.listFeedFlow,
-                selectedPackIdsFlow = accountViewModel.account.emoji.selectedPackIds,
+                selectedPackIdsFlow = accountViewModel.account.emoji.selectedPackIdList,
                 discoverFeedState = discoverFeedState,
                 searchRelays = { text -> nav.nav(Route.Search.of(SearchQuery(text = text.trim(), kinds = persistentListOf(EmojiPackEvent.KIND)))) },
                 openPack = { note -> nav.nav(Route.EmojiPackView(note.dTag(), note.address.pubKeyHex)) },
@@ -221,7 +221,7 @@ fun ListOfEmojiPacksScreen(
 @Composable
 fun ListOfEmojiPacksFeedView(
     listSource: StateFlow<List<OwnedEmojiPack>>,
-    selectedPackIdsFlow: StateFlow<Set<String>>,
+    selectedPackIdsFlow: StateFlow<List<String>>,
     openPack: (AddressableNote) -> Unit,
     editItem: (OwnedEmojiPack) -> Unit,
     deleteItem: (OwnedEmojiPack) -> Unit,
@@ -232,7 +232,9 @@ fun ListOfEmojiPacksFeedView(
     listState: LazyGridState = rememberLazyGridState(),
 ) {
     val ownedPacks by listSource.collectAsStateWithLifecycle()
-    val selectedPackIds by selectedPackIdsFlow.collectAsStateWithLifecycle()
+    // In the list's order: the In use section and the reorder compare against it.
+    val selectedPackIdList by selectedPackIdsFlow.collectAsStateWithLifecycle()
+    val selectedPackIds = remember(selectedPackIdList) { selectedPackIdList.toSet() }
     val myPacks by accountViewModel.account.emoji.myPacks
         .collectAsStateWithLifecycle()
     val looseEmojis by accountViewModel.account.emoji.looseEmojis
@@ -251,20 +253,20 @@ fun ListOfEmojiPacksFeedView(
             onMove = remember { { from: Int, to: Int -> order.add(to, order.removeAt(from)) } },
             itemCount = remember { { order.size } },
         )
-    LaunchedEffect(selectedPackIds) {
+    LaunchedEffect(selectedPackIdList) {
         if (!dragState.isDragging) {
             order.clear()
-            order.addAll(selectedPackIds)
+            order.addAll(selectedPackIdList)
         }
     }
-    val latestSelected by rememberUpdatedState(selectedPackIds)
+    val latestSelected by rememberUpdatedState(selectedPackIdList)
     LaunchedEffect(dragState) {
         snapshotFlow { dragState.isDragging }
             .drop(1)
             .filter { !it }
             .collect {
                 val newOrder = order.toList()
-                if (newOrder != latestSelected.toList()) accountViewModel.reorderEmojiPacks(newOrder)
+                if (newOrder != latestSelected) accountViewModel.reorderEmojiPacks(newOrder)
             }
     }
     var reordering by remember { mutableStateOf(false) }
