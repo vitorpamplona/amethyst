@@ -28,12 +28,14 @@ import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFil
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.client.subscriptions.Subscription
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -112,8 +114,11 @@ class MarmotGroupEventsEoseManager(
     }
 
     /**
-     * A relay answered to the end: when the filters it answered hold the hidden device group's,
-     * this device has fetched that group from it, half of "caught up" for the inactivity clocks.
+     * A relay answered to the end. Each group whose kind:445 filter it answered has caught up: what
+     * was published since this device joined is in, so a post-join leaf rotation may go once the chat
+     * goes quiet (`MarmotManager.onGroupCaughtUp`, MDK `mark_post_join_eose`) instead of waiting out
+     * its timeout. When the filters hold the hidden device group's, this device has also fetched that
+     * group from the relay, half of "caught up" for the inactivity clocks.
      */
     override fun newEose(
         key: AccountQueryState,
@@ -122,6 +127,15 @@ class MarmotGroupEventsEoseManager(
         filters: List<Filter>?,
     ) {
         super.newEose(key, relay, time, filters)
+        key.account.marmotManager?.let { manager ->
+            val caughtUp = caughtUpGroups(manager.subscriptionManager.activeGroupIdsSnapshot(), filters)
+            if (caughtUp.isNotEmpty()) {
+                key.account.scope.launch(Dispatchers.IO) {
+                    val now = TimeUtils.now()
+                    caughtUp.forEach { manager.onGroupCaughtUp(it, now) }
+                }
+            }
+        }
         val devices = key.account.marmotDevices ?: return
         if (filters?.any { f -> f.tags?.values?.any { values -> values.any { devices.isDeviceGroup(it) } } == true } == true) {
             devices.onDeviceGroupFetched(relay)
@@ -129,6 +143,20 @@ class MarmotGroupEventsEoseManager(
     }
 
     override val watchedChatFeeds = setOf(ChatFeedType.MARMOT)
+
+    companion object {
+        /** The [activeGroups] whose ids the answered [filters] carry in a tag: the groups whose history that EOSE finished. */
+        fun caughtUpGroups(
+            activeGroups: Collection<HexKey>,
+            filters: List<Filter>?,
+        ): Set<HexKey> {
+            if (filters.isNullOrEmpty() || activeGroups.isEmpty()) return emptySet()
+            val active = activeGroups.toSet()
+            val result = HashSet<HexKey>()
+            filters.forEach { f -> f.tags?.values?.forEach { values -> values.forEach { if (it in active) result.add(it) } } }
+            return result
+        }
+    }
 
     val userJobMap = mutableMapOf<User, List<Job>>()
 
