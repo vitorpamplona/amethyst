@@ -48,6 +48,7 @@ import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
 import com.vitorpamplona.quartz.nip17Dm.files.ChatMessageEncryptedFileHeaderEvent
 import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
+import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip92IMeta.imetas
@@ -220,6 +221,8 @@ class ChatNewMessageViewModelAttachmentAcceptanceTest {
             val secondRecipient = KeyPair()
             val client = CapturingClient()
             val fixture = fixture(client = client, recipients = listOf(firstRecipient, secondRecipient))
+            // Each peer needs a DM inbox: an OK only counts from a relay the wrap was routed to.
+            fixture.giveDmInboxes(firstRecipient, secondRecipient)
             fixture.accountViewModel.settings.uiSettingsFlow.automaticallyCreateDrafts.value = BooleanType.NEVER
             val composer = fixture.composer()
             val firstUrl = "https://files.example/first-encrypted-blob"
@@ -304,6 +307,15 @@ class ChatNewMessageViewModelAttachmentAcceptanceTest {
     ): Fixture {
         val accountViewModel = previewAccountViewModel(KeyPair(), scope, powQueue = queue, client = client)
         return Fixture(accountViewModel, ChatroomKey(persistentSetOf(*recipients.map { it.pubKey.toHexKey() }.toTypedArray())))
+    }
+
+    private suspend fun Fixture.giveDmInboxes(vararg recipients: KeyPair) {
+        recipients.forEach { recipient ->
+            val inbox = NormalizedRelayUrl("wss://dm-${recipient.pubKey.toHexKey().take(8)}.example.com/")
+            val list: DmRelayListEvent =
+                NostrSignerInternal(recipient).sign(TimeUtils.now(), DmRelayListEvent.KIND, DmRelayListEvent.createTagArray(listOf(inbox)), "")
+            assertTrue(account.cache.justConsume(list, null, true))
+        }
     }
 
     private fun Fixture.composer(): ChatNewMessageViewModel =

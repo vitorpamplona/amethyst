@@ -43,8 +43,10 @@ data class RecipientDelivery(
     // k/n count, which describe the OTHER participants.
     val isSelf: Boolean = false,
 ) {
+    // Only a relay this wrap was routed to counts: the client also copies every wrap to the
+    // sender's local relays, whose OK says nothing about whether the recipient can read it.
     val isDelivered: Boolean
-        get() = acceptedRelays.isNotEmpty()
+        get() = acceptedRelays.any { it in targetRelays }
 }
 
 /**

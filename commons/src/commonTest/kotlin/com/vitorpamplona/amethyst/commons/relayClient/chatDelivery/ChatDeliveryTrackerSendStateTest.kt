@@ -170,6 +170,36 @@ class ChatDeliveryTrackerSendStateTest {
         }
 
     @Test
+    fun anOkFromARelayTheRecipientDoesNotReadIsNotADelivery() =
+        runTest {
+            // LocalRelayCopyClient copies every wrap to the sender's local relays, whose OK reaches
+            // the tracker too. The recipient never reads there, so it must not complete the send
+            // (and delete the draft) while every relay of the recipient is down.
+            val tracker = tracker()
+            val localRelay = RelayUrlNormalizer.normalizeOrNull("ws://127.0.0.1:4869")!!
+            tracker.markSending(noteId) { }
+            tracker.trackWrap(noteId, "1".repeat(64), wrapId, setOf(relay))
+            tracker.markSent(noteId)
+
+            val waiting = backgroundScope.launch { tracker.awaitFullyAccepted(noteId) }
+            tracker.onAccepted(wrapId, localRelay)
+            runCurrent()
+            assertFalse(
+                tracker
+                    .currentFor(noteId)!!
+                    .recipients!!
+                    .single()
+                    .isDelivered,
+            )
+            assertFalse(waiting.isCompleted, "an OK from a relay outside the recipient's targets completed the delivery")
+
+            tracker.onAccepted(wrapId, relay)
+            runCurrent()
+            assertTrue(waiting.isCompleted)
+            tracker.destroy()
+        }
+
+    @Test
     fun aFastRelayOkCannotCompleteAPartiallyRegisteredRecipientSet() =
         runTest {
             val tracker = tracker()
