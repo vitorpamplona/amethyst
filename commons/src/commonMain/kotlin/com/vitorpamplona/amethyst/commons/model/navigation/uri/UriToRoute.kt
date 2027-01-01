@@ -51,6 +51,7 @@ import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import com.vitorpamplona.quartz.nip52Calendar.appt.day.CalendarDateSlotEvent
 import com.vitorpamplona.quartz.nip52Calendar.appt.time.CalendarTimeSlotEvent
 import com.vitorpamplona.quartz.nip73ExternalIds.urls.UrlId
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
 import com.vitorpamplona.quartz.utils.UriParser
 import com.vitorpamplona.quartz.utils.UrlEncoder
 import kotlinx.coroutines.CancellationException
@@ -113,6 +114,16 @@ fun chatroomRoute(uri: String): Route? {
 
 /** A bare 32-byte lowercase-hex pubkey, the only thing a chatroom key is made of. */
 private fun isPubKeyHex(value: String) = value.length == 64 && value.all { it in '0'..'9' || it in 'a'..'f' }
+
+/** A marketplace order, by its key: what a notification about one opens. See `NotificationRoutes.orderUri`. */
+fun isOrderRoute(uri: String) = uri.startsWith("marketorder?id=") || uri.startsWith("nostr:marketorder?id=")
+
+/** Null for anything that isn't an order's key. Whose order it is, its screen checks: the account may still switch. */
+fun orderRoute(uri: String): Route? =
+    uri
+        .findQueryParameterValue("id")
+        ?.let { OrderKey.parse(percentDecodeQueryValue(it)) }
+        ?.let { Route.MarketOrder(it.toValue()) }
 
 /**
  * A NIP-17 private note or reply, addressed by the rumor's own id because its `nevent`
@@ -240,6 +251,9 @@ fun uriToRoute(
     }
     if (isChatroomRoute(uri)) {
         return chatroomRoute(uri)
+    }
+    if (isOrderRoute(uri)) {
+        return orderRoute(uri)
     }
     if (isPrivateNoteRoute(uri)) {
         return privateNoteRoute(uri)

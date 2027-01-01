@@ -81,11 +81,21 @@ import com.vitorpamplona.amethyst.commons.model.rooms.reactionsOfAuthorLike
 import com.vitorpamplona.amethyst.commons.model.rooms.roomFor
 import com.vitorpamplona.amethyst.commons.model.unwrapToNote
 import com.vitorpamplona.amethyst.commons.model.zapraiserStatus
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ExchangeRates
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.MempoolExchangeRates
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.AccountInvoiceMaker
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MyOrders
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderDesk
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderPayments
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.myOrders
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.OwnProducts
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.ShopCatalog
 import com.vitorpamplona.amethyst.commons.notices.Bolt12OfferNotice
 import com.vitorpamplona.amethyst.commons.notices.CashuRedeemNotice
 import com.vitorpamplona.amethyst.commons.notices.ConcordNotice
 import com.vitorpamplona.amethyst.commons.notices.EmojiListNotice
 import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
+import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.notices.MarmotNotice
 import com.vitorpamplona.amethyst.commons.notices.NoWalletFound
 import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
@@ -161,6 +171,7 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
@@ -203,6 +214,7 @@ import com.vitorpamplona.quartz.nip60Cashu.token.CashuToken
 import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
 import com.vitorpamplona.quartz.nip90Dvms.contentDiscoveryResponse.DvmContentDiscoveryResponseEvent
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
+import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.podcasts.PodcastBoostagram
 import com.vitorpamplona.quartz.podcasts.PodcastEpisode
 import com.vitorpamplona.quartz.podcasts.PodcastShow
@@ -212,6 +224,7 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.mapNotNullAsync
 import com.vitorpamplona.quartz.utils.plus
+import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
@@ -245,6 +258,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -341,6 +355,14 @@ open class BaseAccountViewModel(
         viewModelScope.launch {
             account.concord.concordJoinFailures.collect { name ->
                 notices.notify(ConcordNotice.JoinNotSaved(name))
+            }
+        }
+
+        if (account.marketStore.lossIsUntold) {
+            viewModelScope.launch {
+                notices.notify(MarketNotice.SavedPaymentsLost)
+                runCatchingCancellable { account.marketStore.toldOfLoss() }
+                    .onFailure { Log.w("AccountViewModel", "Could not note that the buyer was told", it) }
             }
         }
     }
@@ -618,7 +640,15 @@ open class BaseAccountViewModel(
      * otherwise. A public one would e-tag a private rumor id onto public relays.
      */
     fun deleteOwn(note: Note) {
+        val listing = note.event as? ClassifiedsEvent
+        if (listing != null && !note.isDraft()) return deleteProduct(listing)
         if (note.isPrivateRumor() && note.roomFor(account) == null) deletePrivately(note) else delete(note)
+    }
+
+    /** Deletes an own listing with its variations, which are listings of their own, and unfiles it from the collections. */
+    fun deleteProduct(listing: ClassifiedsEvent) {
+        val shown = (listOf(listing) + ShopCatalog.variationsOf(listing)).map { LocalCache.getOrCreateNote(it) }
+        launchHidingDeleted(shown) { shown + OwnProducts.of(account).delete(listing).map { LocalCache.getOrCreateNote(it) } }
     }
 
     /**
@@ -3561,6 +3591,39 @@ open class BaseAccountViewModel(
                 DvmSentRequest(LocalCache.getOrCreateNote(it), pubkeyHex, account.relaysForDvmRequest(dvm))
             }
         }
+
+    /** The bitcoin price for marketplace checkouts, kept a few minutes. Asks the network only when read. */
+    val exchangeRates: ExchangeRates by lazy { MempoolExchangeRates(host.lnurlTransport) }
+
+    /** Pays marketplace orders and sends their receipts. */
+    val orderPayments: OrderPayments by lazy { account.orderPayments(host.lnurlTransport) }
+
+    /** Sends what the user does to their orders. On the account's scope: a send outlives its screen. */
+    val orderDesk: OrderDesk by lazy {
+        OrderDesk(account.orderBook, account.orderActions, orderPayments, AccountInvoiceMaker(account, host.lnurlTransport), account.scope + Dispatchers.Default)
+    }
+
+    /** The user's orders, without those of people they blocked. */
+    val myOrders: StateFlow<MyOrders> by lazy {
+        account.orderBook
+            .myOrders(account.hiddenUsers.flow.map { it.hiddenUsers })
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MyOrders())
+    }
+
+    /** How many orders wait for the user. */
+    val ordersNeedingMe: StateFlow<Int> by lazy {
+        myOrders.map { it.needsMe }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+    }
+
+    /** Whether the user has something for sale, so that the seller's side is worth showing. */
+    val sellsSomething: StateFlow<Boolean> by lazy {
+        LocalCache
+            .observeEvents<ClassifiedsEvent>(Filter(kinds = listOf(ClassifiedsEvent.KIND), authors = listOf(account.signer.pubKey)))
+            .map { it.isNotEmpty() }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    }
 
     /**
      * Pays [bolt11] through the payment order ([InvoicePayments]), or through [only] alone when

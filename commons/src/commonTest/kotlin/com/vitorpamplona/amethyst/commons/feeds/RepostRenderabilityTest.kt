@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.feeds
 
+import com.vitorpamplona.amethyst.commons.home.dal.HomeNewThreadFeedFilter
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
@@ -61,6 +62,21 @@ class RepostRenderabilityTest {
         // Conservative: with no `k` tag we cannot prove the inner kind is unknown, so keep it.
         val event = genericRepost(arrayOf(arrayOf("e", boostedEventId)))
         assertTrue(event.isRenderableRepost())
+    }
+
+    @Test
+    fun hidesAnOrderMessage() {
+        // Open Markets' orders are unsigned kind 16 messages unwrapped from a gift wrap: as a
+        // repost, a buyer's payment request would show on Home.
+        val tags = arrayOf(arrayOf("p", pubKey), arrayOf("type", "2"), arrayOf("order", "o1"), arrayOf("amount", "21000"))
+        val order = EventFactory.create<Event>(id, pubKey, createdAt, 16, tags, "Pay please", "")
+        val receipt = EventFactory.create<Event>(id, pubKey, createdAt, 17, tags, "", "")
+        listOf(order, receipt).forEach {
+            assertFalse(it.isRenderableRepost(), "kind ${it.kind}")
+            assertFalse(HomeNewThreadFeedFilter.isThreadKind(it), "kind ${it.kind} on Home")
+        }
+        // Signed, the same kind is an ordinary repost.
+        assertTrue(HomeNewThreadFeedFilter.isThreadKind(genericRepost(arrayOf(arrayOf("e", boostedEventId)))))
     }
 
     @Test

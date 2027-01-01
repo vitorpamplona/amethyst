@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.products
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,7 +64,10 @@ fun ProductsScreen(
     DisappearingScaffold(
         isInvertedLayout = false,
         topBar = {
-            ProductsTopBar(accountViewModel, nav)
+            Column {
+                ProductsTopBar(accountViewModel, nav)
+                MarketplaceFilters(accountViewModel, nav)
+            }
         },
         bottomBar = {
             AppBottomBar(Route.Products, nav, accountViewModel) { route ->

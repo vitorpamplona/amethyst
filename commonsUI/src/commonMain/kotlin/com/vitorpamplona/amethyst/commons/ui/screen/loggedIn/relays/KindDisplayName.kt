@@ -193,6 +193,7 @@ import com.vitorpamplona.amethyst.commons.resources.kind_zap_goals
 import com.vitorpamplona.amethyst.commons.resources.kind_zap_poll
 import com.vitorpamplona.amethyst.commons.resources.kind_zap_req
 import com.vitorpamplona.amethyst.commons.resources.kind_zaps
+import com.vitorpamplona.amethyst.commons.resources.market_kind_inactive_listing
 import com.vitorpamplona.amethyst.commons.resources.slash_command_label
 import com.vitorpamplona.amethyst.commons.resources.slash_commands_title
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
@@ -351,6 +352,7 @@ import com.vitorpamplona.quartz.nip94FileMetadata.FileMetadataEvent
 import com.vitorpamplona.quartz.nip96FileStorage.config.FileServersEvent
 import com.vitorpamplona.quartz.nip98HttpAuth.HTTPAuthorizationEvent
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
+import com.vitorpamplona.quartz.nip99Classifieds.InactiveClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.review.ProductReviewEvent
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.ShippingOptionEvent
@@ -430,6 +432,7 @@ fun kindDisplayName(kind: Int): StringResource? =
         ChatMessageEvent.KIND -> Res.string.kind_dm_message
         DmRelayListEvent.KIND -> Res.string.kind_dm_relays
         ClassifiedsEvent.KIND -> Res.string.kind_classifieds
+        InactiveClassifiedsEvent.KIND -> Res.string.market_kind_inactive_listing
         ProductCollectionEvent.KIND -> Res.string.kind_product_collection
         ShippingOptionEvent.KIND -> Res.string.kind_shipping_option
         ProductReviewEvent.KIND -> Res.string.kind_product_review

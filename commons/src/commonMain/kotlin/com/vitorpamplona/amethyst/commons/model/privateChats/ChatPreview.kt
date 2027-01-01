@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.privateChats
 
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderMessageSummary
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
@@ -31,6 +32,7 @@ import com.vitorpamplona.quartz.nip51Lists.PrivateTagArrayEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.seals.SealEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 
 /**
  * True when this event's `content` field holds ciphertext instead of readable text.
@@ -94,6 +96,11 @@ sealed interface ChatPreview {
         val subject: String,
     ) : ChatPreview
 
+    /** An Open Markets order message: its content is a note at best, so the row says what it did. */
+    data class Order(
+        val summary: OrderMessageSummary,
+    ) : ChatPreview
+
     /** Encrypted, decryptable by this account, plaintext not available yet. */
     data object Decrypting : ChatPreview
 
@@ -122,6 +129,8 @@ fun chatPreviewOf(
     if (event == null) return ChatPreview.Missing
 
     if (event.isSubjectOnlyChatMessage()) return ChatPreview.SubjectChange(event.subject() ?: "")
+
+    if (event is OrderMessageEvent) return ChatPreview.Order(OrderMessageSummary.of(event))
 
     if (!event.hasEncryptedContent()) return ChatPreview.Body(decrypted ?: event.content)
 

@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.cashu
 
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.takingToken
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.service.http.MintNotReachedException
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpException
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpResponse
@@ -111,6 +113,35 @@ class CashuUnsavedClaimsTest {
             assertEquals(mapOf("t" to claim), store.claims)
             claiming { ok }
             assertTrue(store.claims.isEmpty())
+        }
+
+    /** A token asked of [mint], as the wallet does it. */
+    private suspend fun tokenFrom(answer: suspend () -> MintHttpResponse) =
+        unsaved.takingToken(mint) {
+            unsaved.track {
+                unsaved.stake("t", claim.copy(kind = CashuUnsavedClaims.SEND_TOKEN))
+                unsaved.noting(Mint(answer)).postJson("$mint/v1/swap", "{}").body
+            }
+        }
+
+    @Test
+    fun anOldTokenWithoutAnAnswerSaysNothingAboutTheNextOne() =
+        runTest {
+            store.claims = mapOf("old" to CashuUnsavedClaim(mint, 9, CashuUnsavedClaims.SEND_TOKEN))
+            assertFailsWith<UserNoticeException> { tokenFrom { throw refused } }
+            assertFailsWith<UserNoticeException> { tokenFrom { throw MintNotReachedException(IOException("offline")) } }
+            assertFailsWith<UserNoticeException>("it never asked the mint") { unsaved.takingToken(mint) { error("Insufficient balance") } }
+            assertEquals(setOf("old"), store.claims.keys)
+        }
+
+    @Test
+    fun aTokenThatMayHaveBeenMadeIsNeverCalledUnpaid() =
+        runTest {
+            assertFailsWith<IOException> { tokenFrom { throw IOException("no answer") } }
+            // The same ecash again, with the claim of the first try still there.
+            assertFailsWith<IOException> { tokenFrom { throw IOException("no answer") } }
+            assertFailsWith<MintHttpException> { tokenFrom { throw MintHttpException(500, "broken", null, "broken") } }
+            assertEquals("{}", tokenFrom { ok })
         }
 
     @Test

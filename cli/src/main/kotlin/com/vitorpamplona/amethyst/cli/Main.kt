@@ -102,6 +102,7 @@ import com.vitorpamplona.amethyst.cli.commands.NsiteCommands
 import com.vitorpamplona.amethyst.cli.commands.NwcCommands
 import com.vitorpamplona.amethyst.cli.commands.OfferCommands
 import com.vitorpamplona.amethyst.cli.commands.OnchainCommands
+import com.vitorpamplona.amethyst.cli.commands.OrderCommands
 import com.vitorpamplona.amethyst.cli.commands.OtsCommands
 import com.vitorpamplona.amethyst.cli.commands.OutboxCommand
 import com.vitorpamplona.amethyst.cli.commands.PaymentTargetsCommand
@@ -117,6 +118,7 @@ import com.vitorpamplona.amethyst.cli.commands.RelayMembershipCommands
 import com.vitorpamplona.amethyst.cli.commands.RelayProbeCommand
 import com.vitorpamplona.amethyst.cli.commands.ReleasesCommands
 import com.vitorpamplona.amethyst.cli.commands.ReportCommand
+import com.vitorpamplona.amethyst.cli.commands.ReviewCommands
 import com.vitorpamplona.amethyst.cli.commands.ScheduleCommands
 import com.vitorpamplona.amethyst.cli.commands.SearchCommand
 import com.vitorpamplona.amethyst.cli.commands.ServeCommand
@@ -348,6 +350,8 @@ internal val NESTED_GROUPS =
         "calendar event",
         "catallax arbiter",
         "catallax task",
+        "classified collection",
+        "classified shipping",
         "cashu maintenance",
         "cashu mint",
         "cashu mint-rec",
@@ -883,12 +887,20 @@ private suspend fun dispatch(
             CatallaxCommands.dispatch(dataDir, tail)
         }
 
+        "order" -> {
+            OrderCommands.dispatch(dataDir, tail)
+        }
+
         "workout" -> {
             WorkoutCommand.dispatch(dataDir, tail)
         }
 
         "classified" -> {
             ClassifiedCommand.dispatch(dataDir, tail)
+        }
+
+        "review" -> {
+            ReviewCommands.dispatch(dataDir, tail)
         }
 
         "music" -> {
@@ -1030,7 +1042,7 @@ private val VERB_LIST =
         |               llamagarden git
         |  http:        curl http-auth
         |  content:     nest live calendar geocache relay-member badge community article highlight wiki
-        |               goal catallax workout classified market p2p music webbookmark report label
+        |               goal catallax workout classified order review market p2p music webbookmark report label
         |               user-status
         |               edit poll dvm app bookmark pin list pack interest
         |  releases:    releases software
@@ -1560,7 +1572,13 @@ private fun usageText(): String =
         |  catallax task create|edit|move|show|list     … task proposals, where they stand
         |  catallax bid TASK | catallax conclude TASK   … a worker's bid, the arbiter's ruling
         |  workout log|list|stats                       workout records and the My Fitness totals
-        |  classified publish|edit|status|list|show     NIP-99 classified listings
+        |  order quote|place|list|show                  Open Markets orders, private like DMs
+        |  order request|status|ship ORDER              … the seller's side of one
+        |  order pay|receipt|cancel ORDER               … paying it, telling the seller, calling it off
+        |  classified publish|edit|status|delete        NIP-99 classified listings and their variations
+        |  classified list|show                         a shop's listings
+        |  classified collection|shipping|payment       a shop's collections, shipping and payment choice
+        |  review write|list|delete                     reviews of products and sellers
         |  market list|bids                             NIP-15 stalls, products and auctions (read only)
         |  p2p list                                     NIP-69 peer-to-peer orders (read only)
         |  webbookmark save|list|delete                 NIP-B0 web bookmarks

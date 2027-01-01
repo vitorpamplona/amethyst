@@ -69,6 +69,7 @@ import com.vitorpamplona.quartz.nip28PublicChat.message.ChannelMessageEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.Log
@@ -158,7 +159,8 @@ class SystemNotificationAutoDispatcher(
         val eid = event.id
         // Fast-path rejections — cheapest first.
         val isRelayGroupChat = NotificationFeedFilter.isRelayGroupChatKind(event)
-        if (event.kind !in NotificationKinds.SUBSCRIPTION_KINDS && !isRelayGroupChat) {
+        // By type: a signed kind 17 is a reaction to a web page, not an order's receipt.
+        if (event.kind !in NotificationKinds.SUBSCRIPTION_KINDS && !isRelayGroupChat && event !is OrderMessageEvent) {
             // Skip logging: most events aren't notification kinds and would spam.
             return
         }
@@ -276,6 +278,8 @@ class SystemNotificationAutoDispatcher(
 
     private fun notifKindFor(event: Event): NotifKind? =
         when (event) {
+            is OrderMessageEvent -> NotifKind.DM
+
             is ReactionEvent -> NotifKind.REACTION
 
             is RepostEvent, is GenericRepostEvent -> NotifKind.REPOST

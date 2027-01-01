@@ -20,13 +20,31 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.search
 
+import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.relayClient.event.loaders.filterMissingAddressables
 import com.vitorpamplona.amethyst.commons.relayClient.event.loaders.potentialRelaysToFindAddress
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
+import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
+import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
 import com.vitorpamplona.quartz.utils.mapOfSet
+
+/**
+ * Where to look for a searched [address]: where it may be found, and [default] as well. Its hints
+ * and its author's outbox go stale, and somebody who pasted a link has nothing else on the screen.
+ * A repository stays where its own relays are: a private one must not be named elsewhere.
+ */
+private fun relaysToSearch(
+    cache: ICacheProvider,
+    note: AddressableNote,
+    default: Set<NormalizedRelayUrl>,
+): Set<NormalizedRelayUrl> {
+    val likely = potentialRelaysToFindAddress(cache, note)
+    val isRepository = note.address.kind == GitRepositoryEvent.KIND || note.address.kind == GitRepositoryStateEvent.KIND
+    return if (isRepository) likely.ifEmpty { default } else likely + default
+}
 
 fun filterByAddress(
     cache: ICacheProvider,
@@ -38,7 +56,7 @@ fun filterByAddress(
     val list =
         mapOfSet {
             if (note.event == null) {
-                potentialRelaysToFindAddress(cache, note).ifEmpty { default }.forEach { relayUrl ->
+                relaysToSearch(cache, note, default).forEach { relayUrl ->
                     add(relayUrl, note.address)
                 }
             }

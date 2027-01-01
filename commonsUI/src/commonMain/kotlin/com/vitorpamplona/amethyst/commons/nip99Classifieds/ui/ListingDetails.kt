@@ -37,9 +37,19 @@ import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.MarketFactLine
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.MarketSpec
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.MarketSpecs
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.acknowledges
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.knownCondition
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.normalized
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.packageDimensions
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.packageWeight
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.classifieds_condition
+import com.vitorpamplona.amethyst.commons.resources.classifieds_condition_fair
+import com.vitorpamplona.amethyst.commons.resources.classifieds_condition_good
+import com.vitorpamplona.amethyst.commons.resources.classifieds_condition_like_new
+import com.vitorpamplona.amethyst.commons.resources.classifieds_condition_new
+import com.vitorpamplona.amethyst.commons.resources.market_dimensions
+import com.vitorpamplona.amethyst.commons.resources.market_weight
 import com.vitorpamplona.amethyst.commons.resources.marketplace_in_stock
 import com.vitorpamplona.amethyst.commons.resources.open_markets_digital
 import com.vitorpamplona.amethyst.commons.resources.open_markets_in_collection
@@ -51,6 +61,7 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
+import com.vitorpamplona.quartz.nip99Classifieds.tags.ConditionTag
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -62,6 +73,11 @@ private class ListingDetailsState(
     /** Positive stock only: zero is the "Sold out" badge, absent is untracked. */
     val inStock: Int?,
     val isDigital: Boolean,
+    val condition: ConditionTag.CONDITION?,
+    /** A condition outside NIP-99's own four, as the seller wrote it. */
+    val conditionText: String?,
+    val weight: String?,
+    val dimensions: String?,
     val specs: ImmutableList<MarketSpec>,
     val collections: ImmutableList<Address>,
 ) {
@@ -75,6 +91,10 @@ private class ListingDetailsState(
                         ?.coerceAtMost(Int.MAX_VALUE.toLong())
                         ?.toInt(),
                 isDigital = event.productType()?.isDigital() == true,
+                condition = event.knownCondition(),
+                conditionText = event.condition()?.trim()?.ifEmpty { null },
+                weight = event.packageWeight(),
+                dimensions = event.packageDimensions(),
                 specs = event.specs().map { MarketSpec(it.key, it.value) }.toImmutableList(),
                 collections =
                     event
@@ -89,7 +109,7 @@ private class ListingDetailsState(
 
 /**
  * The Open Markets parts of a listing's own page: stock, whether it is a digital good, its
- * specifications, the collections it files itself under, and every way it ships.
+ * condition, weight and size, its specifications, the collections it files itself under, and every way it ships.
  */
 @Composable
 fun ClassifiedsOpenMarketsDetails(
@@ -106,10 +126,26 @@ fun ClassifiedsOpenMarketsDetails(
         state.inStock?.let { MarketFactLine(MaterialSymbols.Storefront, pluralStringRes(Res.plurals.marketplace_in_stock, it, it)) }
         if (state.isDigital) MarketFactLine(MaterialSymbols.Download, stringRes(Res.string.open_markets_digital))
         state.collections.forEach { CollectionLine(it, event, accountViewModel, nav) }
+        val condition = state.condition?.let { stringRes(it.label()) } ?: state.conditionText
+        if (condition != null || state.weight != null || state.dimensions != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                condition?.let { OpenMarketsFactRow(stringRes(Res.string.classifieds_condition), it) }
+                state.weight?.let { OpenMarketsFactRow(stringRes(Res.string.market_weight), it) }
+                state.dimensions?.let { OpenMarketsFactRow(stringRes(Res.string.market_dimensions), it) }
+            }
+        }
         MarketSpecs(state.specs)
         ListingShippingSection(event, accountViewModel, nav)
     }
 }
+
+private fun ConditionTag.CONDITION.label() =
+    when (this) {
+        ConditionTag.CONDITION.NEW -> Res.string.classifieds_condition_new
+        ConditionTag.CONDITION.USED_LIKE_NEW -> Res.string.classifieds_condition_like_new
+        ConditionTag.CONDITION.USED_GOOD -> Res.string.classifieds_condition_good
+        ConditionTag.CONDITION.USED_FAIR -> Res.string.classifieds_condition_fair
+    }
 
 /**
  * "In <collection>", opening it; nothing until the collection has loaded with a name, and nothing

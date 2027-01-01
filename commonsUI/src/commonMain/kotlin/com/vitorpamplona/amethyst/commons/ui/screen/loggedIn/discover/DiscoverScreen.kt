@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -54,7 +53,10 @@ import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
 import com.vitorpamplona.amethyst.commons.model.navigation.DiscoverTab
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.nip23LongContent.ui.NewArticleButton
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ListingFeedEmpty
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ListingGridCells
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.NewProductButton
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.discover_chat
@@ -375,7 +377,14 @@ private fun RenderDiscoverFeed(
     ) { state ->
         when (state) {
             is FeedState.Empty -> {
-                FeedEmpty(feedContentState::invalidateData)
+                // The grid is the marketplace tab; the filter is the one all of Discover's tabs share.
+                val filter by accountViewModel.account.settings.defaultDiscoveryFollowList
+                    .collectAsStateWithLifecycle()
+                ListingFeedEmpty(
+                    filter = filter,
+                    onShowAll = { accountViewModel.account.settings.changeDefaultDiscoveryFollowList(TopFilter.Global) },
+                    onRefresh = feedContentState::invalidateData,
+                )
             }
 
             is FeedState.FeedError -> {
@@ -525,7 +534,7 @@ private fun DiscoverFeedColumnsLoaded(
 
     LazyVerticalGrid(
         modifier = Modifier.keyboardScrollable(listState),
-        columns = GridCells.Fixed(2),
+        columns = ListingGridCells,
         contentPadding = rememberFeedContentPadding(FeedPadding),
         state = listState,
     ) {
@@ -540,10 +549,6 @@ private fun DiscoverFeedColumnsLoaded(
                     nav = nav,
                 )
             }
-
-            HorizontalDivider(
-                thickness = DividerThickness,
-            )
         }
     }
 }

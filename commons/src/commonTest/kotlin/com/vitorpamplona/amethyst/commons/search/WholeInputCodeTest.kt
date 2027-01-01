@@ -63,4 +63,15 @@ class WholeInputCodeTest {
         // Hex is deliberately out of scope: it is ambiguous between a key and an event id.
         assertNull(wholeInputNip19("a".repeat(64)))
     }
+
+    @Test
+    fun aLinkPastedAfterTheScreensOwnFilterReplacesIt() {
+        assertEquals(NOTE, linkPastedAfter("kind:classified ", "kind:classified $NOTE"))
+        assertEquals(NOTE, linkPastedAfter("kind:classified ", "kind:classified nostr:$NOTE "))
+        // Words, a person, a filter of the reader's own: left as typed.
+        listOf("kind:classified mug", "kind:classified $NPUB", "kind:classified mug $NOTE", "kind:classified to:$NOTE", "kind:article $NOTE", NOTE, "").forEach {
+            assertEquals(it, linkPastedAfter("kind:classified ", it))
+        }
+        assertEquals("kind:classified $NOTE", linkPastedAfter(null, "kind:classified $NOTE"))
+    }
 }

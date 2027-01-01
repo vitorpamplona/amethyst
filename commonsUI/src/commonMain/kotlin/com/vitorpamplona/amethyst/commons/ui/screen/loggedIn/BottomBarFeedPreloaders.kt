@@ -280,6 +280,8 @@ private fun PreloadFor(
         NavBarItem.BLOSSOM_DATA,
         NavBarItem.EMOJI_PACKS,
         NavBarItem.WALLET,
+        // Orders come in the account's own private messages.
+        NavBarItem.MY_ORDERS,
         NavBarItem.NOSTR_SIGNER,
         NavBarItem.FAVORITE_ALGO_FEEDS,
         NavBarItem.SETTINGS,

@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.nip15Marketplace
 
+import com.vitorpamplona.amethyst.commons.util.formatDecimal
+import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.log10
@@ -64,13 +66,117 @@ private fun formatSubUnit(value: Double): String {
     return if (fraction.isEmpty()) "0" else "0.$fraction"
 }
 
+private val SATS_NAMES = setOf("sat", "sats", "satoshi", "satoshis")
+
 /** The currency as a buyer reads it: `sat`/`sats` (any case) as "sats", codes upper-cased. */
 fun marketCurrencyLabel(currency: String?): String? {
     val code = currency?.trim()?.ifEmpty { null } ?: return null
-    return if (code.equals("sat", ignoreCase = true) || code.equals("sats", ignoreCase = true)) "sats" else code.uppercase()
+    return if (code.lowercase() in SATS_NAMES) "sats" else code.uppercase()
 }
 
-/** "2100 sats", "12.50 USD", or the bare amount when the currency is unknown. */
+private val PLAIN_AMOUNT = Regex("""^(\d*)(?:\.(\d*))?$""")
+
+/**
+ * [plain], a decimal written with a dot ("149999.5"), the way the reader's locale writes numbers:
+ * "149,999.50" in English, "149.999,50" in German. Every digit is kept, because it works on the
+ * text and never on a Double, but zeros that say nothing are dropped ("10.00" is "10"). With
+ * [asMoney] a lone decimal gets its second digit ("12.5" is "12.50"). Null when [plain] is not
+ * such a decimal.
+ */
+private fun localizeAmount(
+    plain: String,
+    asMoney: Boolean,
+): String? {
+    val match = PLAIN_AMOUNT.matchEntire(plain.trim()) ?: return null
+    val (whole, decimals) = match.destructured
+    if (whole.isEmpty() && decimals.isEmpty()) return null
+    val fraction = decimals.trimEnd('0').let { if (asMoney && it.length == 1) it + "0" else it }
+    val digits = whole.trimStart('0').ifEmpty { "0" }
+    // Past a Long nothing groups it, and nothing is sold for it.
+    val grouped = digits.toLongOrNull()?.let { formatGrouped(it) } ?: digits
+    if (fraction.isEmpty()) return grouped
+    // The locale's own mark and digits, read off a number it formats.
+    val mark = formatDecimal(0.5, 1, 1).drop(1).dropLast(1).ifEmpty { "." }
+    return grouped + mark + fraction.map { formatGrouped(it.digitToInt().toLong()) }.joinToString("")
+}
+
+/** A currency people write with two decimals: everything but Bitcoin's units. */
+private fun isMoney(label: String?) = label != "BTC" && label != "sats"
+
+/**
+ * A price exactly as its seller wrote it, with the locale's digit grouping: "149,999 USD",
+ * "0.00000001 BTC", "2,100 sats". An amount that is not a plain number is shown as written: with
+ * its currency when it holds a digit ("1000,00 EUR"), alone when it is words ("Ask me", "Free").
+ */
+fun formatMarketPrice(
+    amount: String,
+    currency: String?,
+): String {
+    val label = marketCurrencyLabel(currency)
+    val written = amount.trim()
+    val number = localizeAmount(written, isMoney(label))
+    return when {
+        label == null -> number ?: written
+        number != null -> "$number $label"
+        written.none { it.isDigit() } || written.contains(label, ignoreCase = true) -> written
+        else -> "$written $label"
+    }
+}
+
+/** What a price is for, when it is not the whole thing: 20 USD an hour. */
+enum class PriceFrequency {
+    HOUR,
+    DAY,
+    WEEK,
+    MONTH,
+    YEAR,
+}
+
+/** NIP-99's frequency as a listing page says it. */
+sealed interface PricePeriod {
+    /** One this app has words for. */
+    data class Known(
+        val frequency: PriceFrequency,
+    ) : PricePeriod
+
+    /** The seller's own words: "request", "slice". */
+    data class Written(
+        val text: String,
+    ) : PricePeriod
+}
+
+private val FREQUENCIES =
+    mapOf(
+        "hour" to PriceFrequency.HOUR,
+        "hourly" to PriceFrequency.HOUR,
+        "day" to PriceFrequency.DAY,
+        "daily" to PriceFrequency.DAY,
+        "week" to PriceFrequency.WEEK,
+        "weekly" to PriceFrequency.WEEK,
+        "month" to PriceFrequency.MONTH,
+        "monthly" to PriceFrequency.MONTH,
+        "year" to PriceFrequency.YEAR,
+        "yearly" to PriceFrequency.YEAR,
+        "annual" to PriceFrequency.YEAR,
+        "annually" to PriceFrequency.YEAR,
+    )
+
+/** How sellers in the wild say a price is paid once, which is what a price without a period means. */
+private val PAID_ONCE = setOf("fixed", "once", "one time", "one-time", "one_time", "onetime", "none")
+
+/**
+ * What a price's frequency says, or null when it says nothing: absent, paid once, or a bare
+ * number some clients write there.
+ */
+fun pricePeriod(frequency: String?): PricePeriod? {
+    val text = frequency?.trim()?.removePrefix("/")?.trim() ?: return null
+    if (text.none { it.isLetter() }) return null
+    val word = text.lowercase().removePrefix("per ").trim()
+    if (word in PAID_ONCE) return null
+    return FREQUENCIES[word]?.let { PricePeriod.Known(it) } ?: PricePeriod.Written(text)
+}
+
+/** "2,100 sats", "12.50 USD", or the bare amount when the currency is unknown. */
 fun formatMarketPrice(
     amount: Double,
     currency: String?,
@@ -78,5 +184,6 @@ fun formatMarketPrice(
     val label = marketCurrencyLabel(currency)
     // Bitcoin is priced in fractions cents would erase: 1.2345 BTC is not "1.23".
     val number = if (label == "BTC") formatBitcoinAmount(amount) else formatMarketAmount(amount)
-    return if (label == null) number else "$number $label"
+    val shown = localizeAmount(number, isMoney(label)) ?: number
+    return if (label == null) shown else "$shown $label"
 }

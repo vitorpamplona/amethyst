@@ -45,12 +45,15 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.ShippingLimit
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.countriesSummary
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.countryCodes
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.normalized
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.pendingShippingCost
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.shippingCost
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.shippingNameFromD
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.toShippingDuration
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.classifieds_status_sold
+import com.vitorpamplona.amethyst.commons.resources.market_shipping_cost_by_seller
+import com.vitorpamplona.amethyst.commons.resources.market_shipping_not_loaded
 import com.vitorpamplona.amethyst.commons.resources.marketplace_shipping
 import com.vitorpamplona.amethyst.commons.resources.marketplace_shipping_free
 import com.vitorpamplona.amethyst.commons.resources.open_markets_collection_shipping
@@ -112,11 +115,12 @@ fun ListingStatusBadge(status: ListingStatus) {
     MarketBadge(stringRes(label), warning = status.gone)
 }
 
-/** "15 USD", "Free", "+5 USD", "10 USD + 5 EUR". */
+/** "15 USD", "Free", "+5 USD", "10 USD + 5 EUR", "Cost set by the seller". */
 @Composable
 fun shippingCostText(cost: ShippingCost): String =
     when (cost) {
         ShippingCost.Free -> stringRes(Res.string.marketplace_shipping_free)
+        is ShippingCost.SetBySeller -> stringRes(Res.string.market_shipping_cost_by_seller)
         is ShippingCost.Priced -> cost.text
         is ShippingCost.Surcharge -> stringRes(Res.string.open_markets_surcharge, cost.extra)
         is ShippingCost.Split -> stringRes(Res.string.open_markets_cost_split, cost.option, cost.extra)
@@ -289,8 +293,8 @@ private fun CollectionsShipping(
         if (collection == null) {
             ShippingLine(
                 title = stringRes(Res.string.open_markets_collection_shipping),
-                details = shippingNameFromD(ref.address.dTag)?.let { stringRes(Res.string.open_markets_via_collection, it) },
-                cost = shippingCost(null, ref.extra, currency)?.let { shippingCostText(it) },
+                details = listOfNotNull(shippingNameFromD(ref.address.dTag)?.let { stringRes(Res.string.open_markets_via_collection, it) }, stringRes(Res.string.market_shipping_not_loaded)).joinToString(" · "),
+                cost = pendingShippingCost(ref.extra, currency)?.let { shippingCostText(it) },
                 onClick = null,
             )
             CollectionsShipping(collections, index + 1, seen, currency, accountViewModel, nav)
@@ -337,18 +341,19 @@ fun ShippingOptionRow(
         if (option == null) {
             ShippingLine(
                 title = shippingNameFromD(address.dTag) ?: stringRes(Res.string.open_markets_unnamed_shipping_option),
-                details = via,
-                cost = shippingCost(null, extra, productCurrency)?.let { shippingCostText(it) },
+                details = listOfNotNull(stringRes(Res.string.market_shipping_not_loaded), via).joinToString(" · "),
+                cost = pendingShippingCost(extra, productCurrency)?.let { shippingCostText(it) },
                 onClick = null,
             )
         } else {
             val row = remember(option, extra, productCurrency) { ShippingRowFacts.from(option, extra, productCurrency) }
             val service = shippingServiceText(row.service)
             val duration = row.duration?.let { shippingDurationText(it) }
+            val extraToPay = (row.cost as? ShippingCost.SetBySeller)?.extra?.let { stringRes(Res.string.open_markets_surcharge, it) }
             ShippingLine(
                 title = row.title ?: stringRes(Res.string.open_markets_unnamed_shipping_option),
-                details = listOfNotNull(service, duration, row.countries, via).joinToString(" · ").ifEmpty { null },
-                cost = row.cost?.let { shippingCostText(it) },
+                details = listOfNotNull(extraToPay, service, duration, row.countries, via).joinToString(" · ").ifEmpty { null },
+                cost = shippingCostText(row.cost),
                 onClick = { optionNote?.let { routeFor(it, accountViewModel.account) }?.let { nav.nav(it) } },
             )
         }
@@ -362,7 +367,7 @@ private class ShippingRowFacts(
     val service: String?,
     val duration: ShippingDuration?,
     val countries: String?,
-    val cost: ShippingCost?,
+    val cost: ShippingCost,
 ) {
     companion object {
         fun from(
