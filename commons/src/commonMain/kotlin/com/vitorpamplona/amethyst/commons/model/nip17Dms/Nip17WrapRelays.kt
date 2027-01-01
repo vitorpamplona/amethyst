@@ -104,6 +104,22 @@ object Nip17WrapRelays {
         return Nip17WrapRelaySet(hints, if (hints.isEmpty()) Nip17WrapRelaySource.NONE else Nip17WrapRelaySource.HINTS)
     }
 
+    /**
+     * The relays of ours that [resolve] also dials in someone else's list: [myRelays] plus our own
+     * kind:10050. A local or LAN relay in a peer's kind:10050 counts only when it is in this set.
+     */
+    fun mine(
+        cache: EventCache,
+        me: HexKey,
+        myRelays: Set<NormalizedRelayUrl>,
+    ): Set<NormalizedRelayUrl> =
+        myRelays +
+            cache
+                .getUserIfExists(me)
+                ?.dmInboxRelayList()
+                ?.allRelays()
+                .orEmpty()
+
     /** [resolve] reduced to the recipient's kind:10050: empty, so nothing is sent, without one. */
     fun strict(set: Nip17WrapRelaySet): Nip17WrapRelaySet = if (set.source == Nip17WrapRelaySource.KIND_10050) set else Nip17WrapRelaySet(emptySet(), Nip17WrapRelaySource.NONE)
 }

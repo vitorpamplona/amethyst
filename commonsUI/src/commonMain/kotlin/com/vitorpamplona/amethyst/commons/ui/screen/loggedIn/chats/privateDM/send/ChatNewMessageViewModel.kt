@@ -196,10 +196,15 @@ class ChatNewMessageViewModel :
                 } else {
                     val flow =
                         combine(dmRelayListNoteFlows) { dmRelayListNotes ->
+                            // The same rule as the wrap routing: a peer's local or LAN DM relay
+                            // counts when it is one of ours too (a home relay, a test rig).
+                            val mine =
+                                accountViewModel.account.broadcaster.planner
+                                    .myRelaysForPeersDmInbox()
                             dmRelayListNotes
                                 .mapNotNull { noteState ->
                                     val noteEvent = noteState.note.event as? DmRelayListEvent
-                                    if (noteEvent == null || noteEvent.dialableRelays().isEmpty()) {
+                                    if (noteEvent == null || noteEvent.dialableRelays(mine).isEmpty()) {
                                         noteState.note.author
                                     } else {
                                         null

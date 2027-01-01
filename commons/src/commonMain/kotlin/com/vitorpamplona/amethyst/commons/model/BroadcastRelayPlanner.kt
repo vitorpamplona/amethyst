@@ -547,9 +547,17 @@ class BroadcastRelayPlanner(
             cache,
             receiver,
             source.userProfile().pubkeyHex,
-            myRelays = { source.notificationRelays() + source.outboxRelays() },
+            myRelays = ::myGiftWrapRelays,
             notificationRelays = source::notificationRelays,
         )
+
+    private fun myGiftWrapRelays() = source.notificationRelays() + source.outboxRelays()
+
+    /**
+     * The relays of ours that [computeGiftWrapRelays] also dials in a peer's kind:10050, so a check
+     * of whether a peer can be reached agrees with where the wraps go.
+     */
+    fun myRelaysForPeersDmInbox(): Set<NormalizedRelayUrl> = Nip17WrapRelays.mine(cache, source.userProfile().pubkeyHex, myGiftWrapRelays())
 
     /**
      * Where the user's own lists and settings go (kind:3, kind:0 edits aside): their full outbox,
