@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.send
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.BooleanType
 import com.vitorpamplona.amethyst.commons.relayClient.chatDelivery.ChatSendState
@@ -162,10 +163,9 @@ class ChatNewMessageViewModelAttachmentAcceptanceTest {
         }
 
     @Test
-    fun aFreshAttachmentOnlySendSavesARestorableDraftEvenWhenAutoDraftsAreOff() =
+    fun aFreshAttachmentOnlySendSavesARestorableDraft() =
         runBlocking {
             val fixture = fixture()
-            fixture.accountViewModel.settings.uiSettingsFlow.automaticallyCreateDrafts.value = BooleanType.NEVER
             val composer = fixture.composer()
             val upload = upload()
             composer.uploadsWaitingToBeSent = listOf(upload)
@@ -223,7 +223,6 @@ class ChatNewMessageViewModelAttachmentAcceptanceTest {
             val fixture = fixture(client = client, recipients = listOf(firstRecipient, secondRecipient))
             // Each peer needs a DM inbox: an OK only counts from a relay the wrap was routed to.
             fixture.giveDmInboxes(firstRecipient, secondRecipient)
-            fixture.accountViewModel.settings.uiSettingsFlow.automaticallyCreateDrafts.value = BooleanType.NEVER
             val composer = fixture.composer()
             val firstUrl = "https://files.example/first-encrypted-blob"
             val secondUrl = "https://files.example/second-encrypted-blob"
@@ -298,6 +297,35 @@ class ChatNewMessageViewModelAttachmentAcceptanceTest {
                     .currentFor(secondMessageId)
                     ?.isFullyAccepted == true,
             )
+        }
+
+    @Test
+    fun withAutoDraftsOffAnOpenedDraftIsNotRepublishedButIsDeletedOnceDelivered() =
+        runBlocking {
+            val recipient = KeyPair()
+            val client = CapturingClient()
+            val fixture = fixture(client = client, recipients = listOf(recipient))
+            fixture.giveDmInboxes(recipient)
+            val composer = fixture.composer()
+            val draftTag = composer.draftTag.current
+            // A draft saved earlier, then opened from Drafts after the user turned drafts off.
+            accountDraft(fixture.account, draftTag)
+            val opened = assertIs<DraftWrapEvent>(assertNotNull(savedDraft(fixture.account, draftTag)).event)
+            fixture.accountViewModel.settings.uiSettingsFlow.automaticallyCreateDrafts.value = BooleanType.NEVER
+            composer.message.setTextAndPlaceCursorAtEnd("sent from an old draft")
+
+            composer.sendPostSync()
+
+            withTimeout(10_000) { while (client.published.none { it.event is GiftWrapEvent }) delay(10) }
+            delay(200)
+            assertTrue(client.published.none { it.event is DraftWrapEvent }, "a draft was published although automatic drafts are off")
+            assertDraftSurvives(fixture.account, draftTag)
+            assertEquals(opened.id, savedDraft(fixture.account, draftTag)?.event?.id)
+
+            client.acceptAllGiftWraps()
+            withTimeout(10_000) {
+                while (savedDraft(fixture.account, draftTag)?.event?.let { it is DraftWrapEvent && !it.isDeleted() } == true) delay(10)
+            }
         }
 
     private fun fixture(
@@ -439,6 +467,13 @@ class ChatNewMessageViewModelAttachmentAcceptanceTest {
 
         override fun removeConnectionListener(listener: RelayConnectionListener) {
             listeners -= listener
+        }
+
+        suspend fun acceptAllGiftWraps() {
+            published.filter { it.event is GiftWrapEvent && it.relays.isNotEmpty() }.forEach { publishedEvent ->
+                val relay = FakeRelay(publishedEvent.relays.first())
+                listeners.forEach { it.onIncomingMessage(relay, "", OkMessage.accepted(publishedEvent.event.id)) }
+            }
         }
 
         suspend fun accept(published: PublishedFileWrap) {

@@ -476,9 +476,11 @@ class ChatNewMessageViewModel :
         val account = accountViewModel.account
         val draftToDelete = account.getOrCreateDraftNote(draftTag.current)
         draftNote = draftToDelete
-        sendDraftSync(force = true)
+        // Drafts off means no draft is published, not even for a send. A draft the user opened
+        // from Drafts already exists, and is still deleted once the message is delivered.
+        if (accountViewModel.settings.automaticallyCreateDrafts()) sendDraftSync(force = true)
 
-        val savedDraftId = draftToDelete.event?.id
+        val savedDraftId = (draftToDelete.event as? DraftWrapEvent)?.takeUnless { it.isDeleted() }?.id
         innerSendPost(null) { sentMessageIds ->
             if (savedDraftId != null) {
                 account.scope.launch(Dispatchers.IO) {
@@ -502,7 +504,7 @@ class ChatNewMessageViewModel :
             // An empty composer has no draft to force-save. The guarded completion owns deletion
             // after a send; deleting here could erase an edit made while a remote signer suspends.
             if (!force) account.deleteDraftIgnoreErrors(draftNote)
-        } else if (force || accountViewModel.settings.automaticallyCreateDrafts()) {
+        } else if (accountViewModel.settings.automaticallyCreateDrafts()) {
             innerSendPost(draftTag.current, failOnDraftSaveError = force)
         }
     }

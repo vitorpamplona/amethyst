@@ -48,6 +48,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -108,16 +109,19 @@ class ChatNewMessageViewModelDraftDeliveryTest {
         }
 
     @Test
-    fun anOrdinaryMessageFlushesItsDraftBeforeSendingEvenWhenAutoDraftsAreOff() =
+    fun withAutoDraftsOffASendPublishesNoDraft() =
         runBlocking {
             accountViewModel.settings.uiSettingsFlow.automaticallyCreateDrafts.value = BooleanType.NEVER
-            val composer = composer("save before the first send")
+            val composer = composer("no draft for this one")
+            val draftTag = composer.draftTag.current
 
             composer.sendPostSync()
 
-            val draft = assertIs<DraftWrapEvent>(assertNotNull(composer.draftNote).event)
-            assertFalse(draft.isDeleted())
-            val inner = assertIs<ChatMessageEvent>(accountViewModel.createTempDraftNote(draft)?.event)
-            assertEquals("save before the first send", inner.content)
+            val chat = account.chatroomList.getOrCreatePrivateChatroom(group)
+            withTimeout(10_000) { while (chat.messages.none { it.event is ChatMessageEvent }) delay(10) }
+            delay(200)
+            // The user turned drafts off: the send must not sign and publish one anyway.
+            val saved = account.cache.getAddressableNoteIfExists(DraftWrapEvent.createAddressTag(account.signer.pubKey, draftTag))
+            assertNull(saved?.event, "a draft was published although automatic drafts are off")
         }
 }
