@@ -103,6 +103,16 @@ interface Nip17SendPort {
     suspend fun deliver(result: NIP17Factory.Result)
 
     /**
+     * [deliver], for a send that runs [onSent] once its wraps reach the relay pool. A port that
+     * replaces the sender's failed-bubble retry must carry [onSent] into that retry; the sender
+     * invokes it for this initial delivery after this returns.
+     */
+    suspend fun deliver(
+        result: NIP17Factory.Result,
+        onSent: suspend () -> Unit,
+    ) = deliver(result)
+
+    /**
      * Waits until a relay the other person reads said it has their wrap of [result], which [deliver]
      * only handed over. False when none did in time, or for a port that can't tell.
      */
@@ -146,7 +156,7 @@ class Nip17DmSender(
         // The message shown is the rumor that is wrapped: recipients open it under the same id, and
         // no signer call is spent on it (a rumor travels unsigned).
         val rumor = RumorAssembler.assembleRumor(signer, template)
-        port.showLocally(rumor) { sendMessage(template) }
+        port.showLocally(rumor) { sendMessage(template, onSent) }
         val result =
             try {
                 val difficulty = port.wrapPowDifficulty()
@@ -158,7 +168,7 @@ class Nip17DmSender(
                     NIP17Factory.Result(rumor, mineWrapsCancellably(seals, difficulty))
                 } else {
                     PrivateWraps.sealAndWrap(rumor, rumor.groupMembers(), signer)
-                }.also { port.deliver(it) }
+                }.also { port.deliver(it, onSent) }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 port.markFailed(rumor)

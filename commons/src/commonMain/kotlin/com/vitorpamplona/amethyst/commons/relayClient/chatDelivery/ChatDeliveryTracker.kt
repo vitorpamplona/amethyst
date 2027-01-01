@@ -29,6 +29,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.RelayInsertCo
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlin.concurrent.Volatile
 
 /** Delivery progress of one recipient's gift wrap (NIP-17 DMs). */
@@ -42,8 +43,10 @@ data class RecipientDelivery(
     // k/n count, which describe the OTHER participants.
     val isSelf: Boolean = false,
 ) {
+    // Only a relay this wrap was routed to counts: the client also copies every wrap to the
+    // sender's local relays, whose OK says nothing about whether the recipient can read it.
     val isDelivered: Boolean
-        get() = acceptedRelays.isNotEmpty()
+        get() = acceptedRelays.any { it in targetRelays }
 }
 
 /**
@@ -170,6 +173,10 @@ class ChatDeliveryTracker(
     // pool, keyed by displayed note id. Registered by [markSending] and dropped
     // with the message's flow in [flowForLocked]. Guarded by [lock].
     private val retries = mutableMapOf<HexKey, suspend () -> Unit>()
+
+    // How many [awaitFullyAccepted] calls are suspended on each note id. Such an entry is never
+    // evicted: its waiter holds the flow, and a later OK must still reach it. Guarded by [lock].
+    private val waiters = mutableMapOf<HexKey, Int>()
 
     private val okCollector =
         RelayInsertConfirmationCollector(
@@ -325,11 +332,75 @@ class ChatDeliveryTracker(
             deliveries[noteId]?.value
         }
 
+    /**
+     * Suspends until [noteId] is fully accepted. A note to self has no other recipient, so
+     * [ChatDelivery.isFullyAccepted] never turns true for it; its own copy is then the whole
+     * delivery.
+     */
+    suspend fun awaitFullyAccepted(noteId: HexKey) {
+        val hold = holdUntilAccepted(listOf(noteId))
+        try {
+            hold.await()
+        } finally {
+            hold.release()
+        }
+    }
+
+    /**
+     * Keeps [noteIds] in the window from now on, so a wait that starts later still sees their OKs.
+     * Take it before the messages are sent: an entry with no retry and no waiter can be evicted as
+     * soon as it is sent (rendering bubbles fills the window), and a later wait would then find a
+     * fresh, empty entry that no OK ever fills. [AcceptanceHold.release] gives them back.
+     */
+    fun holdUntilAccepted(noteIds: Collection<HexKey>): AcceptanceHold {
+        val ids = noteIds.distinct()
+        val flows =
+            lock.withLock {
+                ids.map { id ->
+                    waiters[id] = (waiters[id] ?: 0) + 1
+                    flowForLocked(id)
+                }
+            }
+        return AcceptanceHold(ids, flows)
+    }
+
+    /** See [holdUntilAccepted]. */
+    inner class AcceptanceHold internal constructor(
+        private val ids: List<HexKey>,
+        private val flows: List<StateFlow<ChatDelivery?>>,
+    ) {
+        private var released = false
+
+        /** Suspends until every held message is fully accepted. */
+        suspend fun await() {
+            flows.forEach { flow -> flow.first { it != null && (it.isFullyAccepted || it.isSelfOnlyDelivered()) } }
+        }
+
+        /** Lets the held messages be evicted again. Safe to call more than once. */
+        fun release() {
+            lock.withLock {
+                if (released) return
+                released = true
+                ids.forEach { id ->
+                    val left = (waiters[id] ?: 1) - 1
+                    if (left > 0) waiters[id] = left else waiters.remove(id)
+                }
+            }
+        }
+    }
+
+    private fun ChatDelivery.isSelfOnlyDelivered(): Boolean {
+        if (sendState != ChatSendState.SENT) return false
+        val all = recipients ?: return false
+        return all.isNotEmpty() && all.all { it.isSelf && it.isDelivered }
+    }
+
     fun destroy() {
         okCollector.destroy()
         lock.withLock {
             deliveries.clear()
             retries.clear()
+            waiters.clear()
             wrapIndex = emptyMap()
             knownIds = emptySet()
         }
@@ -352,9 +423,10 @@ class ChatDeliveryTracker(
 
                 flow.value =
                     delivery.copy(
-                        // An OK proves the event left the device, whatever the
-                        // send path recorded.
-                        sendState = ChatSendState.SENT,
+                        // Wrap registration and publishing are interleaved. An early OK proves
+                        // this wrap left, not that every recipient has been registered. Only
+                        // markSent may end SENDING; a response still recovers a FAILED send.
+                        sendState = delivery.sendState.afterRelayResponse(),
                         acceptedRelays = delivery.acceptedRelays + relay,
                         rejectedRelays = delivery.rejectedRelays - relay,
                         recipients =
@@ -369,7 +441,12 @@ class ChatDeliveryTracker(
             } else {
                 val flow = deliveries[eventId] ?: return
                 val delivery = flow.value ?: return
-                flow.value = delivery.copy(sendState = ChatSendState.SENT, acceptedRelays = delivery.acceptedRelays + relay, rejectedRelays = delivery.rejectedRelays - relay)
+                flow.value =
+                    delivery.copy(
+                        sendState = delivery.sendState.afterRelayResponse(),
+                        acceptedRelays = delivery.acceptedRelays + relay,
+                        rejectedRelays = delivery.rejectedRelays - relay,
+                    )
             }
         }
     }
@@ -387,7 +464,11 @@ class ChatDeliveryTracker(
             val delivery = flow.value ?: return
             // A relay that already accepted the event (e.g. a resend after AUTH) keeps its tick.
             if (relay in delivery.acceptedRelays) return
-            flow.value = delivery.copy(sendState = ChatSendState.SENT, rejectedRelays = delivery.rejectedRelays + (relay to reason))
+            flow.value =
+                delivery.copy(
+                    sendState = delivery.sendState.afterRelayResponse(),
+                    rejectedRelays = delivery.rejectedRelays + (relay to reason),
+                )
         }
     }
 
@@ -406,10 +487,12 @@ class ChatDeliveryTracker(
             // bubble, so plain insertion order would let scrolling a long chat
             // evict a failed message's retry — leaving a tappable warning glyph
             // that does nothing. Anything still holding a retry is spared until
-            // nothing else is left to drop.
+            // nothing else is left to drop. An awaited entry is never dropped (see [waiters]); the
+            // window grows past its bound instead, by at most the sends still pending.
             val evicted =
-                deliveries.keys.firstOrNull { it !in retries }
-                    ?: deliveries.keys.first()
+                deliveries.keys.firstOrNull { it !in retries && it !in waiters }
+                    ?: deliveries.keys.firstOrNull { it !in waiters }
+                    ?: break
             deliveries.remove(evicted)
             retries.remove(evicted)
             knownIds = knownIds - evicted
@@ -420,6 +503,8 @@ class ChatDeliveryTracker(
     }
 
     companion object {
+        private fun ChatSendState.afterRelayResponse() = if (this == ChatSendState.SENDING) ChatSendState.SENDING else ChatSendState.SENT
+
         // Delivery state is only rendered on recent messages; a bounded window keeps
         // the maps from growing for the whole session.
         private const val MAX_TRACKED = 500

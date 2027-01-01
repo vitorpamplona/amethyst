@@ -31,6 +31,14 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.withKeyDown
 import com.vitorpamplona.amethyst.commons.ui.theme.AmethystPreviewTheme
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
+import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.AfterClass
+import org.junit.BeforeClass
 import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,6 +60,8 @@ class PrivateMessageEditFieldRowUiTest {
                     ChatNewMessageViewModel().also {
                         it.init(accountViewModel)
                         it.toUsers.setTextAndPlaceCursorAtEnd("@recipient")
+                        // Send needs a room, as a picked recipient sets it.
+                        it.room.value = ChatroomKey(persistentSetOf("a".repeat(64)))
                         it.message.setTextAndPlaceCursorAtEnd("gm")
                     }
                 }
@@ -79,5 +89,19 @@ class PrivateMessageEditFieldRowUiTest {
         assertEquals("gm\n", model.message.text.toString())
         compose.waitUntil(timeoutMillis = 5_000) { sent == 1 }
         assertEquals(1, sent)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    companion object {
+        // Setting the room wakes the composer's room collectors, which run on Dispatchers.Main,
+        // and a headless JVM has none. Set for the whole class: the compose rule closes its
+        // scene after per-test @After methods run.
+        @JvmStatic
+        @BeforeClass
+        fun mainDispatcher() = Dispatchers.setMain(Dispatchers.Unconfined)
+
+        @JvmStatic
+        @AfterClass
+        fun resetMainDispatcher() = Dispatchers.resetMain()
     }
 }

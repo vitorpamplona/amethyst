@@ -22,6 +22,9 @@ package com.vitorpamplona.amethyst.commons.relayClient.chatDelivery
 
 import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,6 +38,7 @@ import kotlin.test.assertTrue
  * the message is still being encrypted/wrapped, then either handed to the
  * relay pool or left failed with a retry attached.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class ChatDeliveryTrackerSendStateTest {
     private val noteId = "a".repeat(64)
     private val wrapId = "b".repeat(64)
@@ -114,6 +118,189 @@ class ChatDeliveryTrackerSendStateTest {
         assertEquals(sending.targetRelays, sending.targetRelays.intersect(setOf(relay)))
         assertFalse(sending.isFullyAccepted)
     }
+
+    @Test
+    fun awaitFullyAcceptedWaitsForEveryOtherRecipient() =
+        runTest {
+            val tracker = tracker()
+            val secondWrap = "c".repeat(64)
+            val selfWrap = "d".repeat(64)
+            val secondRelay = RelayUrlNormalizer.normalizeOrNull("wss://second.example.com")!!
+            tracker.markSending(noteId) { }
+            tracker.trackWrap(noteId, "1".repeat(64), wrapId, setOf(relay))
+            tracker.trackWrap(noteId, "2".repeat(64), secondWrap, setOf(secondRelay))
+            tracker.trackWrap(noteId, "3".repeat(64), selfWrap, setOf(relay), isSelf = true)
+            tracker.markSent(noteId)
+
+            val waiting = backgroundScope.launch { tracker.awaitFullyAccepted(noteId) }
+            runCurrent()
+            assertFalse(waiting.isCompleted)
+
+            tracker.onAccepted(wrapId, relay)
+            runCurrent()
+            assertFalse(waiting.isCompleted)
+
+            tracker.onAccepted(selfWrap, relay)
+            runCurrent()
+            assertFalse(waiting.isCompleted, "the sender's self-copy must not complete another recipient's delivery")
+
+            tracker.onAccepted(secondWrap, secondRelay)
+            runCurrent()
+            assertTrue(waiting.isCompleted)
+            tracker.destroy()
+        }
+
+    @Test
+    fun awaitFullyAcceptedCompletesANoteToSelfOnceItsOwnCopyIsAccepted() =
+        runTest {
+            // A chat with only yourself has no other recipient: the self-copy is the whole delivery.
+            val tracker = tracker()
+            tracker.markSending(noteId) { }
+            tracker.trackWrap(noteId, "3".repeat(64), wrapId, setOf(relay), isSelf = true)
+            tracker.markSent(noteId)
+
+            val waiting = backgroundScope.launch { tracker.awaitFullyAccepted(noteId) }
+            runCurrent()
+            assertFalse(waiting.isCompleted, "nothing was accepted yet")
+
+            tracker.onAccepted(wrapId, relay)
+            runCurrent()
+            assertTrue(waiting.isCompleted, "a note to self never completed, so its draft is never deleted")
+            tracker.destroy()
+        }
+
+    @Test
+    fun anOkFromARelayTheRecipientDoesNotReadIsNotADelivery() =
+        runTest {
+            // LocalRelayCopyClient copies every wrap to the sender's local relays, whose OK reaches
+            // the tracker too. The recipient never reads there, so it must not complete the send
+            // (and delete the draft) while every relay of the recipient is down.
+            val tracker = tracker()
+            val localRelay = RelayUrlNormalizer.normalizeOrNull("ws://127.0.0.1:4869")!!
+            tracker.markSending(noteId) { }
+            tracker.trackWrap(noteId, "1".repeat(64), wrapId, setOf(relay))
+            tracker.markSent(noteId)
+
+            val waiting = backgroundScope.launch { tracker.awaitFullyAccepted(noteId) }
+            tracker.onAccepted(wrapId, localRelay)
+            runCurrent()
+            assertFalse(
+                tracker
+                    .currentFor(noteId)!!
+                    .recipients!!
+                    .single()
+                    .isDelivered,
+            )
+            assertFalse(waiting.isCompleted, "an OK from a relay outside the recipient's targets completed the delivery")
+
+            tracker.onAccepted(wrapId, relay)
+            runCurrent()
+            assertTrue(waiting.isCompleted)
+            tracker.destroy()
+        }
+
+    @Test
+    fun aMessageStillAwaitedIsNotEvictedByScrollingALongChat() =
+        runTest {
+            // The draft of a sent DM is deleted when this wait completes. Rendering bubbles registers
+            // an entry per message, so scrolling a long chat while a relay is down used to evict the
+            // awaited one: its later OK then reached nothing and the draft was never deleted.
+            val tracker = tracker()
+            tracker.markSending(noteId) { }
+            tracker.trackWrap(noteId, "1".repeat(64), wrapId, setOf(relay))
+            tracker.markSent(noteId)
+
+            val waiting = backgroundScope.launch { tracker.awaitFullyAccepted(noteId) }
+            runCurrent()
+            repeat(1_000) { tracker.deliveryFlow(it.toString().padStart(64, '0')) }
+
+            tracker.onAccepted(wrapId, relay)
+            runCurrent()
+            assertTrue(waiting.isCompleted, "the awaited message was evicted and its OK was lost")
+
+            // Once nothing waits on it, it is an ordinary entry again.
+            repeat(1_000) { tracker.deliveryFlow(it.toString().padStart(64, '1')) }
+            assertNull(tracker.currentFor(noteId))
+            tracker.destroy()
+        }
+
+    @Test
+    fun aMessageAcceptedWhileAnEarlierOneIsAwaitedIsStillCountedAfterScrolling() =
+        runTest {
+            // A text and its file: the file is accepted at once, the text waits for a slow relay, and
+            // the user scrolls a long chat meanwhile. Held before they are sent, both stay tracked.
+            val tracker = tracker()
+            val fileId = "c".repeat(64)
+            val fileWrap = "d".repeat(64)
+            val hold = tracker.holdUntilAccepted(listOf(noteId, fileId))
+
+            tracker.markSending(noteId) { }
+            tracker.trackWrap(noteId, "1".repeat(64), wrapId, setOf(relay))
+            tracker.markSent(noteId)
+            tracker.markSending(fileId) { }
+            tracker.trackWrap(fileId, "1".repeat(64), fileWrap, setOf(relay))
+            tracker.markSent(fileId)
+            tracker.onAccepted(fileWrap, relay)
+
+            val waiting = backgroundScope.launch { hold.await() }
+            runCurrent()
+            repeat(1_000) { tracker.deliveryFlow(it.toString().padStart(64, '0')) }
+
+            tracker.onAccepted(wrapId, relay)
+            runCurrent()
+            assertTrue(waiting.isCompleted, "the file was evicted while the text was awaited")
+
+            hold.release()
+            hold.release()
+            repeat(1_000) { tracker.deliveryFlow(it.toString().padStart(64, '1')) }
+            assertNull(tracker.currentFor(fileId))
+            tracker.destroy()
+        }
+
+    @Test
+    fun aFastRelayOkCannotCompleteAPartiallyRegisteredRecipientSet() =
+        runTest {
+            val tracker = tracker()
+            val secondWrap = "c".repeat(64)
+            val secondRelay = RelayUrlNormalizer.normalizeOrNull("wss://second.example.com")!!
+            tracker.markSending(noteId) { }
+            tracker.trackWrap(noteId, "1".repeat(64), wrapId, setOf(relay))
+
+            // Account.broadcastPrivately registers and publishes one wrap at a time. A fast OK for
+            // the first peer must not mark the whole send SENT while later peers are unregistered.
+            tracker.onAccepted(wrapId, relay)
+            val waiting = backgroundScope.launch { tracker.awaitFullyAccepted(noteId) }
+            runCurrent()
+            assertFalse(waiting.isCompleted, "the first peer's OK completed a recipient set that was still being built")
+            assertEquals(ChatSendState.SENDING, tracker.currentFor(noteId)?.sendState)
+
+            tracker.trackWrap(noteId, "2".repeat(64), secondWrap, setOf(secondRelay))
+            tracker.markSent(noteId)
+            runCurrent()
+            assertFalse(waiting.isCompleted)
+
+            tracker.onAccepted(secondWrap, secondRelay)
+            runCurrent()
+            assertTrue(waiting.isCompleted)
+            tracker.destroy()
+        }
+
+    @Test
+    fun anEarlyRejectionAlsoKeepsTheSendInRegistration() =
+        runTest {
+            val tracker = tracker()
+            tracker.markSending(noteId) { }
+            tracker.trackWrap(noteId, "1".repeat(64), wrapId, setOf(relay))
+
+            tracker.onRejected(wrapId, relay, "rate-limited: slow down")
+            assertEquals(ChatSendState.SENDING, tracker.currentFor(noteId)?.sendState)
+
+            val waiting = backgroundScope.launch { tracker.awaitFullyAccepted(noteId) }
+            tracker.onAccepted(wrapId, relay)
+            runCurrent()
+            assertFalse(waiting.isCompleted, "a rejection followed by an early OK bypassed final registration")
+            tracker.destroy()
+        }
 
     @Test
     fun destroy_dropsTheRetries() {

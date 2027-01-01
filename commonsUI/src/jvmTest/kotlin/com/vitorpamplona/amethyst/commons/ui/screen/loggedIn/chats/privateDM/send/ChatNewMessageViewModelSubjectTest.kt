@@ -88,7 +88,10 @@ class ChatNewMessageViewModelSubjectTest {
             composer("who is in?", "Weekend trip").sendPostSync()
 
             val chat = account.chatroomList.getOrCreatePrivateChatroom(group)
-            val sent = withTimeout(10_000) { while (chat.messages.isEmpty()) delay(10) }.let { chat.messages.single() }
+            // The send-time draft is indexed into the room alongside the outgoing message until
+            // every recipient's wrap has a relay OK. Assert on the message, not that transient pair.
+            withTimeout(10_000) { while (chat.messages.none { it.event is ChatMessageEvent }) delay(10) }
+            val sent = chat.messages.single { it.event is ChatMessageEvent }
             val event = assertIs<ChatMessageEvent>(sent.event)
             assertEquals("who is in?", event.content)
             assertEquals("Weekend trip", event.subject())

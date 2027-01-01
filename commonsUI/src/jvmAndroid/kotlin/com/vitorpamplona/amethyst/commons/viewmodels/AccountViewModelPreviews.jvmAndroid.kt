@@ -37,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.service.http.EmptyRoleBasedHttpClientB
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
 import com.vitorpamplona.amethyst.commons.service.pow.PoWJobFailure
+import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.UnavailableMediaUploader
 import com.vitorpamplona.amethyst.commons.state.UiSettingsState
@@ -48,6 +49,7 @@ import com.vitorpamplona.amethyst.commons.tor.TorType
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.RelayOfflineTracker
 import com.vitorpamplona.quartz.nip01Core.relay.client.auth.EmptyIAuthStatus
 import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthSnapshot
@@ -98,6 +100,8 @@ internal fun previewAccountViewModel(
     keyPair: KeyPair,
     scope: CoroutineScope,
     signer: NostrSigner = NostrSignerInternal(keyPair),
+    powQueue: PoWPublishQueue? = null,
+    client: INostrClient = EmptyNostrClient(),
 ): AccountViewModel {
     val uiState =
         UiSettingsState(
@@ -106,7 +110,6 @@ internal fun previewAccountViewModel(
             scope = scope,
         )
 
-    val client = EmptyNostrClient()
     val authenticator = EmptyIAuthStatus
 
     val nwcFilters = NWCPaymentFilterAssembler(client)
@@ -130,6 +133,7 @@ internal fun previewAccountViewModel(
             marmotNotifier = { MarmotGroupNotifier.None },
             nip46Consent = Nip46ConsentPrompter.Unanswered,
             geohashIdentityStore = InMemoryGeohashIdentityStore(),
+            powQueue = { powQueue },
         )
 
     return AccountViewModel(

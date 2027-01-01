@@ -2321,7 +2321,7 @@ class Account(
                 seals.map { NIP17Factory().wrapSeal(it, expirationDelta, templateConversion = mineWrap) }
             },
             publish = { wraps ->
-                cache.holding(recipients) { broadcastPrivately(wraps, displayedNoteId) }
+                cache.holding(recipients) { broadcastPrivately(wraps, displayedNoteId, onPublished) }
                 onPublished()
             },
         )
@@ -3443,6 +3443,19 @@ class Account(
     private val profileBadgesMutex = Mutex()
 
     /**
+     * Draft saves and draft deletions, one at a time. A delivered DM deletes the draft version it
+     * saved, but the user may reopen and edit that draft meanwhile: an edit signed while the
+     * deletion waits on a remote signer could otherwise be dated no later than the deletion's
+     * `a` tag covers, and vanish with it.
+     */
+    private val draftWriteMutex = Mutex()
+
+    // When this session last deleted each draft address (by d-tag). A deletion's `a` tag covers
+    // every version up to its date, so a later save of the same draft, the user reopening it, is
+    // dated after it. Guarded by [draftWriteMutex].
+    private val draftDeletedAt = HashMap<String, Long>()
+
+    /**
      * Returns a createdAt strictly greater than whatever ProfileBadgesEvent (or
      * the legacy AcceptedBadgeSetEvent) currently sits in cache. Needed because
      * LocalCache.consumeBaseReplaceable drops updates whose createdAt isn't
@@ -3629,27 +3642,35 @@ class Account(
         draftTag: String,
         template: EventTemplate<out Event>,
     ) {
-        if (!isWriteable()) return
+        // One at a time with the deletion of a delivered message's draft (see [draftWriteMutex]).
+        draftWriteMutex.withLock {
+            if (!isWriteable()) return
 
-        val previous = cache.getAddressableNoteIfExists(DraftWrapEvent.createAddressTag(signer.pubKey, draftTag))
-        val extraRelays = previous?.relays ?: emptyList()
+            val previous = cache.getAddressableNoteIfExists(DraftWrapEvent.createAddressTag(signer.pubKey, draftTag))
+            val extraRelays = previous?.relays ?: emptyList()
 
-        // Dated after the version it replaces: of two saved in the same second, the older could win.
-        val wrapped = DraftTemplates.wrap(draftTag, template, signer, after = previous?.event?.createdAt)
-        val draftEvent = wrapped.wrap
-        draftsDecryptionCache.preload(draftEvent, wrapped.rumor)
+            // Dated after the version it replaces: of two saved in the same second, the older could win.
+            // And after a deletion of this draft, which would otherwise cover a save of that second.
+            val after = listOfNotNull(previous?.event?.createdAt, draftDeletedAt[draftTag]).maxOrNull()
+            val wrapped = DraftTemplates.wrap(draftTag, template, signer, after = after)
+            val draftEvent = wrapped.wrap
+            draftsDecryptionCache.preload(draftEvent, wrapped.rumor)
 
-        cache.justConsumeMyOwnEvent(draftEvent)
+            cache.justConsumeMyOwnEvent(draftEvent)
 
-        val relayList = DraftTemplates.relays(privateStorageRelayList.flow.value, localRelayList.flow.value, extraRelays)
-        if (relayList.isNotEmpty()) {
-            client.publish(draftEvent, relayList)
+            val relayList = DraftTemplates.relays(privateStorageRelayList.flow.value, localRelayList.flow.value, extraRelays)
+            if (relayList.isNotEmpty()) {
+                client.publish(draftEvent, relayList)
+            }
         }
     }
 
-    suspend fun deleteDraftIgnoreErrors(draftNote: AddressableNote?) {
+    suspend fun deleteDraftIgnoreErrors(
+        draftNote: AddressableNote?,
+        expectedDraftId: HexKey? = null,
+    ) {
         try {
-            deleteDraftInner(draftNote)
+            deleteDraftInner(draftNote, expectedDraftId)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
         }
@@ -3666,30 +3687,42 @@ class Account(
         scope.launch(Dispatchers.IO) { deleteDraftIgnoreErrors(draftNote) }
     }
 
-    suspend fun deleteDraftInner(draftNote: AddressableNote?) {
-        if (!isWriteable()) return
+    suspend fun deleteDraftInner(
+        draftNote: AddressableNote?,
+        expectedDraftId: HexKey? = null,
+    ) {
+        // Inside the lock, so a save of a newer edit either lands first (and the check below keeps
+        // it) or runs after the deletion, dated after it, and survives it.
+        draftWriteMutex.withLock {
+            if (!isWriteable()) return
 
-        // Only a real, still-present draft needs a deletion signed. The note's event is null when
-        // no draft was ever saved (e.g. auto-drafts disabled) and already empty once it has been
-        // deleted — in both cases there is nothing to delete, so we avoid prompting the signer.
-        val draftEvent = draftNote?.event as? DraftWrapEvent
-        if (draftEvent == null || draftEvent.isDeleted()) return
+            // Only a real, still-present draft needs a deletion signed. The note's event is null when
+            // no draft was ever saved (e.g. auto-drafts disabled) and already empty once it has been
+            // deleted — in both cases there is nothing to delete, so we avoid prompting the signer.
+            val draftEvent = draftNote?.event as? DraftWrapEvent
+            if (draftEvent == null || draftEvent.isDeleted() || (expectedDraftId != null && draftEvent.id != expectedDraftId)) return
 
-        val draftTag = draftNote.dTag()
-        val extraRelays = draftNote.relays
+            val draftTag = draftNote.dTag()
+            val extraRelays = draftNote.relays
 
-        val deleted = DraftTemplates.delete(draftTag, signer, after = draftEvent.createdAt)
-        val deletedDraft = deleted.emptied
-        val deletionEvent = deleted.request
+            val deleted = DraftTemplates.delete(draftTag, signer, after = draftEvent.createdAt)
+            val deletedDraft = deleted.emptied
+            val deletionEvent = deleted.request
 
-        val relayList = DraftTemplates.relays(privateStorageRelayList.flow.value, localRelayList.flow.value, extraRelays)
+            // Both signatures can suspend for user interaction on a remote signer. The user may have
+            // edited this draft in the meantime; an old send must not replace or deletion-publish it.
+            if (expectedDraftId != null && draftNote.event?.id != expectedDraftId) return
 
-        cache.justConsumeMyOwnEvent(deletedDraft)
-        cache.justConsumeMyOwnEvent(deletionEvent)
+            val relayList = DraftTemplates.relays(privateStorageRelayList.flow.value, localRelayList.flow.value, extraRelays)
 
-        if (relayList.isNotEmpty()) {
-            client.publish(deletedDraft, relayList)
-            client.publish(deletionEvent, relayList)
+            draftDeletedAt[draftTag] = deletionEvent.createdAt
+            cache.justConsumeMyOwnEvent(deletedDraft)
+            cache.justConsumeMyOwnEvent(deletionEvent)
+
+            if (relayList.isNotEmpty()) {
+                client.publish(deletedDraft, relayList)
+                client.publish(deletionEvent, relayList)
+            }
         }
     }
 
@@ -3980,6 +4013,11 @@ class Account(
 
             override suspend fun deliver(result: NIP17Factory.Result) = broadcastPrivately(result)
 
+            override suspend fun deliver(
+                result: NIP17Factory.Result,
+                onSent: suspend () -> Unit,
+            ) = broadcastPrivately(result, onSent)
+
             override suspend fun isAccepted(result: NIP17Factory.Result): Boolean =
                 withTimeoutOrNull(ORDER_ANSWER_TIMEOUT_MS) {
                     chatDeliveryTracker.deliveryFlow(result.msg.id).mapNotNull { it?.isTakenByOthers }.first()
@@ -4097,8 +4135,11 @@ class Account(
         }
     }
 
-    suspend fun broadcastPrivately(signedEvents: NIP17Factory.Result) {
-        broadcastPrivately(signedEvents.wraps, signedEvents.msg.id)
+    suspend fun broadcastPrivately(
+        signedEvents: NIP17Factory.Result,
+        onSent: suspend () -> Unit = {},
+    ) {
+        broadcastPrivately(signedEvents.wraps, signedEvents.msg.id, onSent)
         markDmRoomAsRead(signedEvents.msg)
     }
 
@@ -4111,6 +4152,7 @@ class Account(
     suspend fun broadcastPrivately(
         wraps: List<GiftWrapEvent>,
         displayedNoteId: HexKey? = null,
+        onSent: suspend () -> Unit = {},
     ) {
         if (displayedNoteId != null) {
             // Before the note is indexed below, so the bubble never renders a
@@ -4118,7 +4160,10 @@ class Account(
             // is the whole retry: they are signed and sealed, so nothing has
             // to be rebuilt and the recipients' copies keep the ids they were
             // given.
-            chatDeliveryTracker.markSending(displayedNoteId) { broadcastPrivately(wraps, displayedNoteId) }
+            chatDeliveryTracker.markSending(displayedNoteId) {
+                broadcastPrivately(wraps, displayedNoteId, onSent)
+                onSent()
+            }
         }
 
         val mine = wraps.filter { (it.recipientPubKey() == signer.pubKey) }

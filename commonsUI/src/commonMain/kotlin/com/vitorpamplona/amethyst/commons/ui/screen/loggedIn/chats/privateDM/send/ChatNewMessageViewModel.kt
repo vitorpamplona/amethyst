@@ -37,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
 import com.vitorpamplona.amethyst.commons.model.composer.DraftTagState
 import com.vitorpamplona.amethyst.commons.model.composer.IExpiration
 import com.vitorpamplona.amethyst.commons.model.composer.IZapRaiser
@@ -49,6 +50,7 @@ import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
 import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
+import com.vitorpamplona.amethyst.commons.relayClient.chatDelivery.ChatDeliveryTracker
 import com.vitorpamplona.amethyst.commons.relays.dialableRelays
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.failed_to_upload_encrypted_media_message
@@ -65,6 +67,8 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.zapsplits.IZapField
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.send.upload.ChatFileSender
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.send.upload.ChatFileUploader
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.send.upload.SuccessfulUploads
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.send.upload.toDraftIMeta
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.send.upload.toHeldUploadOrNull
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.utils.ChatFileUploadState
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.UserSuggestionAnchor
 import com.vitorpamplona.amethyst.commons.ui.text.currentWord
@@ -76,6 +80,9 @@ import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.crypto.aes.AESGCM
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.geohash
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.getGeoHash
 import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
@@ -98,7 +105,7 @@ import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplitSetup
 import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplits
 import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiser
 import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiserAmount
-import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
+import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
 import com.vitorpamplona.quartz.nip92IMeta.imetas
 import com.vitorpamplona.quartz.utils.Hex
 import com.vitorpamplona.quartz.utils.Log
@@ -106,8 +113,11 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -124,6 +134,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.concurrent.Volatile
 
 @Stable
 class ChatNewMessageViewModel :
@@ -191,10 +202,15 @@ class ChatNewMessageViewModel :
                 } else {
                     val flow =
                         combine(dmRelayListNoteFlows) { dmRelayListNotes ->
+                            // The same rule as the wrap routing: a peer's local or LAN DM relay
+                            // counts when it is one of ours too (a home relay, a test rig).
+                            val mine =
+                                accountViewModel.account.broadcaster.planner
+                                    .myRelaysForPeersDmInbox()
                             dmRelayListNotes
                                 .mapNotNull { noteState ->
                                     val noteEvent = noteState.note.event as? DmRelayListEvent
-                                    if (noteEvent == null || noteEvent.dialableRelays().isEmpty()) {
+                                    if (noteEvent == null || noteEvent.dialableRelays(mine).isEmpty()) {
                                         noteState.note.author
                                     } else {
                                         null
@@ -443,36 +459,76 @@ class ChatNewMessageViewModel :
         message.setTextAndPlaceCursorAtEnd(draftText)
         urlPreviews.update(message.text.toString())
 
-        iMetaAttachments.addAll(draftEvent.imetas())
+        val restoredUploads = mutableListOf<SuccessfulUploads>()
+        draftEvent.imetas().forEach { imeta ->
+            val heldUpload = imeta.toHeldUploadOrNull()
+            if (heldUpload == null) {
+                iMetaAttachments.add(imeta)
+            } else {
+                restoredUploads += heldUpload
+            }
+        }
+        uploadsWaitingToBeSent = restoredUploads
     }
 
     suspend fun sendPostSync() {
         // The send runs after the composer is cleared: check first, so a refused text stays in it.
         account.signer.refuseSecretKey(message.text, subject.text)
 
-        // With PoW on, the gift wraps are mined in the background and leave the phone
-        // minutes later; until then the draft is the only copy the user can see. The
-        // auto-save is debounced and cancel() drops the pending save, so flush it now
-        // and delete it only once the wraps are actually sent.
-        if (accountViewModel.account.powDifficultyFor(GiftWrapEvent.KIND) != null) {
-            draftNote = account.getOrCreateDraftNote(draftTag.current)
-            sendDraftSync()
-        }
+        // A To-field edit still inside its debounce decides who gets this. If it names no one,
+        // nothing is sent, so the composer keeps the text instead of clearing it.
+        settleRoomFromUsersInput()
+        if (room.value == null) return
 
-        val draftToDelete = draftNote
+        // The auto-save is debounced and cancel() drops its pending save, so flush before every
+        // send. With PoW this also covers the mining queue. Relay-pool handoff is not delivery:
+        // keep the draft until every recipient has at least one relay OK.
         val account = accountViewModel.account
-        innerSendPost(null) {
-            // off the caller: signing the deletion must not hold up clearing the composer.
-            account.deleteDraftInBackground(draftToDelete)
+        val draftToDelete = account.getOrCreateDraftNote(draftTag.current)
+        draftNote = draftToDelete
+        // Drafts off means no draft is published, not even for a send. A draft the user opened
+        // from Drafts already exists, and is still deleted once the message is delivered.
+        if (accountViewModel.settings.automaticallyCreateDrafts()) sendDraftSync(force = true)
+
+        val savedDraftId = (draftToDelete.event as? DraftWrapEvent)?.takeUnless { it.isDeleted() }?.id
+        // Nothing goes out from a read-only account or with NIP-17 off, so nothing is awaited.
+        val willSend = account.isWriteable() && account.chatFeedToggles.isEnabled(ChatFeedType.NIP17)
+        var hold: ChatDeliveryTracker.AcceptanceHold? = null
+        // A failed bubble's retry runs the callback again: one wait per send is enough.
+        val waiting = MutableStateFlow(false)
+        innerSendPost(
+            draftTag = null,
+            onSending = { messageIds ->
+                // Before anything is sent: a message sent and accepted while an earlier one is still
+                // awaited must not be evicted from the tracker in the meantime.
+                if (savedDraftId != null && willSend) hold = account.chatDeliveryTracker.holdUntilAccepted(messageIds)
+            },
+        ) {
+            val accepted = hold ?: return@innerSendPost
+            if (!waiting.compareAndSet(expect = false, update = true)) return@innerSendPost
+            account.scope.launch(Dispatchers.IO) {
+                try {
+                    // Do not occupy the mining queue while relay OKs are pending.
+                    accepted.await()
+                    // Reopening and editing the draft must not let an older send delete the new text.
+                    if (draftToDelete.event?.id == savedDraftId) {
+                        account.deleteDraftIgnoreErrors(draftToDelete, expectedDraftId = savedDraftId)
+                    }
+                } finally {
+                    accepted.release()
+                }
+            }
         }
         onUiThread { cancel() }
     }
 
-    suspend fun sendDraftSync() {
-        if (message.text.toString().isBlank()) {
-            account.deleteDraftIgnoreErrors(draftNote)
+    suspend fun sendDraftSync(force: Boolean = false) {
+        if (message.text.toString().isBlank() && uploadsWaitingToBeSent.isEmpty()) {
+            // An empty composer has no draft to force-save. The guarded completion owns deletion
+            // after a send; deleting here could erase an edit made while a remote signer suspends.
+            if (!force) account.deleteDraftIgnoreErrors(draftNote)
         } else if (accountViewModel.settings.automaticallyCreateDrafts()) {
-            innerSendPost(draftTag.current)
+            innerSendPost(draftTag.current, forSend = force)
         }
     }
 
@@ -703,14 +759,20 @@ class ChatNewMessageViewModel :
 
     private suspend fun innerSendPost(
         draftTag: String?,
+        forSend: Boolean = false,
+        onSending: (List<HexKey>) -> Unit = {},
         onSent: suspend () -> Unit = {},
     ) {
         val room = room.value ?: return
+        val fileSender = ChatFileSender(room, accountViewModel.account)
+        val preparedFiles = if (draftTag == null) fileSender.prepare(uploadsWaitingToBeSent) else emptyList()
+        val fileMessageIds = preparedFiles.map { it.messageId }
 
         if (draftTag == null && message.text.isBlank()) {
             // Only held files (a drawing, say): they go out as file messages, with no empty chat
             // message beside them.
-            ChatFileSender(room, accountViewModel.account).sendNIP17(uploadsWaitingToBeSent)
+            onSending(fileMessageIds)
+            fileSender.sendPrepared(preparedFiles)
             onSent()
             return
         }
@@ -740,7 +802,9 @@ class ChatNewMessageViewModel :
                 room = room.users.map { LocalCache.getOrCreateUser(it).toPTag() },
                 reply = replyTo.value?.toEventHint<BaseDMGroupEvent>(),
                 emojis = emojis,
-                attachments = usedAttachments,
+                // Held files are sent separately below. Include them only in the private draft,
+                // never as extra imeta on the recipient-facing text message.
+                attachments = usedAttachments + if (draftTag != null) uploadsWaitingToBeSent.map { it.toDraftIMeta() } else emptyList(),
                 subject = subject.text.toString(),
                 warning = contentWarningReason,
                 expiresAt = localExpirationDate,
@@ -750,19 +814,39 @@ class ChatNewMessageViewModel :
             )
 
         if (draftTag != null) {
-            accountViewModel.account.createAndSendDraftIgnoreErrors(draftTag, template)
+            val account = accountViewModel.account
+            val saved = lastSavedDraft
+            val cachedId = account.getOrCreateDraftNote(draftTag).event?.id
+            if (forSend && saved != null && saved.matches(draftTag, template) && saved.eventId == cachedId) {
+                // The autosave already holds exactly this text: a send need not sign it again.
+                return
+            }
+            try {
+                account.createAndSendDraftInner(draftTag, template)
+                val savedId = account.getOrCreateDraftNote(draftTag).event?.id
+                if (savedId != null && savedId != cachedId) lastSavedDraft = SavedDraft(draftTag, template, savedId)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                // A draft is a safety copy. A signer that refuses it (a bunker without the NIP-37
+                // permission, say) must not stop the message itself from going out.
+                Log.w("ChatNewMessageViewModel", "Could not save the DM draft", e)
+            }
         } else {
             // The bubble shows at once (see Account.sendNip17PrivateMessage); the signatures, seals
             // and wraps run on the account's scope so the composer clears without waiting on them,
             // and a failure stays on the bubble with its retry.
             val account = accountViewModel.account
+            val messageId = RumorAssembler.assembleRumor(account.signer, template).id
+            onSending(listOf(messageId) + fileMessageIds)
             account.scope.launch(Dispatchers.IO) {
-                accountViewModel.reportSignerErrors { account.sendNip17PrivateMessage(template, onSent) }
+                accountViewModel.reportSignerErrors {
+                    account.sendNip17PrivateMessage(template) { onSent() }
+                }
             }
         }
 
         if (draftTag == null) {
-            ChatFileSender(room, accountViewModel.account).sendNIP17(uploadsWaitingToBeSent)
+            fileSender.sendPrepared(preparedFiles)
         }
     }
 
@@ -829,26 +913,71 @@ class ChatNewMessageViewModel :
             userSuggestions?.processCurrentWord(lastWord)
         }
 
-        // updateRoomFromUsersInput()
+        // A typed or pasted npub must set the room too, not only a clicked suggestion: without
+        // it Send stayed enabled and then dropped the message on a null room.
+        updateRoomFromUsersInput()
 
         draftTag.newVersion()
     }
 
-    fun updateRoomFromUsersInput() {
-        viewModelScope.launch(Dispatchers.IO) {
-            delay(300)
-            val toUsersTagger = NewMessageTagger(toUsers.text.toString(), null, null, accountViewModel)
-            toUsersTagger.run()
+    /** The draft this composer last signed, to skip re-signing it unchanged when Send flushes it. */
+    private class SavedDraft(
+        val tag: String,
+        template: EventTemplate<out Event>,
+        val eventId: HexKey,
+    ) {
+        private val kind = template.kind
+        private val content = template.content
+        private val tags = template.tags
 
-            val users = toUsersTagger.pTags?.mapTo(mutableSetOf()) { it.pubkeyHex }
-            if (users.isNullOrEmpty()) {
-                room.emit(null)
-            } else {
-                if (users != room.value?.users) {
-                    room.emit(ChatroomKey(users))
-                }
+        fun matches(
+            tag: String,
+            template: EventTemplate<out Event>,
+        ) = tag == this.tag && template.kind == kind && template.content == content && template.tags.contentDeepEquals(tags)
+    }
+
+    @Volatile
+    private var lastSavedDraft: SavedDraft? = null
+
+    private var roomFromUsersJob: Job? = null
+
+    // The To field changed and the room has not caught up yet. Kept apart from the job, which a
+    // closing screen cancels with the view model while the send still runs on the account's scope.
+    @Volatile
+    private var roomFromUsersPending = false
+
+    fun updateRoomFromUsersInput() {
+        roomFromUsersPending = true
+        roomFromUsersJob?.cancel()
+        roomFromUsersJob =
+            viewModelScope.launch(Dispatchers.IO) {
+                delay(300)
+                resolveRoomFromUsersInput()
+            }
+    }
+
+    private suspend fun resolveRoomFromUsersInput() {
+        roomFromUsersPending = false
+        val toUsersTagger = NewMessageTagger(toUsers.text.toString(), null, null, accountViewModel)
+        toUsersTagger.run()
+
+        val tagged = toUsersTagger.pTags?.mapTo(mutableSetOf()) { it.pubkeyHex }
+        // A restored draft lists its author (us) among the members; the room is the others,
+        // unless we are the only one (a note to self).
+        val users = tagged?.minus(account.signer.pubKey)?.ifEmpty { tagged }
+        if (users.isNullOrEmpty()) {
+            room.emit(null)
+        } else {
+            if (users != room.value?.users) {
+                room.emit(ChatroomKey(users))
             }
         }
+    }
+
+    /** Applies a To-field edit still inside its debounce, so Send uses the recipients on screen. */
+    private suspend fun settleRoomFromUsersInput() {
+        roomFromUsersJob?.cancelAndJoin()
+        if (roomFromUsersPending) resolveRoomFromUsersInput()
     }
 
     fun onSubjectChanged() {
@@ -921,6 +1050,7 @@ class ChatNewMessageViewModel :
             !wantsInvoice &&
             (!wantsZapRaiser || zapRaiserAmount.value != null) &&
             (toUsers.text.isNotBlank()) &&
+            room.value != null &&
             uploadState?.multiOrchestrator == null &&
             recipientsMissingDmRelays.value.isEmpty()
 
