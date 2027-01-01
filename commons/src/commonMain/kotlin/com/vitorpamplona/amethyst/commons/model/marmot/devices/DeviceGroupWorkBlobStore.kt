@@ -33,12 +33,15 @@ import com.vitorpamplona.quartz.nip01Core.core.toHexKey
  * An [IndexedBlobRecord]: [RECORD] holds a whole `DeviceGroupWork`, written by [save], that an app
  * without [updateKept] reads too; [INDEX] what [updateKept] changed since, keyed by the SHA-256 of
  * a delivery's content; [DELIVERY]`<sha256>` one added delivery each, as a `DeviceGroupWork` that
- * holds only it.
+ * holds only it. A delivery blob that is gone costs that delivery alone. One that is there but
+ * cannot be read, like a record or index that cannot, fails [load], so marmot-kmp keeps the record
+ * untouched (a newer build may read it) and shows it as unreadable (`onWorkLoadError`) for the user
+ * to start over.
  */
 class DeviceGroupWorkBlobStore(
     blobs: DeviceGroupBlobs,
 ) : DeviceGroupWorkStore {
-    private val stored = IndexedBlobRecord(blobs, RECORD, INDEX, DELIVERY, Codec)
+    private val stored = IndexedBlobRecord(blobs, RECORD, INDEX, DELIVERY, Codec, skipUnreadableEntries = false)
 
     override suspend fun load(): DeviceGroupWork? = stored.load()
 

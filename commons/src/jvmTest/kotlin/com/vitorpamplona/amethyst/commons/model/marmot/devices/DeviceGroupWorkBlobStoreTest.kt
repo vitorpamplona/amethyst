@@ -232,4 +232,23 @@ class DeviceGroupWorkBlobStoreTest {
             store().save(work(2))
             assertEquals(listOf("${DeviceGroupWorkBlobStore.RECORD}.bin"), files().map { it.name })
         }
+
+    /**
+     * A kept delivery whose blob is gone (a power loss after its index was renamed in) costs that
+     * delivery alone, not the whole work record, which only [MarmotDevices.clearUnreadableWork] could
+     * then start over: the rest loads, and the record is written again without it.
+     */
+    @Test
+    fun aMissingDeliveryCostsOnlyItself() =
+        runBlocking<Unit> {
+            val blobs = CrashingBlobs()
+            DeviceGroupWorkBlobStore(blobs).save(work(1))
+            DeviceGroupWorkBlobStore(blobs).updateKept(listOf(delivery(2)), emptyList())
+            val lost = blobs.deliveries().single()
+            DeviceGroupWorkBlobStore(blobs).updateKept(listOf(delivery(3)), emptyList())
+            blobs.saved.remove(lost)
+            assertEquals(work(1, 3), DeviceGroupWorkBlobStore(blobs).load())
+            assertEquals(setOf(DeviceGroupWorkBlobStore.RECORD), blobs.names())
+            assertEquals(work(1, 3), DeviceGroupWorkBlobStore(blobs).load())
+        }
 }

@@ -33,6 +33,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path
+import okio.use
 
 /**
  * The device-group records ([DeviceGroupBlobs]), encrypted at rest with [SecretEncryption] like
@@ -42,8 +43,9 @@ import okio.Path
  * <rootDir>/marmot_device_group/<name>.bin
  * ```
  *
- * Written to a temp file and renamed, so a crash mid-write leaves the previous record readable:
- * losing the trust record would orphan this device's place in its device group.
+ * Written to a temp file, flushed to disk and renamed, so a crash or power loss mid-write leaves
+ * the previous record readable: losing the trust record would orphan this device's place in its
+ * device group.
  */
 class EncryptedDeviceGroupBlobs(
     private val rootDir: Path,
@@ -89,7 +91,15 @@ class EncryptedDeviceGroupBlobs(
             }
             val tmp = target.sibling("${target.name}.tmp")
             val encrypted = encryption.encrypt(bytes)
-            fileSystem.write(tmp) { write(encrypted) }
+            // Flushed before the rename (an fsync on the JVM and Android; on iOS okio only flushes to
+            // the kernel, which outlives the process but not a power loss): a power loss must not
+            // leave the new name on an empty file. A record written in pieces (the outbox, the
+            // work) names its entries from an index that is renamed in after them.
+            fileSystem.openReadWrite(tmp).use { handle ->
+                handle.resize(0L)
+                handle.write(0L, encrypted, 0, encrypted.size)
+                handle.flush()
+            }
             fileSystem.moveOrCopy(tmp, target)
         }
     }

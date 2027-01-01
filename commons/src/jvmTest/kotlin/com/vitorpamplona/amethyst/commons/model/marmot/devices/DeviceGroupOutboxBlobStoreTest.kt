@@ -210,4 +210,47 @@ class DeviceGroupOutboxBlobStoreTest {
             store().save(outbox(2))
             assertEquals(listOf("${DeviceGroupBlobStores.OUTBOX}.bin"), files().map { it.name })
         }
+
+    /**
+     * An entry the index names that is gone (a power loss after the index was renamed in) or cannot
+     * be read is skipped, not a failure that stops the device group at every start, and the record
+     * is written again without it, so the next start reads a consistent one.
+     */
+    @Test
+    fun aMissingOrUnreadableEntryIsSkippedAndTheRecordRewritten() =
+        runBlocking<Unit> {
+            val blobs = CrashingBlobs()
+            DeviceGroupOutboxBlobStore(blobs).save(outbox(1))
+            DeviceGroupOutboxBlobStore(blobs).update(listOf(entry(2), entry(3), entry(4)), emptyList())
+            blobs.saved.remove(DeviceGroupOutboxBlobStore.ENTRY + id(2))
+            blobs.saved[DeviceGroupOutboxBlobStore.ENTRY + id(3)] = byteArrayOf(0x7f, 0x01)
+            val store = DeviceGroupOutboxBlobStore(blobs)
+            assertEquals(outbox(1, 4).shown(), store.load().shown())
+            assertEquals("the index is void, its entries in the record", setOf(DeviceGroupBlobStores.OUTBOX), blobs.names())
+            assertEquals(outbox(1, 4).shown(), DeviceGroupOutboxBlobStore(blobs).load().shown())
+            assertTrue(store.update(listOf(entry(5)), listOf(id(1))))
+            assertEquals(outbox(4, 5).shown(), DeviceGroupOutboxBlobStore(blobs).load().shown())
+        }
+
+    /** An entry that does not decrypt is skipped too; a record or index that does not is still an error. */
+    @Test
+    fun anEntryThatDoesNotDecryptIsSkipped() =
+        runBlocking<Unit> {
+            val dir = folder.newFolder()
+            val key = File(dir, "secret.key")
+
+            fun store() = DeviceGroupOutboxBlobStore(EncryptedDeviceGroupBlobs(dir.toOkioPath(), SecretEncryption(key)))
+            store().save(outbox(1))
+            store().update(listOf(entry(2), entry(3)), emptyList())
+            // Entry 2 written under another key: there, but it does not decrypt.
+            val otherDir = folder.newFolder()
+            EncryptedDeviceGroupBlobs(otherDir.toOkioPath(), SecretEncryption(File(otherDir, "other.key"))).save(DeviceGroupOutboxBlobStore.ENTRY + id(2), outbox(2).encode())
+            File(File(otherDir, EncryptedDeviceGroupBlobs.DIR), DeviceGroupOutboxBlobStore.ENTRY + id(2) + ".bin")
+                .copyTo(File(File(dir, EncryptedDeviceGroupBlobs.DIR), DeviceGroupOutboxBlobStore.ENTRY + id(2) + ".bin"), overwrite = true)
+            assertEquals(outbox(1, 3).shown(), store().load().shown())
+            assertEquals(outbox(1, 3).shown(), store().load().shown())
+
+            File(File(dir, EncryptedDeviceGroupBlobs.DIR), DeviceGroupBlobStores.OUTBOX + ".bin").writeBytes(byteArrayOf(1, 2, 3))
+            assertTrue("the record itself is never taken for empty", runCatching { store().load() }.isFailure)
+        }
 }

@@ -51,6 +51,13 @@ class IndexedBlobRecord<R, E>(
     private val index: String,
     private val entryPrefix: String,
     private val codec: Codec<R, E>,
+    /**
+     * Whether [load] also skips an added entry that is there but does not decrypt or decode. One
+     * that is missing is always skipped: nothing can read it again. One that cannot be read may
+     * still be read by a newer build, so a record that would rather fail whole than lose it says
+     * false.
+     */
+    private val skipUnreadableEntries: Boolean = true,
 ) {
     init {
         require(!record.startsWith(entryPrefix) && !index.startsWith(entryPrefix)) { "$entryPrefix would match $record or $index" }
@@ -124,43 +131,63 @@ class IndexedBlobRecord<R, E>(
         }
     }
 
-    /** The record with every [update] applied, in order; null when nothing was ever written. */
+    /**
+     * The record with every [update] applied, in order; null when nothing was ever written. An added
+     * entry that is missing (a power loss can leave the index written and an entry not), or with
+     * [skipUnreadableEntries] one that cannot be read, is skipped and logged rather than failing
+     * every load: the record is then written again without it, which voids the index, so the next
+     * load reads a consistent record. A [record] or [index] that cannot be read still throws.
+     */
     suspend fun load(): R? =
         mutex.withLock {
             onDisk = null
             val (stored, state) = read()
             val index = state.index
-            val loaded =
-                if (index == null) {
-                    stored
-                } else {
-                    val kept = stored?.let { codec.entries(it) }.orEmpty().filter { codec.keyOf(it) !in index.removed }
-                    codec.withEntries(stored, kept + index.added.map { readEntry(it) })
+            if (index == null) {
+                onDisk = state
+                deleteLeftovers(state)
+                return@withLock stored
+            }
+            val kept = stored?.let { codec.entries(it) }.orEmpty().filter { codec.keyOf(it) !in index.removed }
+            val unreadable = ArrayList<HexKey>()
+            val added = index.added.mapNotNull { key -> readEntryOrNull(key) ?: null.also { unreadable.add(key) } }
+            val loaded = codec.withEntries(stored, kept + added)
+            if (unreadable.isEmpty()) {
+                onDisk = state
+                deleteLeftovers(state)
+            } else {
+                Log.w(TAG) { "skipped ${unreadable.size} unreadable entries of $record; writing it again without them" }
+                try {
+                    saveLocked(loaded)
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    // [onDisk] stays null: the next save reads the index again and replaces all of it.
+                    Log.w(TAG, "could not write $record again without its unreadable entries", e)
                 }
-            onDisk = state
-            deleteLeftovers(state)
+            }
             loaded
         }
 
     /** Replaces all of it, entries and index included. */
-    suspend fun save(value: R) =
-        mutex.withLock {
-            val before = onDisk
-            onDisk = null
-            val bytes = codec.encode(value)
-            val hash = sha256(bytes).toHexKey()
-            // Without a known index there may be one that a crash left, or that cannot be read.
-            val index = if (before != null) before.index else readIndexOrNull()
-            // An index of these very bytes would change them again: it goes first. When they are
-            // the record on disk that is the commit, and otherwise the index was already void.
-            if (index?.recordHash == hash) blobs.delete(this.index)
-            blobs.save(record, bytes)
-            if (before == null || index != null) {
-                blobs.delete(this.index)
-                blobs.names().filter { it.startsWith(entryPrefix) }.forEach { blobs.delete(it) }
-            }
-            onDisk = State(hash, codec.entries(value).mapTo(HashSet()) { codec.keyOf(it) }, null)
+    suspend fun save(value: R) = mutex.withLock { saveLocked(value) }
+
+    private suspend fun saveLocked(value: R) {
+        val before = onDisk
+        onDisk = null
+        val bytes = codec.encode(value)
+        val hash = sha256(bytes).toHexKey()
+        // Without a known index there may be one that a crash left, or that cannot be read.
+        val index = if (before != null) before.index else readIndexOrNull()
+        // An index of these very bytes would change them again: it goes first. When they are
+        // the record on disk that is the commit, and otherwise the index was already void.
+        if (index?.recordHash == hash) blobs.delete(this.index)
+        blobs.save(record, bytes)
+        if (before == null || index != null) {
+            blobs.delete(this.index)
+            blobs.names().filter { it.startsWith(entryPrefix) }.forEach { blobs.delete(it) }
         }
+        onDisk = State(hash, codec.entries(value).mapTo(HashSet()) { codec.keyOf(it) }, null)
+    }
 
     /**
      * Drops the entries keyed [removed] (one it does not hold is no error), then adds [added] at the
@@ -217,10 +244,21 @@ class IndexedBlobRecord<R, E>(
             null
         }
 
-    private suspend fun readEntry(key: HexKey): E {
-        val bytes = checkNotNull(blobs.load(entryPrefix + key)) { "an entry of $record is missing" }
-        return codec.decodeEntry(bytes)
-    }
+    /** Entry [key], or null when it is missing or, with [skipUnreadableEntries], does not decrypt or decode. */
+    private suspend fun readEntryOrNull(key: HexKey): E? =
+        try {
+            val bytes = blobs.load(entryPrefix + key)
+            if (bytes == null) {
+                Log.w(TAG) { "an entry of $record is missing: ${key.take(8)}" }
+                null
+            } else {
+                codec.decodeEntry(bytes)
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException || !skipUnreadableEntries) throw e
+            Log.w(TAG, "an entry of $record cannot be read: ${key.take(8)}", e)
+            null
+        }
 
     /** Deletes what a crash left between two writes: it may hold keys, and nothing reads it again. */
     private suspend fun deleteLeftovers(state: State) {
