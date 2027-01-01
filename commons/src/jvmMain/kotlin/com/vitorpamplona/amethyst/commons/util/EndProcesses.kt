@@ -18,7 +18,7 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.commons.nip34Git.local
+package com.vitorpamplona.amethyst.commons.util
 
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit

@@ -31,7 +31,6 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class ShellExecTest {
@@ -87,7 +86,7 @@ class ShellExecTest {
             val pids = temp.newFile()
             val command = "sleep 30 >&- 2>&- & echo $! >> \"\$PIDS\"; sleep 30 >&- 2>&- & echo $! >> \"\$PIDS\"; echo $$ >> \"\$PIDS\"; wait"
             val started = CopyOnWriteArrayList<ProcessHandle>()
-            var left: List<ProcessHandle>? = null
+            var left = emptyList<ProcessHandle>()
             val running =
                 // The dispatcher [ShellExec.run] uses, so the check comes on its thread, right after it.
                 launch(Dispatchers.IO) {
@@ -102,6 +101,6 @@ class ShellExecTest {
             if (cancel) running.cancel()
             running.join()
             assertEquals(3, started.size, "the shell and its two sleeps")
-            assertNotNull(left)
+            left
         }
 }

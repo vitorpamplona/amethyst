@@ -21,7 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.withoutKeys
-import com.vitorpamplona.amethyst.commons.nip34Git.local.endWithChildren
+import com.vitorpamplona.amethyst.commons.util.endWithChildren
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import java.io.ByteArrayOutputStream
@@ -46,8 +46,8 @@ internal object ShellExec {
      * Runs `sh -c CMD` in [workdir] with [input] on stdin and [env] exported, and captures both
      * streams. After [timeoutSecs] (0: none), or when the caller is cancelled, the command is
      * stopped with everything it started: killing only the shell leaves the agent running, and
-     * holding the pipes. It is also waited for ([endWithChildren]), since callers remove the
-     * worktree it ran in right after.
+     * holding the pipes. It is also waited for ([endWithChildren]), since a caller may remove
+     * the worktree it ran in right after.
      */
     suspend fun run(
         cmd: String,
