@@ -508,7 +508,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.EmojiPacks>(capWidth = false) { ListOfEmojiPacksScreen(accountViewModel, nav) }
     composableFromEnd<Route.MyEmojiList>(capWidth = false) { MyEmojiListScreen(accountViewModel, nav) }
     composableFromEnd<Route.BrowseEmojiSets>(capWidth = false) { BrowseEmojiSetsScreen(accountViewModel, nav) }
-    composableFromEndArgs<Route.EmojiPackView> { EmojiPackScreen(it.dTag, accountViewModel, nav) }
+    composableFromEndArgs<Route.EmojiPackView> { EmojiPackScreen(it.dTag, it.pubKeyHex, accountViewModel, nav) }
     composerArgs<Route.EmojiPackMetadataEdit>(ComposerSize.FORM) { EmojiPackMetadataScreen(it.dTag, accountViewModel, nav) }
     composableFromBottomArgs<Route.EmojiPackSelection> { EmojiPackSelectionScreen(Address(it.kind, it.pubKeyHex, it.dTag), accountViewModel, nav) }
     composableFromBottomArgs<Route.QRDisplay> { ShowQRScreen(it.pubkey, accountViewModel, nav, it.startScanning) }

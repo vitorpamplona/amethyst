@@ -130,8 +130,9 @@ internal object ChatSupport {
         val outbox = ctx.outboxRelays()
         if (outbox.isNotEmpty()) ctx.drain(outbox.associateWith { listOf(listFilter) }, timeoutMs)
         val list = ctx.latestReplaceable(me, EmojiListEvent.KIND) as? EmojiListEvent ?: return emptyList()
+        val loose = EmojiPackState.looseEmojisOf(list)
         val addresses = list.emojiPacks()
-        if (addresses.isEmpty()) return emptyList()
+        if (addresses.isEmpty()) return loose
 
         fun filterOf(
             kind: Int,
@@ -147,7 +148,7 @@ internal object ChatSupport {
             if (requests.isNotEmpty()) ctx.drain(requests, timeoutMs)
         }
         val packs = addresses.mapNotNull { a -> ctx.store.query<EmojiPackEvent>(filterOf(a.kind, a.pubKeyHex, a.dTag)).maxByOrNull { it.createdAt } }
-        return selectedPackEmojis(packs, ctx.signer)
+        return selectedPackEmojis(packs, ctx.signer, loose)
     }
 
     /**
