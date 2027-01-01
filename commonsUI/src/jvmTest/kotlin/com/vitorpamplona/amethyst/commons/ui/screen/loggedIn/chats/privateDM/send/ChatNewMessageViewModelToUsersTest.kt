@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.send
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.lifecycle.ViewModelStore
 import com.vitorpamplona.amethyst.commons.viewmodels.previewAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -61,13 +62,20 @@ class ChatNewMessageViewModelToUsersTest {
     @BeforeTest
     fun mainDispatcher() = Dispatchers.setMain(Dispatchers.Unconfined)
 
+    // Clearing them cancels their view model scopes, which run on Dispatchers.Main: a debounced
+    // autosave or To-field lookup left running would fire after resetMain and fail a later test.
+    private val composers = ViewModelStore()
+
+    private fun ViewModelStore.track(composer: ChatNewMessageViewModel) = composer.also { put("composer-${keys().size}", it) }
+
     @AfterTest
     fun tearDown() {
+        composers.clear()
         Dispatchers.resetMain()
         scope.cancel()
     }
 
-    private fun composer() = ChatNewMessageViewModel().also { it.init(accountViewModel) }
+    private fun composer() = composers.track(ChatNewMessageViewModel()).also { it.init(accountViewModel) }
 
     private fun ChatNewMessageViewModel.type(to: String) {
         toUsers.setTextAndPlaceCursorAtEnd(to)

@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.send
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.lifecycle.ViewModelStore
 import com.vitorpamplona.amethyst.commons.viewmodels.previewAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -67,14 +68,21 @@ class ChatNewMessageViewModelSendGuardsTest {
     @BeforeTest
     fun mainDispatcher() = Dispatchers.setMain(Dispatchers.Unconfined)
 
+    // Clearing them cancels their view model scopes, which run on Dispatchers.Main: a debounced
+    // autosave or To-field lookup left running would fire after resetMain and fail a later test.
+    private val composers = ViewModelStore()
+
+    private fun ViewModelStore.track(composer: ChatNewMessageViewModel) = composer.also { put("composer-${keys().size}", it) }
+
     @AfterTest
     fun tearDown() {
+        composers.clear()
         Dispatchers.resetMain()
         scope.cancel()
     }
 
     private fun composer(message: String): ChatNewMessageViewModel {
-        val composer = ChatNewMessageViewModel()
+        val composer = composers.track(ChatNewMessageViewModel())
         composer.init(accountViewModel)
         composer.load(group)
         composer.message.setTextAndPlaceCursorAtEnd(message)
@@ -128,7 +136,7 @@ class ChatNewMessageViewModelSendGuardsTest {
     @Test
     fun aToFieldThatNoLongerNamesAnyoneKeepsTheComposer() =
         runBlocking {
-            val composer = ChatNewMessageViewModel()
+            val composer = composers.track(ChatNewMessageViewModel())
             composer.init(accountViewModel)
             composer.toUsers.setTextAndPlaceCursorAtEnd(peerKey.pubKey.toNpub())
             composer.onToUsersChanged()
