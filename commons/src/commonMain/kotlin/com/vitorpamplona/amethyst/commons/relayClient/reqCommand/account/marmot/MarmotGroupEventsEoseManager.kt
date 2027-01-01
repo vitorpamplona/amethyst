@@ -28,6 +28,8 @@ import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFil
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
@@ -113,22 +115,27 @@ class MarmotGroupEventsEoseManager(
         return result
     }
 
+    /** The groups already reported caught up, so the EOSEs after the first cost marmot-kmp nothing. */
+    private val caughtUpReports = CaughtUpReports()
+
     /**
-     * A relay answered to the end. Each group whose kind:445 filter it answered has caught up: what
-     * was published since this device joined is in, so a post-join leaf rotation may go once the chat
-     * goes quiet (`MarmotManager.onGroupCaughtUp`, MDK `mark_post_join_eose`) instead of waiting out
-     * its timeout. When the filters hold the hidden device group's, this device has also fetched that
-     * group from the relay, half of "caught up" for the inactivity clocks.
+     * A relay answered to the end (a real EOSE, never a live event: [onRelayEose]). Each group whose
+     * kind:445 filter it answered has caught up: what was published since this device joined is in,
+     * so a post-join leaf rotation may go once the chat goes quiet (`MarmotManager.onGroupCaughtUp`,
+     * MDK `mark_post_join_eose`) instead of waiting out its timeout. Only the first report of a group
+     * counts there, so later ones are skipped here ([CaughtUpReports]). When the filters hold the
+     * hidden device group's, this device has also fetched that group from the relay, half of
+     * "caught up" for the inactivity clocks.
      */
-    override fun newEose(
+    override fun onRelayEose(
         key: AccountQueryState,
         relay: NormalizedRelayUrl,
-        time: Long,
         filters: List<Filter>?,
     ) {
-        super.newEose(key, relay, time, filters)
+        if (filters.isNullOrEmpty()) return
         key.account.marmotManager?.let { manager ->
-            val caughtUp = caughtUpGroups(manager.subscriptionManager.activeGroupIdsSnapshot(), filters)
+            val active = manager.subscriptionManager.activeGroupIdsSnapshot().toSet()
+            val caughtUp = caughtUpReports.takeNew(key.account.signer.pubKey, active, caughtUpGroups(active, filters))
             if (caughtUp.isNotEmpty()) {
                 key.account.scope.launch(Dispatchers.IO) {
                     val now = TimeUtils.now()
@@ -137,12 +144,33 @@ class MarmotGroupEventsEoseManager(
             }
         }
         val devices = key.account.marmotDevices ?: return
-        if (filters?.any { f -> f.tags?.values?.any { values -> values.any { devices.isDeviceGroup(it) } } == true } == true) {
+        if (filters.any { f -> f.tags?.values?.any { values -> values.any { devices.isDeviceGroup(it) } } == true }) {
             devices.onDeviceGroupFetched(relay)
         }
     }
 
     override val watchedChatFeeds = setOf(ChatFeedType.MARMOT)
+
+    /**
+     * Which groups each account already reported caught up. A group that leaves the active set (a
+     * reset, a removal) is forgotten, so joining it again is a new post-join catch-up.
+     */
+    class CaughtUpReports {
+        private val lock = KmpLock()
+        private val reported = HashMap<HexKey, HashSet<HexKey>>()
+
+        /** Of [caughtUp], the groups [account] has not reported yet, now counted as reported. */
+        fun takeNew(
+            account: HexKey,
+            active: Set<HexKey>,
+            caughtUp: Set<HexKey>,
+        ): Set<HexKey> =
+            lock.withLock {
+                val seen = reported.getOrPut(account) { HashSet() }
+                seen.retainAll(active)
+                caughtUp.filterTo(HashSet()) { seen.add(it) }
+            }
+    }
 
     companion object {
         /** The [activeGroups] whose ids the answered [filters] carry in a tag: the groups whose history that EOSE finished. */
