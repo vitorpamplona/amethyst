@@ -28,7 +28,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class LocalCommandsTest {
@@ -55,13 +55,13 @@ class LocalCommandsTest {
     @Test
     fun aCommandPastItsTimeoutIsGoneWhenRunReturns() {
         assumeTrue(File("/bin/sleep").canExecute())
-        assertEquals(emptyList(), leftRunning(timeoutSeconds = 2) { })
+        assertEquals(emptyList(), leftRunning(timeoutSeconds = 2))
     }
 
     @Test
     fun anInterruptedCommandIsGoneWhenRunReturns() {
         assumeTrue(File("/bin/sleep").canExecute())
-        assertEquals(emptyList(), leftRunning(timeoutSeconds = 20) { caller -> caller.interrupt() })
+        assertEquals(emptyList(), leftRunning(timeoutSeconds = 20, interrupt = true))
     }
 
     /** Windows deletes no folder a program still runs in. Elsewhere this passes whether or not the command is gone. */
@@ -76,33 +76,31 @@ class LocalCommandsTest {
     }
 
     /**
-     * Runs a shell with two children, which a stopped command leaves behind as much as itself, calls
-     * [stop] once all three run, and gives those still there when [LocalCommands.run] returns.
+     * Runs a shell with two children, which a stopped command leaves behind as much as itself, until
+     * its timeout or, with [interrupt], until all three run. Gives those still there right after.
      */
     private fun leftRunning(
         timeoutSeconds: Long,
-        stop: (caller: Thread) -> Unit,
+        interrupt: Boolean = false,
     ): List<ProcessHandle> {
         val pids = File(temp.root, "pids")
         val command = listOf("sh", "-c", "sleep 30 & echo $! >> pids; sleep 30 & echo $! >> pids; echo $$ >> pids; wait")
         val started = CopyOnWriteArrayList<ProcessHandle>()
-        var left: List<ProcessHandle>? = null
-        val caller =
-            thread {
-                try {
-                    LocalCommands.run(temp.root, command, timeoutSeconds)
-                } catch (_: InterruptedException) {
-                    // Stopped by the test.
-                } finally {
-                    // At once, on this thread: a killed process is gone a few milliseconds later anyway.
-                    left = started.filter { it.isAlive }
-                }
-            }
-        while (caller.isAlive && (!pids.exists() || pids.readText().count { it == '\n' } < 3)) Thread.sleep(10)
-        pids.readLines().mapTo(started) { ProcessHandle.of(it.toLong()).orElseThrow() }
-        stop(caller)
-        caller.join()
+        val caller = Thread.currentThread()
+        thread(isDaemon = true) {
+            while (!pids.exists() || pids.readText().count { it == '\n' } < 3) Thread.sleep(10)
+            pids.readLines().mapTo(started) { ProcessHandle.of(it.toLong()).orElseThrow() }
+            if (interrupt) caller.interrupt()
+        }
+        try {
+            LocalCommands.run(temp.root, command, timeoutSeconds)
+            assertFalse(interrupt, "the interrupt ended nothing")
+        } catch (_: InterruptedException) {
+            // Stopped by the thread above.
+        }
+        // Nothing slow before this: a killed process is gone a few milliseconds later anyway.
+        val left = started.filter { it.isAlive }
         assertEquals(3, started.size, "the shell and its two sleeps")
-        return assertNotNull(left)
+        return left
     }
 }

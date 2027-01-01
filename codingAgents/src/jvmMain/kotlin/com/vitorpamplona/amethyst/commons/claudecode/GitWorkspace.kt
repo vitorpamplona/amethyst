@@ -405,9 +405,10 @@ object GitWorkspace {
     /**
      * Runs [command] in [dir] and gives its exit code and output. The output is read on a
      * thread of its own, so [timeoutSeconds] holds even for a command that keeps its output open
-     * (a fetch from a slow host); past it the command and what it started are stopped. Git never
-     * waits on a terminal password prompt here: there is no terminal to answer it. With
-     * [noLoginWindow] it opens no login window either (Git Credential Manager): for hosts named
+     * (a fetch from a slow host); past it the command and what it started are stopped, and on this
+     * computer gone when this returns ([LocalCommands.run]). Git never waits on a terminal
+     * password prompt here: there is no terminal to answer it. With [noLoginWindow] it opens
+     * no login window either (Git Credential Manager): for hosts named
      * in events, which anyone can publish. The user's own push keeps it. [input] goes to the
      * command's standard input, and [environment] is added to its environment. Git works on [dir]
      * whatever repository the app was started in ([forgetInheritedRepository]).
