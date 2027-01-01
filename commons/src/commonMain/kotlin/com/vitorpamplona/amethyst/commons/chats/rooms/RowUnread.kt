@@ -31,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.model.concordChannelLastReadRoute
 import com.vitorpamplona.amethyst.commons.model.geohashChat.GeohashChatChannel
 import com.vitorpamplona.amethyst.commons.model.marmotGroupLastReadRoute
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupChatroom
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.marmotChatroomIn
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
 import com.vitorpamplona.amethyst.commons.model.publicChatChannelIdOf
 import com.vitorpamplona.amethyst.commons.model.relayGroupChannelLastReadRoute
@@ -147,11 +148,12 @@ private fun rowLastReadRoute(
     row: Note,
     account: Account,
 ): String? {
+    // A Marmot row reads its lineage's newest group: a message a ReInit carried lists its predecessor first.
     row.inGatherers?.forEach { gatherer ->
         when (gatherer) {
             is RelayGroupChannel -> return relayGroupChannelLastReadRoute(gatherer.groupId)
             is ConcordChannel -> return concordChannelLastReadRoute(gatherer.channelId.communityId, gatherer.channelId.channelId)
-            is MarmotGroupChatroom -> return marmotGroupLastReadRoute(gatherer.nostrGroupId)
+            is MarmotGroupChatroom -> return marmotGroupLastReadRoute((row.marmotChatroomIn(account.marmotGroupList) ?: gatherer).nostrGroupId)
             is GeohashChatChannel -> return "Geohash/${gatherer.geohash}"
             else -> Unit
         }

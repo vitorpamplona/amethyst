@@ -139,4 +139,20 @@ class MarmotGroupLineageTest {
         list.linkSuccessor(new, newer)
         assertEquals(listOf(newer), list.listedRooms().map { it.nostrGroupId })
     }
+
+    @Test
+    fun `a carried message stands for the successor's room, not the predecessor's`() {
+        val list = MarmotGroupList(owner)
+        val carried = note(peer, "d".repeat(64))
+        list.addMessage(old, carried)
+        list.linkSuccessor(old, new)
+        list.linkSuccessor(new, newer)
+        // The predecessor gathered it first: a row built on that would open, mark and pin the old group.
+        assertEquals(old, carried.inGatherers?.firstNotNullOfOrNull { it as? MarmotGroupChatroom }?.nostrGroupId)
+        assertEquals(newer, carried.marmotChatroomIn(list)?.nostrGroupId)
+        val fresh = note(peer, "f".repeat(64))
+        list.addMessage(newer, fresh)
+        assertEquals(newer, fresh.marmotChatroomIn(list)?.nostrGroupId)
+        assertNull(note(peer, "c".repeat(64)).marmotChatroomIn(list))
+    }
 }
