@@ -155,4 +155,23 @@ class MarmotGroupLineageTest {
         assertEquals(newer, fresh.marmotChatroomIn(list)?.nostrGroupId)
         assertNull(note(peer, "c".repeat(64)).marmotChatroomIn(list))
     }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `a row on screen when its chat is reinitialized moves on to the successor`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val list = MarmotGroupList(owner)
+            val shown = note(peer, "a".repeat(64))
+            list.addMessage(old, shown)
+            // What the row holds from before the ReInit: the group the message was sent in.
+            val sentIn = shown.marmotSentIn(list)!!
+            assertEquals(old, sentIn.nostrGroupId)
+            val heads = mutableListOf<String>()
+            backgroundScope.launch { list.headFlowOf(sentIn.nostrGroupId).collect { heads += it } }
+            assertEquals(old, list.headRoomOf(sentIn, heads.last()).nostrGroupId)
+            list.linkSuccessor(old, new)
+            // The settings menu and title read this room's id: the successor's, where the pin went.
+            assertEquals(new, list.headRoomOf(sentIn, heads.last()).nostrGroupId)
+            assertTrue(list.headRoomOf(sentIn, heads.last()) === list.getOrCreateGroup(new))
+        }
 }

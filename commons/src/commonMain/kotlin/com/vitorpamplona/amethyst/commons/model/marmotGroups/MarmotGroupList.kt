@@ -411,14 +411,26 @@ private const val DELETION_KIND = 5
  * Marmot group. Prefers a gatherer of [groups] itself over another account's room.
  */
 fun Note.marmotChatroomIn(groups: MarmotGroupList): MarmotGroupChatroom? {
-    val gatherers = inGatherers ?: return null
-    val sentIn =
-        gatherers.firstNotNullOfOrNull { gatherer -> (gatherer as? MarmotGroupChatroom)?.takeIf { groups.rooms.get(it.nostrGroupId) === it } }
-            ?: gatherers.firstNotNullOfOrNull { it as? MarmotGroupChatroom }
-            ?: return null
-    val head = groups.headOf(sentIn.nostrGroupId)
-    return if (head == sentIn.nostrGroupId) sentIn else groups.getOrCreateGroup(head)
+    val sentIn = marmotSentIn(groups) ?: return null
+    return groups.headRoomOf(sentIn, groups.headOf(sentIn.nostrGroupId))
 }
+
+/**
+ * The room of the Marmot group this note was sent in, before any ReInit: a screen that stays on
+ * it watches [MarmotGroupList.headFlowOf] its id, so a ReInit while the row is shown moves it on.
+ * Prefers a gatherer of [groups] itself over another account's room.
+ */
+fun Note.marmotSentIn(groups: MarmotGroupList): MarmotGroupChatroom? {
+    val gatherers = inGatherers ?: return null
+    return gatherers.firstNotNullOfOrNull { gatherer -> (gatherer as? MarmotGroupChatroom)?.takeIf { groups.rooms.get(it.nostrGroupId) === it } }
+        ?: gatherers.firstNotNullOfOrNull { it as? MarmotGroupChatroom }
+}
+
+/** The room that stands for [sentIn]'s chat once its lineage reaches [head]. */
+fun MarmotGroupList.headRoomOf(
+    sentIn: MarmotGroupChatroom,
+    head: HexKey,
+): MarmotGroupChatroom = if (head == sentIn.nostrGroupId) sentIn else getOrCreateGroup(head)
 
 /** [MarmotGroupList.knownSplit]: the groups under Known and under New Requests, newest first. */
 data class MarmotGroupSplit(
