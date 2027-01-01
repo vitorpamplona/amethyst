@@ -90,6 +90,7 @@ object SetupScript {
             .replace("@GEODE_TOML@", geodeToml(settings))
             .replace("@CADDYFILE@", CADDYFILE)
             .replace("@TORRC@", TORRC)
+            .replace("@TOR_LIMITS@", TOR_LIMITS)
             .replace("@UPDATE_UNITS@", UPDATE_UNITS)
             .replace("@REPORT_SH@", REPORT_SCRIPT)
             .replace("@REPORT_UNITS@", REPORT_UNITS)
@@ -176,6 +177,19 @@ object SetupScript {
         """
         HiddenServiceDir $ONION_DIR/
         HiddenServicePort 80 127.0.0.1:7447
+        """.trimIndent()
+
+    /**
+     * Tor's share of the machine. It settles near 60 MB once it serves the onion; a flood of onion
+     * clients can grow it, and geode must keep its memory. Past the cap the kernel stops Tor, not
+     * geode, and systemd starts it again: the onion blinks, the relay doesn't.
+     */
+    private val TOR_LIMITS =
+        """
+        [Service]
+        MemoryMax=128M
+        Restart=on-failure
+        RestartSec=10
         """.trimIndent()
 
     /** Where geode answers Caddy's on-demand `ask` for the owner's domain: on the Docker network only, never published. */
@@ -448,8 +462,10 @@ object SetupScript {
      *    and any `/run` followed by a word break (`/var/run/reboot-required`, `/opt/amethyst/run-geode.sh`), so the
      *    reboot check asks `needrestart` and geode starts from `start-geode.sh`.
      *  - Tor writes the onion's `hostname` as it starts, before it reaches the network, so the
-     *    setup waits for the file, not for Tor to connect. A machine whose Tor never writes it still
-     *    gets its relay, at the IP address only: the onion is a second door, not the way in.
+     *    setup waits for the file, not for Tor to connect. A machine where Tor doesn't install or
+     *    never writes it still gets its relay, at the IP address only: the onion is a second door,
+     *    not the way in. So Tor installs on its own, allowed to fail, and its steps run inside the
+     *    firewall stage: a stage of its own would be one the app's [SetupReport.Stage] doesn't know.
      *  - Caddy takes port 80 over from the small server, and serves the report from then on.
      *  - The update script backs up the databases, not the files: a newer geode may migrate them,
      *    and an older one can't read that.
@@ -511,7 +527,7 @@ object SetupScript {
         AMETHYST_EOF
         stage packages
         apt-get update -q
-        apt-get install -y -q docker.io unattended-upgrades ufw curl tor
+        apt-get install -y -q docker.io unattended-upgrades ufw curl
 
         if [[ "§ADDR" =~ ^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.) ]]; then
           PUBLIC="§(curl -fs --max-time 10 http://169.254.169.254/latest/meta-data/public-ipv4 || true)"
@@ -546,18 +562,24 @@ object SetupScript {
         AMETHYST_EOF
         sed -i "s/$ADDRESS/§ADDR/g" /opt/amethyst/geode/geode.toml /opt/amethyst/caddy/Caddyfile
 
-        stage onion
-        cat > /etc/tor/torrc <<'AMETHYST_EOF'
+        ONION=
+        if apt-get install -y -q tor; then
+          cat > /etc/tor/torrc <<'AMETHYST_EOF'
         @TORRC@
         AMETHYST_EOF
-        systemctl restart tor || true
-        ONION=
-        for _ in §(seq 1 30); do
-          ONION="§(cat $ONION_DIR/hostname 2>>$QUIET || true)"
-          [[ "§ONION" =~ ^[a-z2-7]{56}\.onion§ ]] && break
-          ONION=
-          sleep 2
-        done
+          mkdir -p /etc/systemd/system/tor@default.service.d
+          cat > /etc/systemd/system/tor@default.service.d/amethyst.conf <<'AMETHYST_EOF'
+        @TOR_LIMITS@
+        AMETHYST_EOF
+          systemctl daemon-reload || true
+          systemctl restart tor || true
+          for _ in §(seq 1 30); do
+            ONION="§(cat $ONION_DIR/hostname 2>>$QUIET || true)"
+            [[ "§ONION" =~ ^[a-z2-7]{56}\.onion§ ]] && break
+            ONION=
+            sleep 2
+          done
+        fi
         if [ -n "§ONION" ]; then
           echo "setup: onion §ONION"
           sed -i "s/$ONION/§ONION/g" /opt/amethyst/geode/geode.toml

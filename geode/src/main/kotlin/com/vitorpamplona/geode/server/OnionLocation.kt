@@ -21,10 +21,11 @@
 package com.vitorpamplona.geode.server
 
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.isOnion
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.toHttp
 import io.ktor.server.application.createApplicationPlugin
 import io.ktor.server.request.host
 import io.ktor.server.request.uri
-import java.net.URI
 
 /**
  * Tor Browser's `Onion-Location` header: on every answer to a request that reached the relay by
@@ -40,12 +41,11 @@ object OnionLocation {
 
     /** `http://<name>.onion[:port]` of the first onion among [urls] (a `wss://` one as https), or null. */
     fun rootOf(urls: Collection<NormalizedRelayUrl>): String? =
-        urls.firstNotNullOfOrNull { relay ->
-            val uri = runCatching { URI(relay.url) }.getOrNull() ?: return@firstNotNullOfOrNull null
-            val host = uri.host?.lowercase() ?: return@firstNotNullOfOrNull null
-            if (!isOnion(host)) return@firstNotNullOfOrNull null
-            val scheme = if (uri.scheme == "wss") "https" else "http"
-            "$scheme://${uri.rawAuthority.lowercase()}"
+        urls.firstOrNull { it.isOnion() }?.let { onion ->
+            // The server's root at that address: alternates name it, whatever path they carry.
+            val http = onion.toHttp()
+            val authority = http.substringAfter("://").substringBefore('/')
+            http.substringBefore("://") + "://" + authority.lowercase()
         }
 
     /** The header for a request to [requestHost] for [uri] (path and query), or null when it came over an onion already. */
@@ -54,13 +54,12 @@ object OnionLocation {
         requestHost: String,
         uri: String,
     ): String? {
-        if (isOnion(requestHost.lowercase().removeSuffix("."))) return null
-        // Only a path-and-query target is copied: an absolute-form or `*` target becomes the root.
-        val target = uri.takeIf { it.startsWith("/") && it.none { c -> c.code < 0x21 || c.code == 0x7f } } ?: "/"
+        if (requestHost.lowercase().removeSuffix(".").endsWith(".onion")) return null
+        // Only an origin-form target of printable ASCII is copied, as a header value must be;
+        // anything else (absolute-form, `*`, raw bytes) becomes the root.
+        val target = uri.takeIf { it.startsWith("/") && it.all { c -> c.code in 0x21..0x7e } } ?: "/"
         return root + target
     }
-
-    private fun isOnion(host: String) = host.endsWith(".onion")
 
     /** Adds the header to every answer when [root] is set; see [valueFor]. */
     fun plugin(root: String) =

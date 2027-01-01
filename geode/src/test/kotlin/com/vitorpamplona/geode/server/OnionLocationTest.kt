@@ -47,5 +47,7 @@ class OnionLocationTest {
         // Only an origin-form target is copied.
         assertEquals("$root/", OnionLocation.valueFor(root, "relay.example.com", "http://evil.example.com/"))
         assertEquals("$root/", OnionLocation.valueFor(root, "relay.example.com", "*"))
+        // A header value is ASCII: a raw byte in the target sends the root instead.
+        assertEquals("$root/", OnionLocation.valueFor(root, "relay.example.com", "/\u00e9"))
     }
 }

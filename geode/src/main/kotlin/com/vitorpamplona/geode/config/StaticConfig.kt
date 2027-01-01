@@ -29,6 +29,7 @@ import com.vitorpamplona.geode.RelayInfo
 import com.vitorpamplona.geode.server.HttpCommandSettings
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrlOrNull
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.RateLimiter
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.RelayLimits
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
@@ -568,6 +569,9 @@ data class StaticConfig(
      * the store.
      */
     fun validate() {
+        http.alternate_urls.forEach { url ->
+            require(url.normalizeRelayUrlOrNull() != null) { "[http].alternate_urls: not a ws:// or wss:// relay URL: $url" }
+        }
         require(http.max_concurrent_requests >= 0) { "[http].max_concurrent_requests must be >= 0 (0 = no limit), got ${http.max_concurrent_requests}" }
         require(http.max_requests_per_client >= 0) { "[http].max_requests_per_client must be >= 0 (0 = no limit), got ${http.max_requests_per_client}" }
         require(http.body_timeout_seconds > 0) { "[http].body_timeout_seconds must be > 0, got ${http.body_timeout_seconds}" }

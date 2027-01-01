@@ -625,10 +625,12 @@ private fun composePolicy(
 
     rateLimits?.let { pieces += it.policy() }
 
+    // A client signs in for the address it dialed: the advertised one or an alternate (a .onion).
+    val signInUrls = setOf(advertisedUrl) + config.http.alternateUrls()
     if (requireAuth) {
-        pieces += SignInPolicy(advertisedUrl)
+        pieces += SignInPolicy(signInUrls)
     } else if (optionalAuth) {
-        pieces += OptionalSignInPolicy(advertisedUrl)
+        pieces += OptionalSignInPolicy(signInUrls)
     }
 
     config.options.reject_future_seconds?.let { secs ->

@@ -153,16 +153,23 @@ class HostingTest {
     @Test
     fun theRelayAlsoAnswersAtAnOnion() {
         val script = SetupScript.render(ServerRecipes.GEODE_PERSONAL, settings)
-        assertTrue(Regex("apt-get install [^\n]* tor\n").containsMatchIn(script))
+        // Tor installs on its own: a machine where it fails still gets its relay.
+        assertTrue("if apt-get install -y -q tor; then" in script)
+        assertFalse(Regex("apt-get install [^\n]*docker[^\n]* tor").containsMatchIn(script))
+        // Every stage the script reports is one the app can show.
+        val stages = Regex("(?m)^stage ([a-z]+)").findAll(script).map { it.groupValues[1] }.toList()
+        assertTrue(stages.all { SetupReport.Stage.of(it) != null }, "unknown stages: $stages")
         assertTrue("HiddenServiceDir ${SetupScript.ONION_DIR}/\nHiddenServicePort 80 127.0.0.1:7447" in script)
         // geode learns its onion from the hostname Tor wrote, before it starts.
         val toml = SetupScript.geodeToml(settings)
         assertTrue(toml.endsWith("[http]\nalternate_urls = [\"ws://@ONION@/\"]"), toml)
         assertTrue("sed -i \"s/@ONION@/\$ONION/g\" /opt/amethyst/geode/geode.toml" in script)
-        assertTrue(script.indexOf("stage onion") < script.indexOf("start-geode.sh \"\$IMG\""))
+        assertTrue(script.indexOf("HiddenServiceDir") < script.indexOf("start-geode.sh \"\$IMG\""))
         // Without one the line goes, and the relay still comes up at its address.
         assertTrue("sed -i \"/@ONION@/d\" /opt/amethyst/geode/geode.toml" in script)
         assertTrue("[[ \"\$ONION\" =~ ^[a-z2-7]{56}\\.onion\$ ]]" in script)
+        // Tor can't take geode's memory.
+        assertTrue("[Service]\nMemoryMax=128M\nRestart=on-failure" in script)
         // No port opens for it: Tor only dials out.
         assertFalse("ufw allow 9" in script)
     }
