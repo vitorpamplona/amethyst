@@ -92,6 +92,8 @@ object GroupInvitationCommands {
             val gid = ctx.resolveGroupId(given[0])
             val invitation = ctx.marmot.invitation(gid) ?: return Output.error("not_invited", "no invitation to group $gid")
             if (!invitation.isPending) return Output.error("not_pending", "the invitation to group $gid was already accepted: use group leave")
+            // Declining is leaving, which signs a SelfRemove: a read-only login would change nothing.
+            if (!ctx.signer.isWriteable()) return Output.error("read_only", "this account can't sign (npub-only login): it cannot decline")
             val targets = ctx.marmotGroupRelays(gid).ifEmpty { ctx.outboxRelays() }
             ctx.account().marmot.declineMarmotInvitation(gid, targets) { event, relays -> ctx.publish(event, relays) }
             Output.emit(mapOf("group_id" to gid, "state" to "declined", "member" to ctx.marmot.isMember(gid)))
