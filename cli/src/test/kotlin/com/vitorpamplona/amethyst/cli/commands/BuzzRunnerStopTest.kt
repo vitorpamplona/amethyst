@@ -74,8 +74,8 @@ class BuzzRunnerStopTest {
 
     @Test
     fun aStoppedWorkflowRunnerEndsItsCommandAndRemovesTheWorktree() {
-        trigger()
-        val runner = runner("--exec", hangs)
+        val run = trigger()
+        val runner = runner("--exec", "echo half > work; $hangs")
         awaitCommand(runner)
         assertEquals(1, worktrees().size)
 
@@ -83,6 +83,7 @@ class BuzzRunnerStopTest {
 
         assertCommandStopped()
         assertEquals(emptyList(), worktrees())
+        assertEquals("half", savedWork(run))
     }
 
     /** The next runner picks the run up again, and ships what is in its worktree. */
@@ -157,13 +158,18 @@ class BuzzRunnerStopTest {
         assertEquals(emptyList(), worktrees())
     }
 
+    /** An agent commits when it is done, so what it had written by then is committed for it: also where a hook would refuse it. */
     @Test
-    fun aFailedRunLeavesNoWorktree() {
+    fun aFailedRunLeavesItsWorkOnItsBranchAndNoWorktree() {
+        hook("pre-commit", "exit 1")
         val run = trigger()
-        runner("--exec", "exit 3", "--once").exit()
+        runner("--exec", "echo half > work; exit 3", "--once").exit()
         assertEquals("failed", state(run))
         assertEquals(emptyList(), worktrees())
+        assertEquals("half", savedWork(run))
     }
+
+    private fun savedWork(run: String) = git("show", "claude/run-${run.take(12)}:work")
 
     private fun pubkey(account: String) = rig.run("whoami", account = account)["hex"].asText()
 
@@ -175,12 +181,16 @@ class BuzzRunnerStopTest {
 
     private val checkingOut = File(rig.home, "checking-out")
 
-    private fun checkoutsAreSlow() =
-        File(repo, ".git/hooks/post-checkout").run {
-            parentFile.mkdirs()
-            writeText("#!/bin/sh\ntouch \"${checkingOut.path}\"\nsleep 2\n")
-            assertTrue(setExecutable(true))
-        }
+    private fun checkoutsAreSlow() = hook("post-checkout", "touch \"${checkingOut.path}\"\nsleep 2")
+
+    private fun hook(
+        name: String,
+        script: String,
+    ) = File(repo, ".git/hooks/$name").run {
+        parentFile.mkdirs()
+        writeText("#!/bin/sh\n$script\n")
+        assertTrue(setExecutable(true))
+    }
 
     private fun awaitCheckout(amy: AmyProcess) = amy.awaitThat("checkout", 60_000) { !amy.isAlive || checkingOut.exists() }
 

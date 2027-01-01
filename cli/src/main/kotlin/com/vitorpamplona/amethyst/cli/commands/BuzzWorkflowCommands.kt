@@ -604,10 +604,18 @@ object BuzzWorkflowCommands {
                 put("BUZZ_BASE_REF", baseRef)
             }
 
-        // Failed, or stopped halfway: no runner comes back to either.
-        suspend fun discard() {
-            if (worktreeBase != null && workdir != null) removeWorktree(worktreeBase, workdir)
-        }
+        var started = false
+
+        // Failed, or stopped halfway: no runner comes back to either. What the agent wrote stays on the branch.
+        suspend fun discard() =
+            withContext(NonCancellable) {
+                if (worktreeBase == null || workdir == null) return@withContext
+                if (started && !saveWork(workdir, runId)) {
+                    System.err.println("[workflow] could not commit the work of run ${runId.take(12)}…: it is still in $workdir")
+                } else {
+                    removeWorktree(worktreeBase, workdir)
+                }
+            }
         val work =
             try {
                 if (worktreeBase != null && workdir != null && branch != null) {
@@ -621,6 +629,7 @@ object BuzzWorkflowCommands {
                         return null
                     }
                 }
+                started = true
                 ShellExec.run(exec, runv.task ?: "", env, execTimeoutSecs, workdir)
             } catch (e: CancellationException) {
                 discard()
@@ -686,6 +695,22 @@ object BuzzWorkflowCommands {
     }
 
     // ---- helpers -------------------------------------------------------------
+
+    /**
+     * Commits what an unfinished run left uncommitted in its [worktree], on the run's own branch: agents
+     * commit when they are done. No hook may refuse it, and no signing key may ask for a password.
+     * False when git couldn't.
+     */
+    private suspend fun saveWork(
+        worktree: String,
+        runId: HexKey,
+    ): Boolean {
+        val status = git(worktree, "status", "--porcelain")
+        if (status.exit == 0 && status.out.isBlank()) return true
+        if (git(worktree, "add", "-A").exit != 0) return false
+        val identity = arrayOf("-c", "user.name=Buzz Agent", "-c", "user.email=agent@localhost", "-c", "commit.gpgsign=false")
+        return git(worktree, *identity, "commit", "-q", "--no-verify", "-m", "wip: unfinished Buzz run ${runId.take(12)}").exit == 0
+    }
 
     /** Also when the runner is being stopped, which cancels everything else. The branch stays. */
     private suspend fun removeWorktree(
