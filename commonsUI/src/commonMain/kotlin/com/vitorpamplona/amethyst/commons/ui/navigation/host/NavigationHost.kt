@@ -22,7 +22,8 @@ package com.vitorpamplona.amethyst.commons.ui.navigation.host
 
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
@@ -181,4 +182,10 @@ private fun Display(
     }
 }
 
-private val NoTransition: ContentTransform = EnterTransition.None togetherWith ExitTransition.None
+/**
+ * A swap at once. The old screen still has a frame or two to leave once the new one is up, and
+ * with no exit it drew under it all that time: screens leave the fill to the display
+ * ([LocalNavBackdrop]), so it showed through the new screen's empty parts. A snapped fade takes it
+ * off screen in the first frame.
+ */
+private val NoTransition: ContentTransform = EnterTransition.None togetherWith fadeOut(snap())

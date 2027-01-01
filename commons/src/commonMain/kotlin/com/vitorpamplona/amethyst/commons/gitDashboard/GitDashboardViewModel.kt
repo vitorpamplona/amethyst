@@ -43,11 +43,13 @@ import com.vitorpamplona.quartz.nip34Git.status.GitStatusEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -92,6 +94,17 @@ class GitDashboardViewModel(
             .map { compute() }
             .flowOn(Dispatchers.IO)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    /**
+     * Whether the relays have had the few seconds they take to answer: until then an empty panel
+     * says "Loading" rather than that it is empty. Counted from the dashboard's first visit, not
+     * each one, so coming back to the screen doesn't flip a settled empty panel back to "Loading".
+     */
+    val settled: StateFlow<Boolean> =
+        flow {
+            delay(SETTLE_MS)
+            emit(true)
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** Recompute now, e.g. when the screen comes back after the reader opened an item. */
     fun refresh() {
@@ -144,6 +157,9 @@ class GitDashboardViewModel(
 
     companion object {
         const val INBOX_ROUTE = "GitInbox"
+
+        /** How long an empty panel says "Loading" before it says it is empty: relays answer in seconds. */
+        const val SETTLE_MS = 4000L
 
         private const val ITEM_ROUTE_PREFIX = "GitItem/"
 
