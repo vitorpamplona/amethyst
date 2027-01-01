@@ -790,7 +790,7 @@ class AccountSessionManager(
 
     fun logOff(accountInfo: AccountInfo) {
         val wasOnScreen = accountInfo.npub == currentAccountNPub()
-        // The account leaves the screen on tap: the signer logouts and the device-group sign-out
+        // The account leaves the screen on tap: the device-group sign-out and the signer logouts
         // below can take seconds.
         if (wasOnScreen) _accountContent.update { AccountState.Loading }
         scope.launch(Dispatchers.IO) {
@@ -822,12 +822,14 @@ class AccountSessionManager(
         // shortcuts).
         hooks.onAccountRemoving(accountInfo.npub)
 
+        // A device linked to the account's other devices asks them to take it out, while it still can.
+        // Before the signer logouts: the sign-out deletes this device's KeyPackage slots with a kind 5
+        // the account's signer signs, and a bunker that already had its `logout` refuses it.
+        signOutOfDeviceGroup(hex)
+
         // Read before the settings are deleted: the logout needs the address and transport key.
         logOutOfRemoteSigner(hex, accountInfo.npub)
         logOutOfLocalSigner(hex, accountInfo.npub)
-
-        // A device linked to the account's other devices asks them to take it out, while it still can.
-        signOutOfDeviceGroup(hex)
 
         if (wasOnScreen) {
             // End what the account had running before its state is torn down.
