@@ -87,6 +87,16 @@ class MarmotGroupList(
     /** The group [nostrGroupId] was reinitialized into, if this device follows it. */
     fun successorOf(nostrGroupId: HexKey): HexKey? = successors.get(nostrGroupId)
 
+    /**
+     * The rooms a chat list shows: every group but one a ReInit moved on, whose successor carries
+     * its messages and stands for it ([linkSuccessor]).
+     */
+    fun listedRooms(): List<MarmotGroupChatroom> {
+        val listed = ArrayList<MarmotGroupChatroom>()
+        rooms.forEach { key, chatroom -> if (successors.get(key) == null) listed.add(chatroom) }
+        return listed
+    }
+
     /** The newest group of [nostrGroupId]'s lineage: itself unless a ReInit moved it on. */
     fun headOf(nostrGroupId: HexKey): HexKey {
         var current = nostrGroupId

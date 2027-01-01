@@ -205,7 +205,7 @@ class ChatroomListKnownFeedFilter(
                 emptyList()
             } else {
                 val marmotArchived = account.marmotChatSettings.state.value.archived
-                account.marmotGroupList.rooms.mapNotNull { _, chatroom ->
+                account.marmotGroupList.listedRooms().mapNotNull { chatroom ->
                     // An archived chat lives in the Archived tab, not here.
                     if (chatroom.isKnown(followingKeySet) && chatroom.nostrGroupId !in marmotArchived) {
                         chatroom.newestMessage ?: chatroom.placeholderNote()

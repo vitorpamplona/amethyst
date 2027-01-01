@@ -130,4 +130,13 @@ class MarmotGroupLineageTest {
             list.linkSuccessor(new, newer)
             assertEquals(newer, seen.last())
         }
+
+    @Test
+    fun `a chat list shows a lineage once, as its newest group`() {
+        val list = MarmotGroupList(owner)
+        list.addMessage(old, note(peer, "e".repeat(64)))
+        list.linkSuccessor(old, new)
+        list.linkSuccessor(new, newer)
+        assertEquals(listOf(newer), list.listedRooms().map { it.nostrGroupId })
+    }
 }
