@@ -448,7 +448,7 @@ internal class IosAppModules(
             // A local-only test run dials only its local relays.
             canDial = { url ->
                 LocalOnlyNetwork.allowsRelay(url) &&
-                    torManager.canDialRelay(viaTor = torRelayState.shouldUseTorForRelay(url))
+                    torManager.canDialRelay(url, torRelayState::shouldUseTorForRelay)
             },
         )
 

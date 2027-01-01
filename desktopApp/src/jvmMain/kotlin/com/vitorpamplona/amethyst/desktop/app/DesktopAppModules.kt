@@ -379,7 +379,7 @@ class DesktopAppModules(
             // A local-only run dials only its local relays.
             canDial = { url ->
                 LocalOnlyNetwork.allowsRelay(url) &&
-                    torManager.canDialRelay(viaTor = torEvaluatorFlow.shouldUseTorForRelay(url))
+                    torManager.canDialRelay(url, torEvaluatorFlow::shouldUseTorForRelay)
             },
         )
 
