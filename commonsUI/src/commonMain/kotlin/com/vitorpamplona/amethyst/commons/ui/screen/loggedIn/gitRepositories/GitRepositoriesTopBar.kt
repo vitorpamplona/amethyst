@@ -40,6 +40,7 @@ import com.vitorpamplona.amethyst.commons.resources.select_list_to_filter
 import com.vitorpamplona.amethyst.commons.search.SearchSeed
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.navigation.shell.LocalScreenNamedByTab
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.FeedFilterSpinner
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ShorterTopAppBar
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarNavigationIcon
@@ -70,8 +71,9 @@ fun GitRepositoriesTopBar(
                 verticalArrangement = Arrangement.Center,
             ) {
                 // The dashboard is the reader's own, not a list's: the picker only filters Explore.
+                // Under the tab strip, the tab already reads "Git Repositories".
                 if (!showListPicker) {
-                    Text(stringRes(Res.string.git_repositories))
+                    if (!LocalScreenNamedByTab.current) Text(stringRes(Res.string.git_repositories))
                     return@Column
                 }
                 val list by accountViewModel.account.settings.defaultGitRepositoriesFollowList
