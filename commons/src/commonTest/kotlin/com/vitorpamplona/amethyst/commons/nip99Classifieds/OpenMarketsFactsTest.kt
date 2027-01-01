@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.nip15Marketplace.formatMarketAmount
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.formatMarketPrice
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
+import com.vitorpamplona.quartz.nip99Classifieds.InactiveClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.ShippingOptionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.tags.DurationTag
@@ -47,6 +48,16 @@ class OpenMarketsFactsTest {
     private fun option(vararg tags: Array<String>) = ShippingOptionEvent("00".repeat(32), seller, 1_700_000_000L, arrayOf(arrayOf("d", "ship"), arrayOf("title", "Ship"), *tags), "", "22".repeat(64))
 
     private fun collection(vararg tags: Array<String>) = ProductCollectionEvent("00".repeat(32), seller, 1_700_000_000L, arrayOf(arrayOf("d", "summit"), arrayOf("title", "Summit"), *tags), "", "22".repeat(64))
+
+    private fun inactive(vararg tags: Array<String>) = InactiveClassifiedsEvent("00".repeat(32), seller, 1_700_000_000L, arrayOf(arrayOf("d", "socks"), arrayOf("title", "Socks"), *tags), "", "22".repeat(64))
+
+    @Test
+    fun aListingPublishedOffSaleAlwaysSaysSo() {
+        assertEquals(ListingStatus.INACTIVE, inactive().listingStatus())
+        assertEquals(ListingStatus.INACTIVE, inactive(arrayOf("status", "active")).listingStatus())
+        assertEquals(ListingStatus.INACTIVE, inactive(arrayOf("visibility", "pre-order")).listingStatus())
+        assertEquals(ListingStatus.SOLD, inactive(arrayOf("status", "sold")).listingStatus())
+    }
 
     @Test
     fun aSellersStatusWinsThenStockThenVisibility() {

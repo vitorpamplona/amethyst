@@ -91,7 +91,8 @@ import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.RenderProduct
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.RenderStall
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitSummaryEdits
 import com.vitorpamplona.amethyst.commons.nip69P2pOrderEvents.ui.RenderMostroInfo
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.ListingStatus
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.isListing
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderProductCollection
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderProductReview
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderShippingOption
@@ -2444,9 +2445,20 @@ internal fun RenderNoteRow(
                 )
             }
 
-            // Off sale: the card of the listing it was, saying so. Never the page to buy it from.
+            // A listing its seller took off sale: the same card, always with a badge that says so.
+            // Other apps' records on this kind get the unknown-kind card.
             is InactiveClassifiedsEvent -> {
-                RenderClassifieds(noteEvent.listing(), baseNote, accountViewModel, nav, ListingStatus.INACTIVE)
+                if (noteEvent.isListing()) {
+                    RenderClassifieds(
+                        noteEvent.listing(),
+                        baseNote,
+                        accountViewModel,
+                        nav,
+                        remember(noteEvent) { noteEvent.listingStatus() },
+                    )
+                } else {
+                    RenderUnknownKind(baseNote, makeItShort, quotesLeft, backgroundColor, accountViewModel, nav)
+                }
             }
 
             // Open Markets, around the NIP-99 listings.

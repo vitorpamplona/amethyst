@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.nip99Classifieds
 
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
+import com.vitorpamplona.quartz.nip99Classifieds.InactiveClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.tags.VisibilityTag
 
@@ -72,6 +73,15 @@ fun ClassifiedsEvent.listingStatus(): ListingStatus? {
     if (visibility() == VisibilityTag.VISIBILITY.PRE_ORDER) return ListingStatus.PRE_ORDER
     return null
 }
+
+/**
+ * Whether this is a listing at all: other apps keep records of their own on kind 30403 (workout
+ * sessions, trade receipts), and none of them has the title every listing does.
+ */
+fun InactiveClassifiedsEvent.isListing() = !title().isNullOrBlank()
+
+/** The badge of a listing published off sale: why it is gone when its seller says, else that it is inactive. */
+fun InactiveClassifiedsEvent.listingStatus(): ListingStatus = listing().listingStatus()?.takeIf { it.gone } ?: ListingStatus.INACTIVE
 
 /**
  * Whether the listing says enough to be shown for sale: a name, a price and an address of its own.

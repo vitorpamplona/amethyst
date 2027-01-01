@@ -20,9 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.model.cache
 
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.LogCapture
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.PaymentReceiptEvent
 import com.vitorpamplona.quartz.utils.EventFactory
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.LogLevel
@@ -30,6 +33,7 @@ import com.vitorpamplona.quartz.utils.LogSink
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -82,6 +86,58 @@ class EventCacheUnknownKindTest {
         val address = Address(17_777, alice, "")
         pins.consume(cache, e, address = address)
         assertEquals(e.id, cache.getAddressableNoteIfExists(address)?.event?.id)
+    }
+
+    /** An order carries an address and a phone number: a sealed rumor of one is neither stored nor drawn. */
+    @Test
+    fun openMarketsOrderRumorsAreNotKept() {
+        val cache = EventCache()
+        val order = arrayOf("order", "o-1")
+
+        fun rumor(
+            idSeed: Char,
+            kind: Int,
+            vararg tags: Array<String>,
+        ): Event = EventFactory.create(idSeed.toString().repeat(64), alice, 1_000, kind, arrayOf(order, *tags), "", "")
+
+        val creation = rumor('5', 16, arrayOf("type", "1"))
+        val receipt = rumor('6', 17, arrayOf("payment", "lightning", "lnbc1", "00"))
+        assertIs<OrderMessageEvent>(creation)
+        assertIs<PaymentReceiptEvent>(receipt)
+        assertFalse(cache.justConsume(creation, null, true))
+        assertFalse(cache.justConsume(receipt, null, true))
+        assertNull(cache.getNoteIfExists(creation.id)?.event)
+        assertNull(cache.getNoteIfExists(receipt.id)?.event)
+    }
+
+    /** A sealed rumor's text is private, whatever its kind: the "not supported" line must not quote it. */
+    @Test
+    fun anUnsupportedPrivateRumorIsNotQuotedInTheLog() {
+        val cache = EventCache()
+
+        fun shopstrCart(sig: String): Event = EventFactory.create("9".repeat(64), alice, 1_000, 30_405, arrayOf(arrayOf("d", "cart")), "SECRET", sig)
+
+        fun logged(block: () -> Unit) = LogCapture().apply { capture(block) }.lines.map { it.toString() }
+
+        val private = logged { assertFalse(cache.justConsume(shopstrCart(sig = ""), null, true)) }
+        assertFalse(private.any { "SECRET" in it }, private.toString())
+        assertTrue(private.any { "30405" in it }, "the kind is still reported")
+
+        val public = logged { assertFalse(cache.justConsume(shopstrCart(sig = "0".repeat(128)), null, true)) }
+        assertTrue(public.any { "SECRET" in it }, "a public event is still quoted")
+    }
+
+    @Test
+    fun anInactiveListingIsKeptBesideTheActiveOne() {
+        val cache = EventCache()
+        val tags = arrayOf(arrayOf("d", "socks"), arrayOf("title", "Socks"))
+        val active = event('7', 30_402, 1_000, tags)
+        val inactive = event('8', 30_403, 2_000, tags)
+        pins.consume(cache, active, address = Address(30_402, alice, "socks"))
+        pins.consume(cache, inactive, address = Address(30_403, alice, "socks"))
+
+        assertEquals(active.id, cache.getAddressableNoteIfExists(Address(30_402, alice, "socks"))?.event?.id)
+        assertEquals(inactive.id, cache.getAddressableNoteIfExists(Address(30_403, alice, "socks"))?.event?.id)
     }
 
     @Test

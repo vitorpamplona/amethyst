@@ -448,7 +448,7 @@ internal class IosAppModules(
             // A local-only test run dials only its local relays.
             canDial = { url ->
                 LocalOnlyNetwork.allowsRelay(url) &&
-                    torManager.canDialRelay(viaTor = torRelayState.shouldUseTorForRelay(url))
+                    torManager.canDialRelay(url, torRelayState::shouldUseTorForRelay)
             },
         )
 
@@ -562,6 +562,8 @@ internal class IosAppModules(
             override val appVersion get() = this@IosAppModules.appVersion
             override val filesDir get() = filesPath
             override val sharedSettingsStore get() = this@IosAppModules.sharedSettingsStore
+
+            override fun canDialRelay(url: NormalizedRelayUrl) = websocketBuilder.canConnect(url)
 
             override fun baseRelayClient(): INostrClient =
                 NostrClient(parkingWebsocketBuilder, applicationIOScope, relayFrameDecoder())

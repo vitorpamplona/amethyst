@@ -28,6 +28,7 @@ import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip34Git.reply.GitReplyEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.PaymentReceiptEvent
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -66,6 +67,8 @@ class NoteComposeKindCoverageTest {
                 // the session folds into its nickname and timeout state, never feed rows.
                 ConcordNicknameEvent::class.java,
                 ConcordTimeoutEvent::class.java,
+                // An Open Markets receipt: a private rumor the cache never stores, so it is no feed row.
+                PaymentReceiptEvent::class.java,
             )
 
         /** EventFactory.kt within quartz's sources: a `commonMain/kotlin` dir, or a sources jar (`commonMain/…`). */

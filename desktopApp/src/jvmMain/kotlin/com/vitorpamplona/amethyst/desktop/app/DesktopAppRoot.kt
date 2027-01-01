@@ -78,6 +78,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.PagePrev
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.PagePreviewDockPanel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.buildSettingsCatalog
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.tor.TorConnectionFailureDialog
 import com.vitorpamplona.amethyst.commons.ui.translations.ScreenGrabber
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.desktop.napplet.DesktopNappletHost
@@ -151,6 +152,8 @@ class DesktopAppRoot(
         RedialRelaysOnReturn(modules.relayProxyClientConnector.foreground)
         modules.okHttpClients.defaultHttpClient.collectAsState()
         modules.okHttpClients.defaultHttpClientWithoutProxy.collectAsState()
+
+        TorConnectionFailureDialog(modules.torManager)
 
         KeyNotKeptDialog(modules.sessionStore.keyVaultFailure, stringRes(Res.string.desktop_key_not_kept_description), modules.sessionStore::clearKeyVaultFailure)
 

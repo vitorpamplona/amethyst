@@ -362,6 +362,7 @@ class DesktopAppModules(
             scope = applicationIOScope,
             dns = surgeDns,
             onionCache = onionLocationCache,
+            sessionBypass = torManager.sessionBypass,
             // Each open relay socket holds a dispatcher thread for its reader loop: make
             // those virtual so hundreds of relays don't hold hundreds of platform threads.
             dispatcherExecutor = Executors.newVirtualThreadPerTaskExecutor(),
@@ -378,7 +379,7 @@ class DesktopAppModules(
             // A local-only run dials only its local relays.
             canDial = { url ->
                 LocalOnlyNetwork.allowsRelay(url) &&
-                    torManager.canDialRelay(viaTor = torEvaluatorFlow.shouldUseTorForRelay(url))
+                    torManager.canDialRelay(url, torEvaluatorFlow::shouldUseTorForRelay)
             },
         )
 
@@ -410,6 +411,8 @@ class DesktopAppModules(
             override val appVersion get() = this@DesktopAppModules.appVersion
             override val filesDir get() = filesPath
             override val sharedSettingsStore get() = this@DesktopAppModules.sharedSettingsStore
+
+            override fun canDialRelay(url: NormalizedRelayUrl) = websocketBuilder.canConnect(url)
 
             override fun baseRelayClient(): INostrClient =
                 NostrClient(parkingWebsocketBuilder, applicationIOScope, relayFrameDecoder())
