@@ -558,7 +558,7 @@ private fun panelsHiddenHere(
     val hidden by remember(nav, dock, layout) {
         derivedStateOf { panelsShownElsewhere(dock.panels, layout, nav.currentRoute) }
     }
-    return hidden
+    return asTheScreenSwaps(hidden)
 }
 
 /** A press in the main screen takes the focus back from the dock's columns. */
@@ -582,7 +582,21 @@ private fun Modifier.unfocusDockOnPress(dock: DockController) =
 @Composable
 private fun fullWidthHere(nav: Nav): Boolean {
     val wants by remember(nav) { derivedStateOf { nav.currentRoute::class in FullWidthRoutes } }
-    return wants
+    return asTheScreenSwaps(wants)
+}
+
+/**
+ * [value], changed when the main screen changes rather than when the route does. The navigation
+ * display swaps to the new screen from an effect, a frame after the route moved: a dock that took
+ * the route at once came or went while the old screen was still up, which was laid out again at
+ * the new screen's width (and hid or showed its panels) for a frame or more before the new one
+ * drew. Taking the change in an effect too lands it in the frame the new screen first draws.
+ */
+@Composable
+private fun <T> asTheScreenSwaps(value: T): T {
+    var shown by remember { mutableStateOf(value) }
+    LaunchedEffect(value) { shown = value }
+    return shown
 }
 
 /**

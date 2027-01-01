@@ -155,7 +155,6 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.StringResource
 
@@ -180,9 +179,6 @@ private const val FILTER_AT = 3
 
 /** At most this many repositories keep a live subscription for their issues and PRs. */
 private const val WATCHED_SUBSCRIPTIONS = 20
-
-/** How long an empty panel says "Loading" before it says it is empty: relays answer in seconds. */
-private const val SETTLE_MS = 4000L
 
 /** The inbox's three views; what waits on the reader comes first. */
 private enum class InboxFilter { NEEDS_YOU, UNREAD, ALL }
@@ -214,11 +210,7 @@ fun GitDashboard(
     val current = state
     current?.let { WatchRepositories(it, accountViewModel) }
 
-    var settled by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(SETTLE_MS)
-        settled = true
-    }
+    val settled by viewModel.settled.collectAsStateWithLifecycle()
 
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val wide = maxWidth >= TwoColumnWidth

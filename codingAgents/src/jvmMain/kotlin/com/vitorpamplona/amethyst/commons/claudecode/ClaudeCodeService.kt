@@ -1055,12 +1055,15 @@ class ClaudeCodeService(
             synchronized(agentWorkspaces) { _preferences.value = agentWorkspaces.preferences() }
             // Before the agent deletes old sessions: an archived workstream must stay archived without them.
             recordWorkspaceArchives()
+            // Off the UI thread too: the list's screen calls this as it opens and every few seconds
+            // after, and building the rows walks every session against every workspace. Loaded
+            // only once they are built, so the list never shows "no sessions" in between.
+            rebuildRows()
+            _loaded.value = true
+            checkPullRequests()
+            measureWorkspaces()
+            autoCleanup()
         }
-        _loaded.value = true
-        rebuildRows()
-        checkPullRequests()
-        measureWorkspaces()
-        autoCleanup()
     }
 
     fun refreshInBackground() {
