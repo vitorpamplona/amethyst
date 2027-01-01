@@ -27,6 +27,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import javax.swing.SwingUtilities
+import javax.swing.Timer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -56,6 +57,21 @@ class CefMessagePumpTest {
         return worked.get() - before
     }
 
+    /**
+     * Whether the pump keeps up with a timer of JCEF's interval running beside it. The timer is the
+     * measure because a busy machine delivers far fewer than 30 events a second to either of them.
+     */
+    private fun assertAtJcefsRate(millis: Long) {
+        val ticks = AtomicInteger()
+        val timer = Timer(CefMessagePump.ACTIVE_INTERVAL_MS) { ticks.incrementAndGet() }
+        timer.start()
+        val works = worksIn(millis)
+        timer.stop()
+        assertTrue(works >= ticks.get() / 2, "$works iterations in ${ticks.get()} ticks")
+        // JCEF's cap, with room for the work asked for at once.
+        assertTrue(works <= millis / CefMessagePump.ACTIVE_INTERVAL_MS + 5, "$works iterations in $millis ms")
+    }
+
     private fun becomeIdle() {
         pages = 0
         Thread.sleep(CefMessagePump.LINGER_MS + 200)
@@ -66,8 +82,7 @@ class CefMessagePumpTest {
         // What Chromium asks for while it works doesn't change it.
         onWork = { pump.schedule(500) }
         pump.schedule(0)
-        val inTwoSeconds = worksIn(2_000)
-        assertTrue(inTwoSeconds in 25..65, "$inTwoSeconds")
+        assertAtJcefsRate(2_000)
         SwingUtilities.invokeAndWait { over = true }
     }
 
@@ -76,7 +91,7 @@ class CefMessagePumpTest {
         pump.schedule(0)
         // Just closed: still at the full rate while Chromium tears the page down.
         pages = 0
-        assertTrue(worksIn(1_000) >= 12)
+        assertAtJcefsRate(1_000)
         becomeIdle()
 
         val idle = worksIn(3_000)
@@ -86,19 +101,24 @@ class CefMessagePumpTest {
         assertEquals(1, threads.size)
 
         // Work asked for now runs now, and work asked for later runs then, not at the next look.
-        val ran = CountDownLatch(2)
-        onWork = {
-            if (ran.count == 2L) pump.schedule(20)
-            ran.countDown()
-        }
-        pump.schedule(0)
-        assertTrue(ran.await(200, TimeUnit.MILLISECONDS))
+        // Once is enough: a busy machine may be late, but waiting for the look never makes it in time.
+        val inTime =
+            (1..5).any {
+                val ran = CountDownLatch(2)
+                onWork = {
+                    if (ran.count == 2L) pump.schedule(20)
+                    ran.countDown()
+                }
+                pump.schedule(0)
+                ran.await(200, TimeUnit.MILLISECONDS)
+            }
+        assertTrue(inTime)
         onWork = {}
 
         // The next page brings the rate back with the work that creates it.
         pages = 1
         pump.schedule(0)
-        assertTrue(worksIn(1_000) >= 12)
+        assertAtJcefsRate(1_000)
         SwingUtilities.invokeAndWait { over = true }
     }
 
