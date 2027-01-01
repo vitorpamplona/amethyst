@@ -1104,22 +1104,39 @@ class MarmotDevices(
     /**
      * `A publication the device did not make`: replace what someone else put in this device's slot
      * with a newer KeyPackage of its own (announced first, as any), delete by id what is dated too far
-     * ahead to outrank, and refill a slot a deletion emptied.
+     * ahead to outrank, and refill a slot a deletion emptied. A slot that held only a far-future
+     * publication is republished once a relay accepted its deletion, not before (MDK
+     * `replace_foreign_slot_publications_for`): until then a newer KeyPackage of ours could not
+     * outrank it.
      */
     private suspend fun fixOwnSlot(
         action: DeviceGroupSignIns.OwnSlotAction,
         now: Long,
     ) {
-        action.deleteById.forEach { foreign ->
-            Log.w(TAG) { "deleting a KeyPackage this device did not make from its slot: ${foreign.id.take(8)}" }
+        if (action.deleteById.isNotEmpty()) {
+            val foreign = action.deleteById
+            val afterDeletion = action.republishAfterDeletion
+            foreign.forEach { Log.w(TAG) { "deleting a KeyPackage this device did not make from its slot: ${it.id.take(8)}" } }
             sends.add {
-                val deletion = signer.sign(DeletionRequestEvent.buildForVersionOnly(listOf(foreign)))
-                if (!transport.publishOwnEvent(deletion)) Log.w(TAG) { "no relay accepted the deletion of ${foreign.id.take(8)}" }
+                val deletion = signer.sign(DeletionRequestEvent.buildForVersionOnly(foreign))
+                if (!transport.publishOwnEvent(deletion)) {
+                    Log.w(TAG) { "no relay accepted the deletion of ${foreign.joinToString { it.id.take(8) }}; its replacement waits for the next check" }
+                } else if (afterDeletion.isNotEmpty()) {
+                    locked { if (!groups.trust().unlinked) republishInOwnSlot(afterDeletion, action.refill) }
+                }
             }
         }
+        republishInOwnSlot(action.republish, action.refill)
+    }
+
+    /** Publishes a new KeyPackage of each of [suites] in this device's own slot, announced first, as any. Under [mutex]. */
+    private suspend fun republishInOwnSlot(
+        suites: Set<Int>,
+        refill: Boolean,
+    ) {
         val relays = keyPackageRelays().toList()
         // The primary first: a secondary suite's KeyPackage pairs only with a primary that lists it.
-        for (suite in action.republish.sortedBy { if (it == MlsCiphersuite.DEFAULT.id) 0 else 1 }) {
+        for (suite in suites.sortedBy { if (it == MlsCiphersuite.DEFAULT.id) 0 else 1 }) {
             val ciphersuite = MlsCiphersuite.fromId(suite) ?: continue
             val event = if (suite == MlsCiphersuite.DEFAULT.id) manager.generateKeyPackageEvent(relays) else manager.generateKeyPackageEvent(relays, ciphersuite)
             if (groups.trust().trustsDeviceGroup) {
@@ -1129,7 +1146,7 @@ class MarmotDevices(
             sends.add {
                 if (transport.publishKeyPackage(event)) {
                     manager.confirmKeyPackagePublished(event)
-                    if (action.refill) mutex.withLock { signIns.ownSlotRefilled(clock()) }
+                    if (refill) mutex.withLock { signIns.ownSlotRefilled(clock()) }
                     Log.i(TAG) { "republished this device's KeyPackage (${ciphersuite.code}) in its own slot" }
                 } else {
                     Log.w(TAG) { "no relay accepted this device's replacement KeyPackage" }

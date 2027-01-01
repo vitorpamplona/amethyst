@@ -962,6 +962,52 @@ class MarmotDevicesTest {
             )
         }
 
+    /**
+     * A KeyPackage planted in this device's slot dated too far ahead to outrank is deleted by id, and
+     * this device's replacement goes out only once a relay accepted the deletion (MDK
+     * `replace_foreign_slot_publications_for`): before that it would change nothing.
+     */
+    @Test
+    fun aFarFutureKeyPackageInThisDevicesSlotIsReplacedOnlyOnceItsDeletionLands() =
+        runBlocking<Unit> {
+            clock = TimeUtils.now()
+            val (existing, fresh) = linked()
+            clock += SignInCheckSchedule.STARTUP_MAX_SECS + 1
+            existing.devices.tick()
+            pump()
+            val ownSlot = checkNotNull(existing.devices.state.value.ownSlot)
+            val third = Device(KeyPair(fresh.signer.keyPair.privKey), folder.newFolder())
+            third.manager.restoreAll()
+            val theirs = third.manager.generateKeyPackageEvent(emptyList())
+            val ahead: KeyPackageEvent =
+                third.signer.sign(
+                    clock + 24 * 3600,
+                    theirs.kind,
+                    theirs.tags.map { if (it[0] == "d") arrayOf("d", ownSlot) else it }.toTypedArray(),
+                    theirs.content,
+                )
+            existing.keyPackages[ahead.id] = ahead
+
+            suspend fun ours() = existing.keyPackages.values.count { it.dTag() == ownSlot && existing.manager.ownsKeyPackage(it) }
+
+            fun deletionsOfAhead() = existing.ownEvents.count { e -> e.kind == DeletionRequestEvent.KIND && e.tags.any { it.size > 1 && it[0] == "e" && it[1] == ahead.id } }
+            val oursBefore = ours()
+
+            existing.ownEventsAccepted = false
+            clock += signInInterval
+            existing.devices.tick()
+            pump()
+            assertEquals("no relay took the deletion", 0, deletionsOfAhead())
+            assertEquals("nothing is republished while the far-future one stands", oursBefore, ours())
+
+            existing.ownEventsAccepted = true
+            clock += signInInterval
+            existing.devices.tick()
+            pump()
+            assertEquals(1, deletionsOfAhead())
+            assertEquals("a replacement once the deletion landed", oursBefore + 1, ours())
+        }
+
     @Test
     fun deviceSettingsReachEveryDevice() =
         runBlocking<Unit> {
