@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +63,26 @@ fun MarmotGroupChatScreen(
     nostrGroupId: HexKey,
     draftMessage: String? = null,
     replyToInnerNote: HexKey? = null,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    // A chat a ReInit moved to a successor opens as that successor, which carries its messages: a
+    // route, a notification or an open screen of the old group lands in the conversation that goes on.
+    val groups = accountViewModel.account.marmotGroupList
+    // Followed as it changes: a successor reinitialized again moves the screen on once more.
+    val head = remember(nostrGroupId) { groups.headFlowOf(nostrGroupId) }
+    val shown by head.collectAsStateWithLifecycle(remember(nostrGroupId) { groups.headOf(nostrGroupId) })
+    key(shown) {
+        MarmotGroupChatContent(shown, draftMessage, replyToInnerNote, accountViewModel, nav)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MarmotGroupChatContent(
+    nostrGroupId: HexKey,
+    draftMessage: String?,
+    replyToInnerNote: HexKey?,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {

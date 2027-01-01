@@ -1953,6 +1953,9 @@ private fun usageText(): String =
         |  marmot group set-retention GID SECS        set disappearing messages (0 disables)
         |  marmot group remove GID NPUB               remove member
         |  marmot group leave GID                     self-remove
+        |  marmot group invites [--all]               invitations waiting for an answer (--all: answered too)
+        |  marmot group accept GID                    accept an invitation, here and on linked devices
+        |  marmot group decline GID                   decline (leave); linked devices leave too
         |  marmot group disband GID --yes             end the group for everyone (irreversible)
         |
         |  marmot message send GID TEXT|-             publish kind:9 inner event into the group

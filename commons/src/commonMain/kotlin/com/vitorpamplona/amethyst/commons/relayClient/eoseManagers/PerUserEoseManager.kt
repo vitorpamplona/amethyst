@@ -60,6 +60,16 @@ abstract class PerUserEoseManager<T>(
         }
     }
 
+    /**
+     * [relay] sent EOSE for [filters]: what it stored is in. Unlike [newEose], which also runs for
+     * every live event (to move the cursors), this runs only on a real EOSE.
+     */
+    open fun onRelayEose(
+        key: T,
+        relay: NormalizedRelayUrl,
+        filters: List<Filter>?,
+    ) {}
+
     open fun newSub(key: T): Subscription =
         requestNewSubscription(
             object : SubscriptionListener {
@@ -68,6 +78,7 @@ abstract class PerUserEoseManager<T>(
                     forFilters: List<Filter>?,
                 ) {
                     newEose(key, relay, TimeUtils.now(), forFilters)
+                    onRelayEose(key, relay, forFilters)
                 }
 
                 override suspend fun onEvent(

@@ -67,7 +67,7 @@ class ChatroomListNewFeedFilter(
                 emptyList()
             } else {
                 val archived = account.marmotChatSettings.state.value.archived
-                account.marmotGroupList.rooms.mapNotNull { _, chatroom ->
+                account.marmotGroupList.listedRooms().mapNotNull { chatroom ->
                     if (!chatroom.isKnown(followingKeySet) && chatroom.nostrGroupId !in archived) {
                         chatroom.newestMessage ?: chatroom.placeholderNote()
                     } else {

@@ -22,7 +22,12 @@ package com.vitorpamplona.amethyst.commons.model.marmot.devices
 
 import com.vitorpamplona.marmot.features.accountSync.AccountSyncState
 import com.vitorpamplona.marmot.features.accountSync.AccountSyncStore
-import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupOutbox
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupEpochClaims
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupEpochClaimsStore
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupLifecycle
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupLifecycleStore
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupMembership
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupMembershipStore
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupOutboxStore
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupTrust
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupTrustStore
@@ -89,11 +94,42 @@ class DeviceGroupBlobStores(
      * versioned `DeviceGroupOutbox`), so a crash or a failed publish does not lose them:
      * [MarmotDevices] publishes them and acknowledges each one a relay accepts.
      */
-    val outbox: DeviceGroupOutboxStore =
-        object : DeviceGroupOutboxStore {
-            override suspend fun load(): DeviceGroupOutbox? = blobs.load(OUTBOX)?.let { DeviceGroupOutbox.decode(it) }
+    val outbox: DeviceGroupOutboxStore = DeviceGroupOutboxBlobStore(blobs)
 
-            override suspend fun save(outbox: DeviceGroupOutbox) = blobs.save(OUTBOX, outbox.encode())
+    /**
+     * The tag keys of devices the roster no longer lists and the removed devices' slots already
+     * deleted (marmot-kmp's versioned `DeviceGroupLifecycle`), so a restart still cleans up after
+     * them. [MarmotDevices] hands it to the device group.
+     */
+    val lifecycle: DeviceGroupLifecycleStore =
+        object : DeviceGroupLifecycleStore {
+            override suspend fun load(): DeviceGroupLifecycle? = blobs.load(LIFECYCLE)?.let { DeviceGroupLifecycle.decode(it) }
+
+            override suspend fun save(lifecycle: DeviceGroupLifecycle) = blobs.save(LIFECYCLE, lifecycle.encode())
+        }
+
+    /**
+     * The sender claims of the device group's recent epochs (marmot-kmp's versioned
+     * `DeviceGroupEpochClaims`), so a sibling's event of an older epoch still reads its sender
+     * after a restart.
+     */
+    val epochClaims: DeviceGroupEpochClaimsStore =
+        object : DeviceGroupEpochClaimsStore {
+            override suspend fun load(): DeviceGroupEpochClaims? = blobs.load(EPOCH_CLAIMS)?.let { DeviceGroupEpochClaims.decode(it) }
+
+            override suspend fun save(claims: DeviceGroupEpochClaims?) = if (claims == null) blobs.delete(EPOCH_CLAIMS) else blobs.save(EPOCH_CLAIMS, claims.encode())
+        }
+
+    /**
+     * What this device keeps about adding its siblings to chats and being added (marmot-kmp's
+     * versioned `DeviceGroupMembership`): confirmed link refs, inventories and KeyPackage requests
+     * sent, siblings' own departures, and sibling Welcomes held for later.
+     */
+    val membership: DeviceGroupMembershipStore =
+        object : DeviceGroupMembershipStore {
+            override suspend fun load(): DeviceGroupMembership? = blobs.load(MEMBERSHIP)?.let { DeviceGroupMembership.decode(it) }
+
+            override suspend fun save(membership: DeviceGroupMembership) = blobs.save(MEMBERSHIP, membership.encode())
         }
 
     /**
@@ -117,6 +153,8 @@ class DeviceGroupBlobStores(
         platform = platform,
         workStore = work,
         outboxStore = outbox,
+        epochClaimsStore = epochClaims,
+        membershipStore = membership,
     )
 
     companion object {
@@ -124,6 +162,9 @@ class DeviceGroupBlobStores(
         const val PRIVATE_KEY_PACKAGES = "private_key_packages"
         const val ACCOUNT_SYNC = "account_sync"
         const val WORK = DeviceGroupWorkBlobStore.RECORD
-        const val OUTBOX = "device_group_outbox"
+        const val OUTBOX = DeviceGroupOutboxBlobStore.RECORD
+        const val LIFECYCLE = "device_group_lifecycle"
+        const val EPOCH_CLAIMS = "device_group_epoch_claims"
+        const val MEMBERSHIP = "device_group_membership"
     }
 }

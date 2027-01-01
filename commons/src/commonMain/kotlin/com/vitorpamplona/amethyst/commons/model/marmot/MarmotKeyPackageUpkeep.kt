@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.marmot
 
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevices
 import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -53,6 +54,27 @@ object MarmotKeyPackageUpkeep {
     }
 
     /**
+     * Publishes [event], a KeyPackage of this device, through the device group's gate
+     * ([MarmotDevices.beforeKeyPackagePublish], `device-group.md` "Slot announcements"): a linked
+     * device names a primary-slot KeyPackage in its roster entry first, and a secondary one waits
+     * until its suite is advertised. Returns what [publish] answered, or null when the gate held the
+     * KeyPackage back, which then never goes out unannounced: the caller tries again later or says
+     * it is held. Once [accepted] says a relay took it, the device group hears its slot is fresh.
+     * Every front end publishes a KeyPackage only through here, the app and amy alike.
+     */
+    suspend fun <T> publishThroughGate(
+        devices: MarmotDevices?,
+        event: KeyPackageEvent,
+        publish: suspend () -> T,
+        accepted: (T) -> Boolean,
+    ): T? {
+        if (devices != null && !devices.beforeKeyPackagePublish(event)) return null
+        val answer = publish()
+        if (devices != null && accepted(answer)) devices.keyPackagePublished(event)
+        return answer
+    }
+
+    /**
      * A fresh KeyPackage in the primary slot, then one in the derived secondary slot of every
      * other suite this device runs, once the primary that lists them is out
      * (`foundation/key-packages.md`). Returns what was published, primary first.
@@ -62,6 +84,8 @@ object MarmotKeyPackageUpkeep {
         relays: Set<NormalizedRelayUrl>,
         publisher: Publisher,
     ): List<KeyPackageEvent> {
+        // `device-group.md` "On the removed device": an unlinked device publishes nothing, its slot included.
+        if (manager.isUnlinkedDevice()) return emptyList()
         val primary = manager.generateKeyPackageEvent(relays.toList())
         publisher.publishKeyPackage(primary, relays)
         val suites = manager.generateSuiteKeyPackageEvents(relays.toList())
@@ -81,6 +105,7 @@ object MarmotKeyPackageUpkeep {
         publisher: Publisher,
         deletionRelays: Set<NormalizedRelayUrl> = relays,
     ): List<KeyPackageEvent> {
+        if (manager.isUnlinkedDevice()) return emptyList()
         if (!manager.hasActiveKeyPackages()) return publishFresh(manager, relays, publisher)
         manager.droppedCiphersuiteSlotDeletion()?.let { deletion ->
             if (publisher.publishSlotDeletion(deletion, deletionRelays)) manager.confirmDroppedCiphersuiteSlotsDeleted(deletion)

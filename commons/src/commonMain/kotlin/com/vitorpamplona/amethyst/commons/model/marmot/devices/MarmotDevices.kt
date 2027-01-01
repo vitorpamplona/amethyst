@@ -24,12 +24,22 @@ import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPostQuantumSuite
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSetting
 import com.vitorpamplona.marmot.OutboundGroupEvent
+import com.vitorpamplona.marmot.appComponents.DeviceEntryV1
+import com.vitorpamplona.marmot.appComponents.DeviceRosterV1
 import com.vitorpamplona.marmot.appComponents.GroupProfileV1
 import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.features.accountSync.AccountSyncState
+import com.vitorpamplona.marmot.features.accountSync.BackupRestoreOutcome
+import com.vitorpamplona.marmot.features.accountSync.BackupWriteOutcome
+import com.vitorpamplona.marmot.features.accountSync.DeviceGroupBackupHost
+import com.vitorpamplona.marmot.features.accountSync.MarmotBackups
+import com.vitorpamplona.marmot.features.accountSync.RecoveryKeyVersion
+import com.vitorpamplona.marmot.features.accountSync.RecoveryKeys
 import com.vitorpamplona.marmot.features.accountSync.SmallStateItem
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupSignIns
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupTrust
 import com.vitorpamplona.marmot.features.deviceGroup.MarmotDeviceGroupManager
+import com.vitorpamplona.marmot.features.deviceGroup.SignInCheckSchedule
 import com.vitorpamplona.marmot.features.devicePairing.CancelReason
 import com.vitorpamplona.marmot.features.devicePairing.ConfirmedLink
 import com.vitorpamplona.marmot.features.devicePairing.ExistingDevicePairing
@@ -41,7 +51,7 @@ import com.vitorpamplona.marmot.features.devicePairing.PairingError
 import com.vitorpamplona.marmot.features.devicePairing.PairingException
 import com.vitorpamplona.marmot.features.devicePairing.PairingMessage
 import com.vitorpamplona.marmot.features.devicePairing.PairingMessageException
-import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageSlots
+import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageRotationManager
 import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageUtils
 import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
@@ -51,6 +61,7 @@ import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip01Core.signers.eventTemplate
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.utils.Log
@@ -58,14 +69,22 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.concurrent.Volatile
 import kotlin.io.encoding.Base64
+import kotlin.random.Random
 
 /**
  * Marmot device groups for one account on this device (`features/device-group.md`,
@@ -124,8 +143,43 @@ class MarmotDevices(
      * holds from the first ingest whether or not a screen is open.
      */
     historyBlobs: MarmotHistoryBlobs? = null,
+    /**
+     * Where the backup ledger lives (`MarmotBackupLedgerStore`, encrypted at rest). Backups
+     * (`account-sync.md` "Backups") need it, [historyBlobs] and the transport's
+     * [MarmotDevicesTransport.backupPointers]; without any of them [backups] is null.
+     */
+    backupLedger: DeviceGroupBlobs? = null,
+    /**
+     * Whether this device has fetched every event of its device group its relays hold up to now:
+     * the front end's half of "caught up" (`device-group.md` "Marking and removing inactive
+     * devices"), which gates the inactivity clocks. Null counts every pass as fetched (`amy`, which
+     * syncs before it ticks).
+     */
+    private val deviceGroupFetched: (suspend () -> Boolean)? = null,
+    /**
+     * This account's chats in the order its chat list shows them (pinned first, then by newest
+     * message): the order a device this one approved is added to them in, so the chats the user
+     * sees first get the new device first (MDK `linked_device_chats.rs`). Null adds them in the
+     * library's own order.
+     */
+    private val chatListOrder: (suspend () -> List<HexKey>)? = null,
+    /** The sign-in schedule's jitter ([SignInCheckSchedule]); tests fix it. */
+    signInRandom: Random = Random.Default,
+    /** Random seconds in a range, for the departures' jitter; tests fix it. */
+    private val jitter: (Long, Long) -> Long = { min, max -> min + Random.nextLong(max - min + 1) },
 ) {
     val groups: MarmotDeviceGroupManager = checkNotNull(manager.deviceGroups) { "MarmotManager was built without device groups" }
+
+    /** The account's backups, or null when this front end cannot write or read them. */
+    val backups: MarmotBackups? =
+        if (historyBlobs != null && backupLedger != null) {
+            transport.backupPointers?.let { pointers -> MarmotBackups(DeviceGroupBackupHost(groups), MarmotHistoryBackupBlobs(historyBlobs), pointers, MarmotBackupLedgerStore(backupLedger)) }
+        } else {
+            null
+        }
+
+    /** When this device last tried a backup pass from [tick]; passes run at most hourly. */
+    private var lastBackupPass = 0L
 
     /**
      * Guards the state below. Never held across a relay round trip it can avoid: what a step wants
@@ -172,7 +226,10 @@ class MarmotDevices(
         /** The new device's roster slot: the KeyPackage's own, or for another suite's its primary. */
         var slot: HexKey? = null,
         var label: String = "",
+        var settings: Int = DEFAULT_LINK_SETTINGS,
         var state: DeviceLinkPrompt.State = DeviceLinkPrompt.State.Preparing,
+        /** The Add is staged: the prompt stays Linking until the new device's first Commit decides the link. */
+        var approved: Boolean = false,
     )
 
     private val prompts = LinkedHashMap<HexKey, Prompt>()
@@ -180,10 +237,40 @@ class MarmotDevices(
     /** Wrap ids already handled this process: relays redeliver every poll. */
     private val seenWraps = HashSet<HexKey>()
 
-    /** New devices this device sent its chat inventory to. */
-    private val inventorySent = HashSet<HexKey>()
-    private var lastRetag = 0L
-    private var lastSignInCheck = 0L
+    /** When the account's KeyPackages are read for sign-ins (5 to 45 s after start, then about every six hours). */
+    private val signInSchedule = SignInCheckSchedule(signInRandom)
+
+    /**
+     * A Welcome delivery named a KeyPackage of this account that this device never held: one for
+     * another of its devices, perhaps a new sign-in (MDK `sync.rs` `ingest_delivery`, mdk#2628). Set
+     * by marmot-kmp from inside an ingest, which may run under [mutex], so it only raises this flag;
+     * the next locked step turns it into a nudge of [signInSchedule], and the next [tick] (at most a
+     * minute away) reads the account's KeyPackages.
+     */
+    @Volatile
+    private var welcomeForAnotherDevice = false
+
+    init {
+        manager.onWelcomeNotAddressedToThisDevice = { welcomeForAnotherDevice = true }
+    }
+
+    /** Turns a pending [welcomeForAnotherDevice] into a nudge. Under [mutex]. */
+    private fun takeWelcomeNudge() {
+        if (!welcomeForAnotherDevice) return
+        welcomeForAnotherDevice = false
+        signInSchedule.nudge(clock())
+    }
+
+    /** Sign-ins, their answers and the compromise warning, kept across restarts in [signInAnswers]. */
+    val signIns: DeviceGroupSignIns = DeviceGroupSignIns(manager, SignInBookBlobStore(signInAnswers))
+
+    private var compromiseWarning: List<CompromiseWarningItem> = emptyList()
+
+    /** This device's notices (`unlinked` seen, link offer dismissed), kept across restarts in [signInAnswers]. */
+    private var notices = DeviceNotices()
+
+    /** A sign-in read finished at least once in this run. */
+    private var signInsChecked = false
 
     /**
      * Whether [nostrGroupId] is one of this account's hidden device groups (the trusted one, a move's
@@ -194,6 +281,7 @@ class MarmotDevices(
 
     init {
         // The device group's own fields are volatile: set once, here, before any ingest reads them.
+        if (signInAnswers != null) groups.lifecycleStore = DeviceGroupBlobStores(signInAnswers).lifecycle
         if (historyBlobs != null) {
             groups.historyBlobUploader = { ciphertext -> historyBlobs.upload(ciphertext) }
             groups.historyBlobFetcher = { url, maxBytes -> historyBlobs.fetch(url, maxBytes) }
@@ -201,6 +289,8 @@ class MarmotDevices(
         if (importedReads != null) {
             groups.beforeHistoryImport = { nostrGroupId, events -> importedReads.record(nostrGroupId, events, clock()) }
         }
+        // The chats a new device's approver said to expect survive a restart.
+        if (signInAnswers != null) groups.inventoryStore = ReceivedInventoryBlobStore(signInAnswers)
         // Called by marmot-kmp, perhaps under its own lock: it only flags the snapshot, and the
         // devices screen offers [clearUnreadableWork]. A read that later succeeds clears the flag
         // at the next [refreshState].
@@ -228,6 +318,12 @@ class MarmotDevices(
             }
             if (announce) runStep("start broadcast") { publishAll(groups.broadcastDue(clock(), start = true)) }
             loadSignInAnswers()
+            notices = DeviceNotices.load(signInAnswers)
+            signInSchedule.started(clock())
+            runStep("sign-ins") {
+                lastSignIns = signIns.signIns().map { SignIn.of(it) }
+                compromiseWarning = signIns.compromiseWarning(clock()).map { CompromiseWarningItem.of(it) }
+            }
             queueSmallState()
             knownChats.addAll(manager.activeGroupIds())
             refreshState()
@@ -297,6 +393,7 @@ class MarmotDevices(
     ) {
         val now = clock()
         val mine = newDevice
+        if (mine == null && message is PairingMessage.Cancel && endPendingLink(message.sessionId)) return
         if (mine != null && message.sessionId == mine.sessionId) {
             onNewDeviceMessage(mine, message, now)
         } else if ((mine == null && !groups.isMoving()) || message !is PairingMessage.Request) {
@@ -360,6 +457,9 @@ class MarmotDevices(
         groups.applyStaged(groups.stageFirstCommit())
         newDeviceState = NewDeviceLinkState.Linked
         newDevice = null
+        // A new device holds no small state: it broadcasts and asks its siblings for theirs at once
+        // (MDK owes a broadcast to a device the last one was not made for; `account-sync.md` "Broadcasts").
+        publishAll(groups.broadcastDue(clock(), start = true))
         // Hand the siblings private KeyPackages right away, so they can add this device to chats
         // (a moving device does once its move is made and the destination is the trusted group).
         if (!groups.isMoving()) publishAll(groups.topUpSiblings(clock()))
@@ -379,19 +479,23 @@ class MarmotDevices(
             // A linked device may link again: that moves it to the answering device's group
             // (`device-group.md` "Moving between device groups"), one move at a time.
             check(!groups.isMoving()) { "This device is already moving to another device group" }
+            // `On the removed device`: an unlinked device links again only as a new sign-in, after
+            // deleting its local state for the account; never on its old slot.
+            check(!groups.isUnlinked()) { "This device was unlinked: sign out and sign in again to link it" }
             newDevice?.cancel()?.let { publishPairing(it) }
             val relays = keyPackageRelays()
-            val primary = manager.generateKeyPackageEvent(relays.toList())
+            // A device running a post-quantum suite links with its strongest one, as MDK does: a
+            // device group's ciphersuite is the linked KeyPackage's (`device-group.md`). The link's
+            // KeyPackage carries no device tag, even while this device is linked (a move): "Joining".
+            val strongest = MlsCiphersuite.preferenceOrder(manager.supportedCiphersuites).first()
+            val primary = if (strongest == MlsCiphersuite.DEFAULT.id) manager.generateLinkKeyPackageEvent(relays.toList()) else manager.generateKeyPackageEvent(relays.toList())
             check(transport.publishKeyPackage(primary)) { "No relay accepted the KeyPackage" }
             manager.confirmKeyPackagePublished(primary)
-            // A device running a post-quantum suite links with its strongest one, as MDK does: a
-            // device group's ciphersuite is the linked KeyPackage's (`device-group.md`).
-            val strongest = MlsCiphersuite.preferenceOrder(manager.supportedCiphersuites).first()
             val event =
                 if (strongest == MlsCiphersuite.DEFAULT.id) {
                     primary
                 } else {
-                    manager.generateKeyPackageEvent(relays.toList(), checkNotNull(MlsCiphersuite.fromId(strongest))).also {
+                    manager.generateLinkKeyPackageEvent(relays.toList(), checkNotNull(MlsCiphersuite.fromId(strongest))).also {
                         check(transport.publishKeyPackage(it)) { "No relay accepted the KeyPackage" }
                         manager.confirmKeyPackagePublished(it)
                     }
@@ -449,6 +553,19 @@ class MarmotDevices(
                 newDevice = null
             }
         }
+    }
+
+    /**
+     * `device-group.md` "Joining": a Cancel for the pending link's session ends the link whether or not
+     * this device still holds that session (a restart erased it). True when it ended one.
+     */
+    private suspend fun endPendingLink(sessionId: HexKey): Boolean {
+        val pending = groups.trust().pendingLink ?: return false
+        if (pending.link.sessionId != sessionId) return false
+        groups.cancelLink(sessionId)
+        Log.d(TAG) { "a Cancel ended the pending link of session ${sessionId.take(8)}" }
+        if (newDeviceState == NewDeviceLinkState.Joining) newDeviceState = NewDeviceLinkState.Ended(DeviceLinkEndReason.CANCELLED_ELSEWHERE)
+        return true
     }
 
     /** The user says both screens show the same seven emoji. */
@@ -528,7 +645,9 @@ class MarmotDevices(
                 prompt.state =
                     try {
                         approveConfirmedLink(event.link, prompt, now)
-                        DeviceLinkPrompt.State.Linked
+                        // Not Linked yet: nothing may be committed, and only the new device's first
+                        // Commit makes the link (MDK `decide_device_links`); [refreshState] follows it.
+                        DeviceLinkPrompt.State.Linking
                     } catch (e: Exception) {
                         if (e is CancellationException) throw e
                         Log.w(TAG, "adding the confirmed device failed", e)
@@ -631,7 +750,10 @@ class MarmotDevices(
         val refusal =
             when {
                 suite == null -> MarmotDeviceGroupManager.LinkRefusal.CANNOT_LINK
-                else -> groups.linkRefusal(suite, decoded)
+
+                // Before answering, as MDK: a full roster, a rejected or listed slot, a KeyPackage the
+                // device group cannot take.
+                else -> groups.linkRefusal(suite, decoded, slot)
             }
         if (refusal != null) {
             Log.w(TAG) { "link request ${request.sessionId.take(8)} names a ${keyPackage.mlsCiphersuite()} KeyPackage this device cannot link: $refusal" }
@@ -702,6 +824,8 @@ class MarmotDevices(
     suspend fun approveLink(
         sessionId: HexKey,
         label: String,
+        /** The new device's roster settings (`DeviceEntryV1`): add it to every chat, bring their history. */
+        settings: Int = DEFAULT_LINK_SETTINGS,
     ) = locked {
         val pairing = checkNotNull(existing) { "No link request" }
         val prompt = checkNotNull(prompts[sessionId]) { "No link request $sessionId" }
@@ -711,6 +835,7 @@ class MarmotDevices(
         val suite = prompt.keyPackage?.mlsCiphersuite()?.let { MlsCiphersuite.fromCode(it) } ?: MlsCiphersuite.DEFAULT
         val (groupId, key) = groups.confirmTarget(suite)
         prompt.label = label
+        prompt.settings = settings
         publishPairing(pairing.confirmLink(sessionId, groupId, key, now))
         prompt.state = DeviceLinkPrompt.State.Linking
         refreshState()
@@ -735,10 +860,34 @@ class MarmotDevices(
     ) {
         val keyPackage = checkNotNull(prompt.keyPackage)
         val slot = checkNotNull((prompt.slot ?: keyPackage.dTag()).takeIf { it.isNotEmpty() }) { "The KeyPackage has no slot" }
-        val applied = groups.applyStaged(groups.approve(link, Base64.decode(keyPackage.content), slot, prompt.label, now))
-        applied.welcome?.let { welcome -> sends.add { transport.publishToSelf(welcome.giftWrapEvent) } }
-        Log.d(TAG) { "approved ${slot.take(8)} into the device group; Welcome ${if (applied.welcome != null) "sent" else "none"}" }
+        val applied = groups.applyStaged(groups.approve(link, Base64.decode(keyPackage.content), slot, prompt.label, now, settings = prompt.settings))
+        prompt.approved = true
+        applied.welcome?.let { welcome -> publishLinkWelcome(MarmotDeviceGroupManager.LinkWelcome(slot, welcome)) }
+        Log.d(TAG) { "approved ${slot.take(8)} into the device group; ${if (applied.event == null && applied.welcome == null) "no relay confirmed the Add yet; it is retried" else "Welcome sent"}" }
     }
+
+    /** Publishes a link's Welcome; once a relay took it, marmot-kmp stops publishing it again. */
+    private fun publishLinkWelcome(welcome: MarmotDeviceGroupManager.LinkWelcome) {
+        sends.add {
+            if (transport.publishToSelf(welcome.welcome.giftWrapEvent)) {
+                mutex.withLock { groups.linkWelcomeDelivered(welcome.slot) }
+            } else {
+                Log.w(TAG) { "no relay took the link Welcome for ${welcome.slot.take(8)}; it is published again" }
+            }
+        }
+    }
+
+    /**
+     * Follows each link this device approved until the new device decides it: retries an Add no
+     * relay confirmed and republishes a Welcome no relay took (MDK republishes every 5 s). Cheap when
+     * nothing waits; a front end calls it every few seconds while a prompt is [DeviceLinkPrompt.State.Linking].
+     */
+    suspend fun followLinks() =
+        locked {
+            if (!started) return@locked
+            runStep("follow links") { groups.linkWelcomesDue(clock()).forEach { publishLinkWelcome(it) } }
+            refreshState()
+        }
 
     // =============================================================================================
     // Timers
@@ -759,17 +908,23 @@ class MarmotDevices(
                 runStep("first commit") { firstCommitIfJoined() }
                 runStep("heartbeat") {
                     groups.heartbeatDue(now)?.let { heartbeat ->
-                        sends.add { if (transport.publishGroupEvent(heartbeat)) mutex.withLock { groups.heartbeatSent(now) } }
+                        sends.add { if (transport.publishGroupEvent(heartbeat)) mutex.withLock { groups.heartbeatSent(heartbeat, now) } }
                     }
                 }
+                runStep("follow links") { groups.linkWelcomesDue(now).forEach { publishLinkWelcome(it) } }
                 runStep("deadlines") { groups.checkLinkDeadlines(now)?.let { groups.applyStaged(it) } }
-                runStep("inactivity") { groups.stageInactivity(now)?.let { groups.applyStaged(it) } }
-                runStep("removed records") { groups.expireRemovedRecords(now)?.let { groups.applyStaged(it) } }
-                runStep("departures") {
-                    val gone = groups.pendingDepartures()
-                    gone.forEach { groups.applyStaged(groups.stageRemoveDevice(it, now)) }
-                    if (gone.isNotEmpty()) publishAll(groups.removeGoneDevicesFromChats())
+                runStep("inactivity") {
+                    val fetched = deviceGroupFetched?.invoke() ?: true
+                    groups.stageInactivity(now, fetched)?.let { groups.applyStaged(it) }
                 }
+                runStep("removed records") { groups.expireRemovedRecords(now)?.let { groups.applyStaged(it) } }
+                runStep("departures") { removeDepartures(now) }
+                // A removal a fork dropped is made again; a rejection the roster lacks is committed again.
+                runStep("removal redrive") { groups.stageRemovalRedrive(now)?.let { groups.applyStaged(it) } }
+                runStep("rejections") { groups.stageRejectionRedrive()?.let { groups.applyStaged(it) } }
+                // Every device, whoever decided the removal, takes gone devices out of its chats.
+                runStep("gone devices") { publishAll(groups.removeGoneDevicesFromChats()) }
+                runStep("slot deletions") { queueSlotDeletions(now) }
                 // Before the top-up: a linked device that takes the account's key issues its private
                 // KeyPackages under it (kind 478, `account-identity-proof-v3.md` "Account seed
                 // transfer"). A repeat counts only once a relay took the send.
@@ -792,6 +947,8 @@ class MarmotDevices(
                     publishAll(fill.claims)
                     fill.adds.forEach { publishSiblingAdd(it, now) }
                 }
+                // Private KeyPackages a sibling owes this device: at most hourly per (sibling, suite).
+                runStep("key package requests") { publishAll(groups.keyPackageRequestsDue(now)) }
                 // After the Adds above: each sibling they brought into a chat gets its history.
                 runStep("history") { publishAll(groups.historyDeliveries(now)) }
                 runStep("kept history") {
@@ -806,17 +963,21 @@ class MarmotDevices(
                 runStep("moved sibling") { groups.stageMovedCleanup()?.let { groups.applyStaged(it) } }
                 runStep("sibling welcome repairs") { publishAll(groups.siblingWelcomeRepairs(now)) }
                 runStep("broadcast") { publishAll(groups.broadcastDue(now)) }
-                if (now - lastRetag > RETAG_EVERY_SECS) {
-                    lastRetag = now
-                    runStep("retag") { publishAll(groups.retagOwnLeaves()) }
-                }
+                // Each chat's retag comes 0 to 15 minutes after it is first seen, one a pass (MDK).
+                runStep("retag") { publishAll(groups.retagOwnLeaves(now)) }
+                // As admin, turn 0x800d on where it can go on, after 0 to 15 minutes, one a pass (MDK).
+                runStep("account devices") { groups.accountDevicesActivationsDue(now) }
             }
-            if (!t.unlinked && now - lastSignInCheck > SIGN_IN_CHECK_EVERY_SECS) {
-                lastSignInCheck = now
+            if (!t.unlinked && signInSchedule.isDue(now)) {
+                // Not due again until this one reports (or a retry, if it fails).
+                signInSchedule.ran(now, reached = true)
                 queueSignInCheck()
             }
+            // Outside the lock, after the sends: a backup pass uploads and fetches.
+            if (backups != null) sends.add { backupPass(now) }
             runStep("outbox") { publishOutbox() }
             refreshState()
+            lastTickAt = now
         }
 
     private suspend fun expirePairing(now: Long) {
@@ -861,54 +1022,164 @@ class MarmotDevices(
         }
     }
 
-    /** For every device this one approved whose link is made: add it to the chats, and report what to expect once. */
+    /** For every device this one approved whose link is made: add it to the chats, and report what it can expect. */
     private suspend fun addNewDeviceToChatsAndReport(now: Long) {
         val t = groups.trust()
+        var order: List<HexKey>? = null
         for (approval in t.approvals) {
             if (approval.outcome != DeviceGroupTrust.Outcome.MADE) continue
-            groups.addNewDeviceToChats(approval.slot, now).forEach { publishSiblingAdd(it, now) }
-            if (inventorySent.add(approval.slot)) publishAll(groups.chatInventory(approval.slot, now, now))
+            val chats =
+                order ?: (
+                    try {
+                        chatListOrder?.invoke()
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        Log.w(TAG, "could not read the chat list's order", e)
+                        null
+                    } ?: emptyList()
+                ).also { order = it }
+            // One Add per pass, MDK #4459's cooldown between them ([nextTickDelayMs] comes back for the next).
+            groups.pacedAddNewDeviceToChats(approval.slot, now, chats).forEach { publishSiblingAdd(it, now) }
         }
+        // The chat inventory each new device can expect, again when it changes or after a backoff.
+        publishAll(groups.inventoriesDue(now))
     }
 
     /** Fetches this account's KeyPackages outside the lock, then classifies them. */
     private fun queueSignInCheck() {
         sends.add {
-            val packages = transport.ownKeyPackages()
-            if (packages != null) {
-                locked {
-                    runStep("sign-ins") { recordSignIns(packages) }
-                    refreshState()
+            val read = transport.ownKeyPackageRead()
+            locked {
+                if (read == null) {
+                    signInSchedule.ran(clock(), reached = false)
+                } else {
+                    runStep("sign-ins") { recordSignIns(read) }
                 }
+                refreshState()
             }
         }
     }
 
-    private suspend fun recordSignIns(packages: List<KeyPackageEvent>) {
-        // A KeyPackage of another suite in a slot derived from a known or published primary is that
-        // device's, not a sign-in of its own (`device-group.md`, "Sign-ins": logical devices).
-        val known =
-            buildSet {
-                add(groups.trust().ownSlot)
-                groups.roster()?.devices?.forEach { add(it.slot) }
+    /**
+     * Something hints at a sign-in (a live KeyPackage of this account, a Welcome naming one this
+     * device did not publish): check soon, at most once a minute. Before the first check it counts for
+     * nothing. The read is the evidence, never the hint.
+     */
+    suspend fun nudgeSignInCheck() = mutex.withLock { signInSchedule.nudge(clock()) }
+
+    /**
+     * Reads the account's KeyPackages for sign-ins now, because the front end asks (MDK
+     * `check_sign_ins_now`), and restarts [signInSchedule] from this check. For a front end that
+     * runs a process per command (`amy`): it never lives past the first check's 5 to 45 s startup
+     * delay, so without this it would never take its baseline or list a new sign-in. False when
+     * no relay answered the read (the schedule is left alone, as MDK does) or the check could not
+     * run (not started, or this device is unlinked).
+     */
+    suspend fun checkSignInsNow(): Boolean {
+        val runnable = mutex.withLock { started && !groups.trust().unlinked }
+        if (!runnable) return false
+        val read = transport.ownKeyPackageRead() ?: return false
+        return locked {
+            var ok = false
+            runStep("sign-ins") {
+                recordSignIns(read)
+                ok = true
             }
-        val secondary =
-            packages.filterTo(HashSet()) { kp ->
-                val suite = kp.mlsCiphersuite()?.let { MlsCiphersuite.fromCode(it) }
-                suite != null &&
-                    suite != MlsCiphersuite.DEFAULT &&
-                    (known.any { it.length == 64 && KeyPackageSlots.deriveSuiteSlotHex(it, suite.id) == kp.dTag() } || KeyPackageUtils.canonicalSlot(kp, packages) != null)
+            refreshState()
+            ok
+        }
+    }
+
+    private suspend fun recordSignIns(read: DeviceGroupSignIns.Read) {
+        val now = clock()
+        // This device's own publications on the relays date its last KeyPackage refresh ([keyRefreshOverdue]).
+        read.events.filterIsInstance<KeyPackageEvent>().filter { manager.ownsKeyPackage(it) }.forEach { kp ->
+            lastKeyPackagePublication[kp.dTag()] = maxOf(kp.createdAt, lastKeyPackagePublication[kp.dTag()] ?: 0)
+        }
+        // Answers an older version kept by slot ("That was me") become Not now.
+        signIns.importNotNow(acceptedSignIns)
+        val result = signIns.check(read, now)
+        signInSchedule.ran(now, reached = true, complete = read.complete)
+        signInsChecked = true
+        lastSignIns = result.signIns.map { SignIn.of(it) }
+        compromiseWarning = signIns.compromiseWarning(now).map { CompromiseWarningItem.of(it) }
+        if (!result.ownSlot.isEmpty && !groups.trust().unlinked) fixOwnSlot(result.ownSlot, now)
+    }
+
+    /**
+     * `A publication the device did not make`: replace what someone else put in this device's slot
+     * with a newer KeyPackage of its own (announced first, as any), delete by id what is dated too far
+     * ahead to outrank, and refill a slot a deletion emptied. A slot that held only a far-future
+     * publication is republished once a relay accepted its deletion, not before (MDK
+     * `replace_foreign_slot_publications_for`): until then a newer KeyPackage of ours could not
+     * outrank it.
+     */
+    private suspend fun fixOwnSlot(
+        action: DeviceGroupSignIns.OwnSlotAction,
+        now: Long,
+    ) {
+        if (action.deleteById.isNotEmpty()) {
+            val foreign = action.deleteById
+            val afterDeletion = action.republishAfterDeletion
+            foreign.forEach { Log.w(TAG) { "deleting a KeyPackage this device did not make from its slot: ${it.id.take(8)}" } }
+            sends.add {
+                val deletion = signer.sign(DeletionRequestEvent.buildForVersionOnly(foreign))
+                if (!transport.publishOwnEvent(deletion)) {
+                    Log.w(TAG) { "no relay accepted the deletion of ${foreign.joinToString { it.id.take(8) }}; its replacement waits for the next check" }
+                } else if (afterDeletion.isNotEmpty()) {
+                    locked { if (!groups.trust().unlinked) republishInOwnSlot(afterDeletion, action.refill) }
+                }
             }
-        val publications = packages.filter { it !in secondary }.mapNotNull { kp -> kp.dTag().takeIf { it.isNotEmpty() }?.let { MarmotDeviceGroupManager.Publication(it, kp.createdAt) } }
-        groups.recordFirstCheck(publications.map { it.slot })
-        val classes = groups.classifySignIns(publications)
-        val signIns =
-            publications.mapNotNull { pub ->
-                val kind = classes[pub.slot] ?: return@mapNotNull null
-                if (kind == MarmotDeviceGroupManager.SignInClass.OWN || kind == MarmotDeviceGroupManager.SignInClass.LINKED) return@mapNotNull null
-                SignIn(pub.slot, pub.createdAt, kind, confirmed = pub.slot in acceptedSignIns)
+        }
+        republishInOwnSlot(action.republish, action.refill)
+    }
+
+    /**
+     * When each suite's replacement in this device's own slot was minted, while no relay has yet
+     * accepted or refused it. Under [mutex].
+     */
+    private val ownSlotRepublishing = HashMap<Int, Long>()
+
+    /**
+     * Publishes a new KeyPackage of each of [suites] in this device's own slot, announced first, as
+     * any. A suite whose last replacement is still on its way is skipped: while the foreign
+     * publication stays newest (a relay slow to take ours, or serving it again), every check would
+     * otherwise mint another KeyPackage and stage another announcement. Under [mutex].
+     */
+    private suspend fun republishInOwnSlot(
+        suites: Set<Int>,
+        refill: Boolean,
+    ) {
+        val relays = keyPackageRelays().toList()
+        val now = clock()
+        ownSlotRepublishing.values.removeAll { now - it >= OWN_SLOT_REPUBLISH_PENDING_SECS }
+        // The primary first: a secondary suite's KeyPackage pairs only with a primary that lists it.
+        for (suite in suites.sortedBy { if (it == MlsCiphersuite.DEFAULT.id) 0 else 1 }) {
+            val ciphersuite = MlsCiphersuite.fromId(suite) ?: continue
+            if (suite in ownSlotRepublishing) {
+                Log.d(TAG) { "this device's replacement KeyPackage (${ciphersuite.code}) is still on its way; not minting another" }
+                continue
             }
-        lastSignIns = signIns
+            val event = if (suite == MlsCiphersuite.DEFAULT.id) manager.generateKeyPackageEvent(relays) else manager.generateKeyPackageEvent(relays, ciphersuite)
+            if (groups.trust().trustsDeviceGroup) {
+                val ref = KeyPackageUtils.decodeKeyPackage(Base64.decode(event.content)).reference().toHexKey()
+                if (groups.announcementNeeded(ref)) groups.applyStaged(groups.stageAnnouncement(ref))
+            }
+            ownSlotRepublishing[suite] = now
+            sends.add {
+                try {
+                    if (transport.publishKeyPackage(event)) {
+                        manager.confirmKeyPackagePublished(event)
+                        if (refill) mutex.withLock { signIns.ownSlotRefilled(clock()) }
+                        Log.i(TAG) { "republished this device's KeyPackage (${ciphersuite.code}) in its own slot" }
+                    } else {
+                        Log.w(TAG) { "no relay accepted this device's replacement KeyPackage" }
+                    }
+                } finally {
+                    withContext(NonCancellable) { mutex.withLock { if (ownSlotRepublishing[suite] == now) ownSlotRepublishing.remove(suite) } }
+                }
+            }
+        }
     }
 
     private var lastSignIns: List<SignIn> = emptyList()
@@ -933,24 +1204,73 @@ class MarmotDevices(
     }
 
     /**
-     * "That was me" for the sign-in in [slot]: it stays listed, marked as this user's, and is never
-     * asked about again on this device, restarts included. Nothing goes to the roster: this answer is
-     * each device's own (`device-group.md` "Answers", Not now). False when it could not be saved.
+     * "That was me" (the spec's Not now) for the sign-in in [slot]: it stays listed, marked as this
+     * user's, and is never asked about again on this device, restarts included. Nothing goes to the
+     * roster: this answer is each device's own (`device-group.md` "Answers"). False when it could not
+     * be saved.
      */
     suspend fun acceptSignIn(slot: HexKey): Boolean =
         locked {
-            if (!acceptedSignIns.add(slot)) return@locked true
-            lastSignIns = lastSignIns.map { if (it.slot == slot) it.copy(confirmed = true) else it }
+            acceptedSignIns.add(slot)
+            val saved =
+                try {
+                    signIns.notNow(slot)
+                    true
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.w(TAG, "could not save the sign-in answer", e)
+                    false
+                }
+            lastSignIns = signIns.signIns().map { SignIn.of(it) }
             refreshState()
-            val store = signInAnswers ?: return@locked true
-            try {
-                store.save(SIGN_IN_ANSWERS, acceptedSignIns.sorted().joinToString("\n").encodeToByteArray())
-                true
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                Log.w(TAG, "could not save the sign-in answers", e)
-                false
-            }
+            saved
+        }
+
+    /** Ends a sign-in prompt another device already answered (linked or rejected it). */
+    suspend fun dismissSignIn(slot: HexKey) =
+        locked {
+            signIns.dismiss(slot)
+            lastSignIns = signIns.signIns().map { SignIn.of(it) }
+            refreshState()
+        }
+
+    /** Dismisses the compromise warning on this device: what it gathers now counts as seen; other devices' stay. */
+    suspend fun dismissCompromiseWarning() =
+        locked {
+            signIns.dismissCompromiseWarning(clock())
+            compromiseWarning = signIns.compromiseWarning(clock()).map { CompromiseWarningItem.of(it) }
+            refreshState()
+        }
+
+    /** The user saw the "This device was unlinked" notice: it stays dismissed after a restart. */
+    suspend fun dismissUnlinked() = updateNotices { it.copy(unlinkedSeen = true) }
+
+    /** The user waved off the offer to link this device with the account's others. */
+    suspend fun dismissLinkOffer() = updateNotices { it.copy(linkOfferDismissed = true) }
+
+    private suspend fun updateNotices(change: (DeviceNotices) -> DeviceNotices) =
+        locked {
+            notices = change(notices)
+            runStep("notices") { notices.save(signInAnswers) }
+            refreshState()
+        }
+
+    /**
+     * `Explicit local reset`: discards this device's copy of its device group and its link-bound state
+     * (its chats and account stay), so it can link afresh, as after being unlinked. Removes no device
+     * from any group. Any link in progress here ends.
+     */
+    suspend fun resetLocalCopy() =
+        locked {
+            newDevice?.cancel()?.let { publishPairing(it) }
+            newDevice = null
+            newDeviceState = null
+            prompts.clear()
+            existing = null
+            groups.resetLocalCopy()
+            notices = notices.copy(unlinkedSeen = false, linkOfferDismissed = false)
+            runStep("notices") { notices.save(signInAnswers) }
+            refreshState()
         }
 
     // =============================================================================================
@@ -973,22 +1293,53 @@ class MarmotDevices(
                 return@locked false
             }
             publishAll(groups.removeGoneDevicesFromChats())
-            sends.add { runStep("slot deletion") { deleteSlot(slot) } }
+            queueSlotDeletions(now)
             refreshState()
             true
         }
 
-    /** The removed device's KeyPackage slot goes too, so inviters stop finding it. */
-    private suspend fun deleteSlot(slot: HexKey) {
-        val published = transport.ownKeyPackages().orEmpty().filter { it.dTag() == slot }
-        if (published.isEmpty()) return
-        val deletion = signer.sign(DeletionRequestEvent.build(published))
-        if (!transport.publishOwnEvent(deletion)) Log.w(TAG) { "no relay accepted the deletion of slot ${slot.take(8)}" }
+    /**
+     * `Its siblings` (`Signing out`): a sibling the roster lists as `leaving` is removed as if the
+     * user decided to, after a random delay of up to [LEAVING_JITTER_SECS] from when this device first
+     * saw it leaving, so the siblings seldom commit the same removal (MDK `sign_out.rs`).
+     */
+    private suspend fun removeDepartures(now: Long) {
+        val leaving = groups.pendingDepartures()
+        departuresSeen.keys.retainAll(leaving.toSet())
+        for (slot in leaving) {
+            val due = departuresSeen.getOrPut(slot) { now + jitter(0, LEAVING_JITTER_SECS) }
+            if (now < due) continue
+            groups.applyStaged(groups.stageRemoveDevice(slot, now))
+            departuresSeen.remove(slot)
+        }
+    }
+
+    /** When each `leaving` sibling is due for removal ([removeDepartures]). */
+    private val departuresSeen = HashMap<HexKey, Long>()
+
+    /**
+     * `The removed device's slot`: the deletions of every device this one decided to remove whose
+     * slots are not withdrawn yet, primary and derived secondary slots, each sent again until a relay
+     * accepts it. Sent once the lock is released.
+     */
+    private suspend fun queueSlotDeletions(now: Long) {
+        val due = groups.removedSlotDeletionsDue(now)
+        if (due.isEmpty()) return
+        sends.add {
+            for (deletion in due) {
+                val accepted = runCatchingCancellable { transport.publishOwnEvent(deletion.event) }.getOrDefault(false)
+                if (accepted) {
+                    mutex.withLock { groups.removedSlotDeleted(deletion.slot, clock()) }
+                } else {
+                    Log.w(TAG) { "no relay accepted the deletion of slot ${deletion.slot.take(8)}; next pass tries again" }
+                }
+            }
+        }
     }
 
     /**
      * Signs this device out through its siblings: they remove it (`leaving`). False when no relay
-     * confirmed the Commit, so the siblings will not hear of it.
+     * confirmed the Commit, so the siblings will not hear of it. [signOut] runs the whole sign-out.
      */
     suspend fun signOutThroughSiblings(): Boolean =
         locked {
@@ -996,6 +1347,94 @@ class MarmotDevices(
             refreshState()
             applied.event != null
         }
+
+    /** What [signOut] did, for the caller to tell its user. */
+    data class SignOutReport(
+        val route: MarmotDeviceGroupManager.SignOutRoute,
+        /** Whether the siblings heard the `leaving` Commit, so they take this device out of the device group. */
+        val leavingConfirmed: Boolean,
+        /** Chats a sibling takes this device out of, which it did not leave itself. */
+        val leftToSiblings: Set<HexKey>,
+        /** Chats this device left with a SelfRemove a relay accepted. */
+        val left: Set<HexKey>,
+        /** Chats it could not leave (the account is their last admin, or no relay took the SelfRemove). */
+        val notLeft: Set<HexKey>,
+        /** Whether a relay accepted the deletion of this device's own KeyPackage slots. */
+        val slotsDeleted: Boolean,
+    )
+
+    /**
+     * `device-group.md` "Signing out", before the caller deletes the account's local state. Through
+     * its siblings when the roster lists another `active` or `inactive` device: the `leaving` Commit,
+     * waited for about [leavingWaitMs]; once confirmed, every chat but those a sibling takes it out of
+     * is left with a SelfRemove; otherwise, or on its own, every chat is. Then its own slots, primary
+     * and derived, are deleted. An unlinked device leaves nothing and deletes nothing. A removal that
+     * reaches it meanwhile does not unlink it.
+     */
+    suspend fun signOut(leavingWaitMs: Long = SIGN_OUT_LEAVING_WAIT_MS): SignOutReport {
+        val route = locked { if (started) groups.signOutRoute() else MarmotDeviceGroupManager.SignOutRoute.ON_ITS_OWN }
+        if (route == MarmotDeviceGroupManager.SignOutRoute.UNLINKED) return SignOutReport(route, false, emptySet(), emptySet(), emptySet(), false)
+        groups.beginSignOut()
+        val confirmed =
+            route == MarmotDeviceGroupManager.SignOutRoute.THROUGH_SIBLINGS &&
+                (
+                    try {
+                        withTimeoutOrNull(leavingWaitMs) { signOutThroughSiblings() } == true
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        Log.w(TAG, "the leaving Commit failed; leaving every chat instead", e)
+                        false
+                    }
+                )
+        if (route == MarmotDeviceGroupManager.SignOutRoute.THROUGH_SIBLINGS && !confirmed) Log.w(TAG) { "could not ask the siblings to take this device out; it leaves every chat itself" }
+        val leftToSiblings = if (confirmed) mutex.withLock { groups.chatsLeftToSiblings() } else emptySet()
+        // The slots go before the chats: the caller bounds the whole sign-out, and chats on relays
+        // that never answer could use it up, leaving a KeyPackage others invite that nobody holds.
+        val slotsDeleted = runCatchingCancellable { deleteOwnSlots() }.getOrDefault(false)
+        val chats = manager.activeGroupIds().filter { !isDeviceGroup(it) && it !in leftToSiblings }
+        val outcomes = leaveAll(chats)
+        val left = outcomes.filterValues { it }.keys
+        val notLeft = outcomes.filterValues { !it }.keys
+        return SignOutReport(route, confirmed, leftToSiblings, left, notLeft, slotsDeleted)
+    }
+
+    /**
+     * Leaves each of [chats] with its SelfRemove alone (no decline, which would take the siblings out
+     * too), up to [SIGN_OUT_PARALLEL_LEAVES] publishing at once, so each chat's relays waiting out
+     * their timeout do not add up. Whether each was left.
+     */
+    private suspend fun leaveAll(chats: List<HexKey>): Map<HexKey, Boolean> {
+        val permits = Semaphore(SIGN_OUT_PARALLEL_LEAVES)
+        return coroutineScope {
+            chats
+                .map { chat ->
+                    async {
+                        chat to
+                            permits.withPermit {
+                                runCatchingCancellable {
+                                    manager.leave(chat).selfRemove?.let { transport.publishGroupEvent(it) } ?: true
+                                }.onFailure { Log.w(TAG, "could not leave ${chat.take(8)} while signing out", it) }.getOrDefault(false)
+                            }
+                    }
+                }.awaitAll()
+                .toMap()
+        }
+    }
+
+    /** `foundation/key-packages.md` "Stopping publication": this device's primary and derived slots go. */
+    private suspend fun deleteOwnSlots(): Boolean {
+        val slot = groups.trust().ownSlot
+        val deletion =
+            signer.sign(
+                eventTemplate<DeletionRequestEvent>(DeletionRequestEvent.KIND, "", clock() + KeyPackageUtils.MAX_FUTURE_SKEW_SECONDS) {
+                    groups.removedDeviceSlots(slot).forEach { add(arrayOf("a", "${KeyPackageEvent.KIND}:${signer.pubKey}:$it")) }
+                    add(arrayOf("k", KeyPackageEvent.KIND.toString()))
+                },
+            )
+        val accepted = transport.publishOwnEvent(deletion)
+        if (!accepted) Log.w(TAG) { "no relay accepted the deletion of this device's slots" }
+        return accepted
+    }
 
     /**
      * Starts the device group's work over when its record cannot be read ([MarmotDevicesSnapshot.workUnreadable]):
@@ -1026,7 +1465,13 @@ class MarmotDevices(
         label: String,
     ): Boolean =
         locked {
-            val staged = groups.stageRename(slot, label.trim()) ?: return@locked true
+            val staged =
+                try {
+                    groups.stageRename(slot, label.trim()) ?: return@locked true
+                } catch (e: MarmotDeviceGroupManager.DeviceGroupBusyException) {
+                    Log.d(TAG) { "the device group is busy; the rename of ${slot.take(8)} waits" }
+                    return@locked false
+                }
             val applied = groups.applyStaged(staged)
             refreshState()
             applied.event != null
@@ -1048,12 +1493,142 @@ class MarmotDevices(
             applied.event != null
         }
 
-    /** "This wasn't me" for a sign-in in [slot]: records the rejection in the roster. */
-    suspend fun rejectSignIn(slot: HexKey) =
+    // ---- backups (`account-sync.md` "Backups") ---------------------------------------------------
+
+    /**
+     * Step 3 and 4 of turning backups on or replacing the words: after [setup]'s words were shown
+     * and [typed] matched the positions it asked for, writes the public half the words derive as
+     * the account's recovery key (a roster update setting only the account entry, by
+     * compare-and-set; this device as writer when none is named), or keeps it on this device when
+     * no device group is trusted. The words are the caller's to forget.
+     */
+    suspend fun enableBackups(
+        setup: RecoveryWordsSetup,
+        typed: List<String>,
+    ): BackupEnableResult {
+        val backups = checkNotNull(backups) { "backups are not available on this front end" }
+        if (!setup.confirms(typed)) return BackupEnableResult.MISMATCH
+        val pair = RecoveryKeys.derive(setup.words) ?: return BackupEnableResult.MISMATCH
+        val key = pair.publicKey
+        pair.wipe()
+        val result =
+            locked {
+                val t = groups.trust()
+                if (!t.trustsDeviceGroup || t.unlinked) {
+                    backups.keepRecoveryKey(key)
+                    return@locked BackupEnableResult.ENABLED
+                }
+                val current = groups.accountEntry() ?: return@locked BackupEnableResult.CHANGED
+                val staged = groups.stageAccountEntry(current, backups.entryEnabling(current, key)) ?: return@locked BackupEnableResult.CHANGED
+                if (groups.applyStaged(staged).event != null) BackupEnableResult.ENABLED else BackupEnableResult.NOT_CONFIRMED
+            }
+        locked { refreshState() }
+        return result
+    }
+
+    /** Turns backups off for the account (an account entry with neither key nor writer); false when no relay confirmed it. */
+    suspend fun disableBackups(): Boolean {
+        val backups = backups ?: return false
+        val done =
+            locked {
+                val t = groups.trust()
+                if (!t.trustsDeviceGroup || t.unlinked) {
+                    backups.keepRecoveryKey(null)
+                    return@locked true
+                }
+                val current = groups.accountEntry() ?: return@locked false
+                val staged = groups.stageAccountEntry(current, backups.entryDisabling()) ?: return@locked current.recoveryPublicKey == null
+                groups.applyStaged(staged).event != null
+            }
+        locked { refreshState() }
+        return done
+    }
+
+    /** Writes a backup now when this device is the writer, due or not. Runs outside the lock: it uploads and fetches. */
+    suspend fun backupNow(): BackupWriteOutcome {
+        val backups = backups ?: return BackupWriteOutcome.Off
+        val outcome = backups.writeIfDue(clock(), force = true)
+        locked { refreshState() }
+        return outcome
+    }
+
+    /**
+     * Restores the history of the chats this device belongs to from the backups [words] open
+     * (`Restoring history from backups`). Nothing is marked read or unread; the words are held for
+     * this call only.
+     */
+    suspend fun restoreFromBackup(
+        words: String,
+        progress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    ): BackupRestoreOutcome {
+        val backups = backups ?: return BackupRestoreOutcome.PointerUnavailable
+        val outcome = backups.restore(RecoveryKeys.wordsOf(words), clock(), progress)
+        locked { queueImportedHistory() }
+        return outcome
+    }
+
+    /** The backup pass [tick] runs at most hourly: a due backup when this device writes, else the takeover check. */
+    private suspend fun backupPass(now: Long) {
+        val backups = backups ?: return
+        if (now - lastBackupPass < BACKUP_PASS_EVERY_SECS) return
+        lastBackupPass = now
+        runCatchingCancellable { backups.forgetKeptKeyIfTrusted() }
+        val outcome = runCatchingCancellable { backups.writeIfDue(now) }.getOrNull()
+        if (outcome is BackupWriteOutcome.NotWriter) {
+            val takeover = runCatchingCancellable { backups.takeoverEntry(now) }.getOrNull() ?: return
+            locked {
+                groups.stageAccountEntry(takeover.first, takeover.second)?.let { groups.applyStaged(it) }
+            }
+        }
+        locked { refreshState() }
+    }
+
+    private suspend fun backupsSnapshot(roster: DeviceRosterV1?): MarmotBackupsSnapshot? {
+        val backups = backups ?: return null
+        val s = runCatchingCancellable { backups.state() }.getOrNull() ?: return MarmotBackupsSnapshot()
+        return MarmotBackupsSnapshot(
+            enabled = s.enabled,
+            isWriter = s.isWriter,
+            writerLabel = s.writer?.takeIf { !s.isWriter }?.let { slot -> roster?.device(slot)?.label },
+            keptLocally = s.keptLocally,
+            lastBackupAt = s.lastBackupAt,
+            legacyKey = s.recoveryKey?.version == RecoveryKeyVersion.V1,
+        )
+    }
+
+    /**
+     * "This wasn't me" for a sign-in in [slot]: keeps the rejection and records it in the roster, and the
+     * compromise warning gathers it. False when no relay confirmed that Commit; the rejection is kept and
+     * committed again on a later [tick] ([MarmotDeviceGroupManager.stageRejectionRedrive]).
+     */
+    suspend fun rejectSignIn(slot: HexKey): Boolean =
         locked {
-            groups.rejectSignIn(slot, clock())?.let { groups.applyStaged(it) }
-            lastSignInCheck = 0
+            val confirmed =
+                signIns.reject(slot, clock())?.let { staged -> groups.applyStaged(staged).event != null } ?: true
+            if (!confirmed) Log.w(TAG) { "no relay confirmed the rejection of ${slot.take(8)}; it is committed again later" }
+            // Read again soon: the account's KeyPackages may have changed with it.
+            signInSchedule.nudge(clock())
+            lastSignIns = signIns.signIns().map { SignIn.of(it) }
+            compromiseWarning = signIns.compromiseWarning(clock()).map { CompromiseWarningItem.of(it) }
             refreshState()
+            confirmed
+        }
+
+    /**
+     * Changes [slot]'s settings, this device's included (`Devices`, "Device settings"): each given value,
+     * the others as the roster holds them. Null when nothing changed; false when no relay confirmed it.
+     */
+    suspend fun changeDeviceSettings(
+        slot: HexKey,
+        addToAllChats: Boolean? = null,
+        bringHistory: Boolean? = null,
+        keepWhileInactive: Boolean? = null,
+    ): Boolean? =
+        locked {
+            val staged = groups.stageDeviceSettings(slot, addToAllChats, bringHistory, keepWhileInactive) ?: return@locked null
+            val applied = groups.applyStaged(staged)
+            refreshState()
+            applied.event != null
         }
 
     // =============================================================================================
@@ -1093,14 +1668,24 @@ class MarmotDevices(
     ) {
         add.result.welcomes.forEach { welcome -> sends.add { transport.publishWelcome(welcome) } }
         publishAll(add.deviceGroupEvents)
-        val suite = MlsCiphersuite.fromId(add.ciphersuite) ?: MlsCiphersuite.DEFAULT
-        publishAll(add.missing.map { slot -> groups.requestKeyPackages(slot, REQUESTED_KEY_PACKAGES, now, suite) })
+        // A sibling left out for want of a KeyPackage is asked, no more than hourly per suite.
+        if (add.missing.isNotEmpty()) publishAll(groups.keyPackageRequestsDue(now))
     }
 
     /** Before the user's Leave of [nostrGroupId]: the decline that takes siblings out of it too. */
     suspend fun beforeLeave(nostrGroupId: HexKey) =
         locked {
             runStep("record leave") { publishAll(groups.recordLeave(nostrGroupId, clock())) }
+        }
+
+    /**
+     * The user accepted the invitation to [nostrGroupId]: marmot-kmp records the account's
+     * acceptance for that invitation's generation, and the update goes to the other devices, which
+     * stop asking (`account-sync.md` "Invitation decisions").
+     */
+    suspend fun acceptInvitation(nostrGroupId: HexKey) =
+        locked {
+            publishAll(manager.acceptInvitation(nostrGroupId, clock()))
         }
 
     /** The user read up to [eventId] (of [epoch], sent at [createdAt]) in [nostrGroupId]. */
@@ -1159,14 +1744,87 @@ class MarmotDevices(
         }
 
     /**
-     * Before publishing [event], a KeyPackage of this device: a linked device names it in its roster
-     * entry first (`device-group.md` "Slot announcements"), so siblings do not read it as a sign-in.
+     * Before publishing [event], a KeyPackage of this device: whether it may reach its slot now
+     * (`device-group.md` "Slot announcements", marmot-kmp's [MarmotDeviceGroupManager.keyPackageGate]).
+     * A linked device names a primary-slot KeyPackage in its roster entry first, and publishes only
+     * once that Commit applied; a secondary-slot one needs its suite advertised by this device's
+     * device-group leaf, then 15 minutes, and never touches the announcement. False holds the
+     * publication back, never to go out after a timeout: the caller tries again later, and the
+     * devices screen says when a refresh is overdue ([MarmotDevicesSnapshot.keyRefreshOverdue]).
      */
-    suspend fun beforeKeyPackagePublish(event: KeyPackageEvent) =
+    suspend fun beforeKeyPackagePublish(event: KeyPackageEvent): Boolean =
         locked {
-            if (!started || !groups.trust().trustsDeviceGroup) return@locked
-            val ref = KeyPackageUtils.decodeKeyPackage(Base64.decode(event.content)).reference().toHexKey()
-            if (groups.announcementNeeded(ref)) groups.applyStaged(groups.stageAnnouncement(ref))
+            val t = groups.trust()
+            if (!t.trustsDeviceGroup || t.unlinked) return@locked true
+            // Before [start] nothing can be committed: hold it.
+            if (!started) return@locked false
+            val now = clock()
+            val allowed =
+                try {
+                    val decoded = KeyPackageUtils.decodeKeyPackage(Base64.decode(event.content))
+                    val ref = decoded.reference().toHexKey()
+                    val suite = decoded.cipherSuite
+                    val slot = event.dTag()
+                    when (groups.keyPackageGate(ref, slot, suite, now)) {
+                        MarmotDeviceGroupManager.KeyPackageGate.PUBLISH -> {
+                            true
+                        }
+
+                        MarmotDeviceGroupManager.KeyPackageGate.ANNOUNCE -> {
+                            groups.applyStaged(groups.stageAnnouncement(ref)).event != null &&
+                                groups.keyPackageGate(ref, slot, suite, now) == MarmotDeviceGroupManager.KeyPackageGate.PUBLISH
+                        }
+
+                        MarmotDeviceGroupManager.KeyPackageGate.ADVERTISE -> {
+                            groups.stageCiphersuiteAdvertisement(suite)?.let { groups.applyStaged(it) }
+                            groups.keyPackageGate(ref, slot, suite, now) == MarmotDeviceGroupManager.KeyPackageGate.PUBLISH
+                        }
+
+                        MarmotDeviceGroupManager.KeyPackageGate.WAIT, MarmotDeviceGroupManager.KeyPackageGate.HOLD -> {
+                            false
+                        }
+                    }
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.w(TAG, "could not announce KeyPackage ${event.id.take(8)} in the device group; it is held back", e)
+                    false
+                }
+            if (allowed) {
+                heldKeyPackageSlots.remove(event.dTag())
+            } else {
+                heldKeyPackageSlots.add(event.dTag())
+                Log.w(TAG) { "KeyPackage ${event.id.take(8)} for slot ${event.dTag().take(8)} held back until the device group takes its announcement" }
+            }
+            refreshState()
+            allowed
+        }
+
+    /** A relay took [event], a KeyPackage of this device: the slot it went to is refreshed. */
+    suspend fun keyPackagePublished(event: KeyPackageEvent) =
+        locked {
+            lastKeyPackagePublication[event.dTag()] = maxOf(event.createdAt, lastKeyPackagePublication[event.dTag()] ?: 0)
+            heldKeyPackageSlots.remove(event.dTag())
+            // A live KeyPackage of this account hints at a sign-in check (MDK's nudge).
+            signInSchedule.nudge(clock())
+            refreshState()
+        }
+
+    /** Slots whose next KeyPackage [beforeKeyPackagePublish] held back. */
+    private val heldKeyPackageSlots = HashSet<HexKey>()
+
+    /** The newest publication of each of this device's slots this run saw: its own, or one on the relays. */
+    private val lastKeyPackagePublication = HashMap<HexKey, Long>()
+
+    /**
+     * White Noise's `KeyRefreshChatNotice` (MDK `key_package_refresh_overdue`): a publication is held
+     * back and the slot's newest publication is older than the weekly refresh bound.
+     */
+    private fun keyRefreshOverdue(now: Long): Boolean =
+        heldKeyPackageSlots.any { slot ->
+            // A slot with no publication seen yet (a first KeyPackage waiting for its announcement) is
+            // not overdue: White Noise shows the notice only past a week since the last one.
+            val last = lastKeyPackagePublication[slot]
+            last != null && last + KeyPackageRotationManager.MAX_KEY_PACKAGE_AGE_SECONDS <= now
         }
 
     // =============================================================================================
@@ -1177,7 +1835,10 @@ class MarmotDevices(
     private suspend fun <T> locked(block: suspend () -> T): T {
         val (result, queued) =
             mutex.withLock {
+                takeWelcomeNudge()
                 val result = block()
+                // An ingest inside [block] may have raised it.
+                takeWelcomeNudge()
                 result to sends.toList().also { sends.clear() }
             }
         queued.forEach { send -> runStep("send") { send() } }
@@ -1192,9 +1853,67 @@ class MarmotDevices(
         }
     }
 
-    private fun publishAll(events: List<OutboundGroupEvent>) {
-        events.forEach { event -> sends.add { transport.publishGroupEvent(event) } }
+    /**
+     * Publishes what a device-group step returned and tells marmot-kmp each one's outcome (a
+     * sibling Welcome's repair is timed from when a relay accepted its carrier,
+     * `device-group.md` "Resending a published sibling Welcome"). marmot-kmp keeps its device-group
+     * messages owed in its durable outbox until a relay took them, so those go out through
+     * [publishOutbox] and are acknowledged there; only events it did not queue (Commits it already
+     * published, or a message the full outbox had no room for) are sent here, once.
+     */
+    private suspend fun publishAll(events: List<OutboundGroupEvent>) {
+        if (events.isEmpty()) return
+        val owed = groups.peekOutbox().mapTo(HashSet()) { it.signedEvent.id }
+        events.filter { it.signedEvent.id !in owed && it.signedEvent.id !in outboxInFlight }.forEach { event ->
+            sends.add {
+                val accepted = transport.publishGroupEvent(event)
+                groups.onDeviceGroupEventPublished(event.signedEvent.id, accepted, clock())
+            }
+        }
+        publishOutbox()
     }
+
+    /**
+     * How long the front end's timer should wait before the next [tick], at most [maxMs]: sooner
+     * when the first sign-in check or a paced linked-device chat Add comes due before then.
+     */
+    fun nextTickDelayMs(maxMs: Long): Long {
+        val now = clock()
+        val lastTick = lastTickAt
+        // An unlinked device never runs the sign-in check, so its due time stays in the past.
+        val signIn = if (unlinked) null else signInSchedule.dueAt
+        // A time that was already due when the last tick ran, and that the tick left there, is one no
+        // tick acts on: waiting on it would run the whole tick every second until a restart.
+        val next =
+            listOfNotNull(signIn, groups.nextLinkedChatAddAt())
+                .filter { lastTick == null || it > lastTick }
+                .minOrNull() ?: return maxMs
+        return ((next - now) * 1000).coerceIn(MIN_TICK_DELAY_MS, maxMs)
+    }
+
+    /** When the last [tick] ran, for [nextTickDelayMs]. */
+    @Volatile
+    private var lastTickAt: Long? = null
+
+    /** Whether this device was unlinked at the last state refresh, for [nextTickDelayMs]. */
+    @Volatile
+    private var unlinked = false
+
+    /** Relays that answered the device group's subscription with EOSE while connected ([onDeviceGroupFetched]). */
+    private val fetchedFrom = MutableStateFlow<Set<NormalizedRelayUrl>>(emptySet())
+
+    /** A relay sent EOSE for a subscription that holds the device group's filter. */
+    fun onDeviceGroupFetched(relay: NormalizedRelayUrl) {
+        fetchedFrom.update { it + relay }
+    }
+
+    /** The relays connected now: one that dropped must answer EOSE again before it counts as fetched. */
+    fun onRelaysConnected(connected: Set<NormalizedRelayUrl>) {
+        fetchedFrom.update { it.intersect(connected) }
+    }
+
+    /** Whether a connected relay of the device group has answered its subscription to the end. */
+    fun deviceGroupFetchedFromRelays(): Boolean = fetchedFrom.value.isNotEmpty()
 
     /**
      * Queues the device group's outbox (answers to siblings' requests, staged proposals) for
@@ -1210,6 +1929,7 @@ class MarmotDevices(
             try {
                 pending.forEach { event ->
                     val ok = runCatchingCancellable { transport.publishGroupEvent(event) }.getOrDefault(false)
+                    groups.onDeviceGroupEventPublished(event.signedEvent.id, ok, clock())
                     if (ok) accepted.add(event.signedEvent.id) else Log.w(TAG) { "no relay accepted device-group outbox event ${event.signedEvent.id.take(8)}; it stays queued" }
                 }
                 groups.ackOutbox(accepted)
@@ -1235,6 +1955,7 @@ class MarmotDevices(
 
     private suspend fun refreshState() {
         val t = groups.trust()
+        unlinked = t.unlinked
         val roster = if (t.trustsDeviceGroup && !t.unlinked) groups.roster() else null
         val now = clock()
         // A failure to read the key status leaves the rows without it; never the screen.
@@ -1253,6 +1974,20 @@ class MarmotDevices(
             }
         prompts.forEach { (id, p) ->
             if (p.state is DeviceLinkPrompt.State.Comparing) existing?.let { comparingState(it, id, now) }?.let { p.state = it }
+            // An approved link is Linked only once the new device's first Commit made it, failed once it did not.
+            if (p.approved && p.state == DeviceLinkPrompt.State.Linking) {
+                when (t.approvals.firstOrNull { it.slot == p.slot }?.outcome) {
+                    DeviceGroupTrust.Outcome.MADE -> {
+                        p.state = DeviceLinkPrompt.State.Linked
+                    }
+
+                    DeviceGroupTrust.Outcome.FAILED -> {
+                        p.state = DeviceLinkPrompt.State.Ended(DeviceLinkEndReason.LINK_FAILED)
+                    }
+
+                    else -> {}
+                }
+            }
         }
         _state.value =
             MarmotDevicesSnapshot(
@@ -1264,11 +1999,18 @@ class MarmotDevices(
                 prompts = prompts.map { (id, p) -> DeviceLinkPrompt(id, p.slot ?: p.keyPackage?.dTag(), p.requestedAt, p.state) },
                 remainingChats = if (t.trustsDeviceGroup) groups.remainingExpectedChats() else null,
                 // A sign-in whose device has linked since the last check is one of the devices now.
-                signIns = lastSignIns.filter { signIn -> devices.none { it.slot == signIn.slot } },
+                signIns = lastSignIns.filter { signIn -> signIn.answeredElsewhere || devices.none { it.slot == signIn.slot } },
                 moving = t.move != null,
                 owedHistories = groups.owedHistoryCount(),
                 keptDeliveries = groups.keptHistoryCount(),
+                backups = backupsSnapshot(roster),
                 workUnreadable = groups.isWorkLoadFailed,
+                keyRefreshOverdue = keyRefreshOverdue(now),
+                compromiseWarning = compromiseWarning,
+                closedChats = if (t.trustsDeviceGroup) groups.closedChatsLeftBehind()?.takeIf { it > 0 } else null,
+                unlinkedSeen = notices.unlinkedSeen,
+                signInsChecked = signInsChecked || t.firstCheckSlots != null,
+                linkOfferDismissed = notices.linkOfferDismissed,
                 pqKeyShare =
                     seed?.let {
                         AccountPqKeyShare(
@@ -1288,13 +2030,13 @@ class MarmotDevices(
     companion object {
         private const val TAG = "MarmotDevices"
 
-        /** How many private KeyPackages to ask a sibling for when a chat had none of its. */
-        const val REQUESTED_KEY_PACKAGES = 10
+        /** How often [tick] looks at backups: the writer's pass fetches the pointer, so not every tick. */
+        const val BACKUP_PASS_EVERY_SECS = 60 * 60L
 
-        /** `retagOwnLeaves` spreads its UpdatePaths out; once every six hours is plenty. */
-        const val RETAG_EVERY_SECS = 6 * 60 * 60L
+        /** A new device's settings when the approving user changes none: added to every chat, with their history. */
+        const val DEFAULT_LINK_SETTINGS = DeviceEntryV1.ADD_TO_ALL_CHATS or DeviceEntryV1.BRING_HISTORY
 
-        const val SIGN_IN_CHECK_EVERY_SECS = 15 * 60L
+        private const val MIN_TICK_DELAY_MS = 1_000L
 
         /** How long a linked or ended request stays in [MarmotDevicesSnapshot.prompts]. */
         const val FINISHED_PROMPT_KEPT_SECS = 60 * 60L
@@ -1304,5 +2046,21 @@ class MarmotDevices(
 
         /** Pairing messages kept for [start] when they arrive before it. */
         const val MAX_EARLY_PAIRING = 64
+
+        /** The longest a sibling waits before removing a `leaving` device (MDK `LEAVING_SIBLING_JITTER_SECS`). */
+        const val LEAVING_JITTER_SECS = 30L
+
+        /** About how long [signOut] waits for its `leaving` Commit (MDK `SIGN_OUT_LEAVING_WAIT`). */
+        const val SIGN_OUT_LEAVING_WAIT_MS = 30_000L
+
+        /** How many chats [signOut] leaves at once. */
+        const val SIGN_OUT_PARALLEL_LEAVES = 8
+
+        /**
+         * How long a replacement KeyPackage for this device's own slot counts as on its way
+         * ([republishInOwnSlot]): past any publish's timeout, so one whose send never ran does not
+         * hold the next back for good.
+         */
+        const val OWN_SLOT_REPUBLISH_PENDING_SECS = 10 * 60L
     }
 }

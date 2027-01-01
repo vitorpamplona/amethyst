@@ -87,8 +87,11 @@ private const val LOCAL_SIGNER_LOGOUT_TIMEOUT_MS = 5_000L
 // Comfortably longer than the account Tor connector's debounce (200 ms) plus loading the account.
 private const val SIGNER_RELAY_HANDOVER_MS = 10_000L
 
-/** How long a logout waits for the device group to take the sign-out before deleting the account. */
-private const val DEVICE_GROUP_SIGN_OUT_TIMEOUT_MS = 15_000L
+/**
+ * How long a logout waits for the device-group sign-out before deleting the account: the `leaving`
+ * Commit waits about 30 s, then each chat's SelfRemove and the slot deletion follow.
+ */
+private const val DEVICE_GROUP_SIGN_OUT_TIMEOUT_MS = 90_000L
 
 sealed class AccountState {
     object Loading : AccountState()
@@ -765,18 +768,20 @@ class AccountSessionManager(
     }
 
     /**
-     * With Marmot device groups on and this device linked: signs it out through its siblings
-     * (`device-group.md` "Signing out"), so they remove it from the account's devices and its chats.
-     * Bounded, because the account's files go next whatever the relays say.
+     * With Marmot device groups on and this device linked: signs it out (`device-group.md` "Signing
+     * out"): through its siblings when another device is active, leaving itself every chat they
+     * cannot take it out of, then deleting its slots. Bounded, because the account's files go next
+     * whatever the relays say.
      */
     private suspend fun signOutOfDeviceGroup(hex: HexKey) {
         val devices = accountsCache.loadedAccount(hex)?.marmotDevices ?: return
         if (!devices.state.value.linked) return
         try {
-            val confirmed = withTimeout(DEVICE_GROUP_SIGN_OUT_TIMEOUT_MS) { devices.signOutThroughSiblings() }
+            val report = withTimeout(DEVICE_GROUP_SIGN_OUT_TIMEOUT_MS) { devices.signOut() }
             // The account's files go next anyway: the other devices keep listing this one until
             // the user removes it there (or it goes inactive).
-            if (!confirmed) Log.w("AccountSessionManager") { "No relay confirmed the device-group sign-out" }
+            if (!report.leavingConfirmed) Log.w("AccountSessionManager") { "The siblings did not hear the device-group sign-out (${report.route})" }
+            if (report.notLeft.isNotEmpty()) Log.w("AccountSessionManager") { "Could not leave ${report.notLeft.size} chat(s) while signing out" }
         } catch (e: Exception) {
             if (e is CancellationException && e !is TimeoutCancellationException) throw e
             Log.w("AccountSessionManager", "Could not sign out through the account's other devices", e)
@@ -785,7 +790,7 @@ class AccountSessionManager(
 
     fun logOff(accountInfo: AccountInfo) {
         val wasOnScreen = accountInfo.npub == currentAccountNPub()
-        // The account leaves the screen on tap: the signer logouts and the device-group sign-out
+        // The account leaves the screen on tap: the device-group sign-out and the signer logouts
         // below can take seconds.
         if (wasOnScreen) _accountContent.update { AccountState.Loading }
         scope.launch(Dispatchers.IO) {
@@ -817,12 +822,14 @@ class AccountSessionManager(
         // shortcuts).
         hooks.onAccountRemoving(accountInfo.npub)
 
+        // A device linked to the account's other devices asks them to take it out, while it still can.
+        // Before the signer logouts: the sign-out deletes this device's KeyPackage slots with a kind 5
+        // the account's signer signs, and a bunker that already had its `logout` refuses it.
+        signOutOfDeviceGroup(hex)
+
         // Read before the settings are deleted: the logout needs the address and transport key.
         logOutOfRemoteSigner(hex, accountInfo.npub)
         logOutOfLocalSigner(hex, accountInfo.npub)
-
-        // A device linked to the account's other devices asks them to take it out, while it still can.
-        signOutOfDeviceGroup(hex)
 
         if (wasOnScreen) {
             // End what the account had running before its state is torn down.

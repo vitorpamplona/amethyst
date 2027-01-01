@@ -87,7 +87,9 @@ import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.KeyPackageRelayListState
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotInvitationBlobStore
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPqIdentity
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotReInitBlobStore
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotReceiveFlusher
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotTreeBlobLedgerStore
 import com.vitorpamplona.amethyst.commons.model.marmot.PostQuantumSuiteSwitch
@@ -95,12 +97,14 @@ import com.vitorpamplona.amethyst.commons.model.marmot.devices.AccountMarmotDevi
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobStores
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobs
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupSwitch
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceLinkPrompt
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevices
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotHistoryBlobs
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotImportedHistoryReads
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSettings
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupChatroom
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupList
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.marmotRooms
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.syncMetadataTo
 import com.vitorpamplona.amethyst.commons.model.navigation.BottomBarEntry
 import com.vitorpamplona.amethyst.commons.model.navigation.NavBarItem
@@ -492,6 +496,9 @@ private const val DIRECT_INVITE_SWEEP_START_MS = 20_000L
 
 /** How often the Marmot device-group duties (heartbeats, private KeyPackages, gap fills, pairing expiry) run. */
 private const val MARMOT_DEVICE_GROUP_TICK_MS = 60_000L
+
+/** How often a device link this device approved is followed while the new device has not decided it. */
+private const val MARMOT_LINK_FOLLOW_MS = 5_000L
 
 /** How often the ratchet tree blobs this device uploaded are checked, re-uploaded or deleted. */
 private const val MARMOT_TREE_BLOB_MAINTENANCE_MS = 6 * 60 * 60 * 1000L
@@ -1519,6 +1526,14 @@ class Account(
                 manager.ratchetTreeBlobs = marmotBlobs as? RatchetTreeBlobs
                 // The trees it uploads are kept available and then deleted with their own keys.
                 marmotLocalBlobs?.let { manager.ratchetTreeBlobLedger = RatchetTreeBlobLedger(MarmotTreeBlobLedgerStore(it)) }
+                // Group upgrades (ReInit): this device's offers, the upgrades it runs and the lineage
+                // outlive a restart, encrypted at rest. Without blobs they live in memory.
+                marmotLocalBlobs?.let { manager.reInit.store = MarmotReInitBlobStore(it) }
+                // Who invited this account to which chat, and whether its user answered: every account,
+                // with or without device groups, as White Noise asks (`account-sync.md` "Invitation decisions").
+                manager.invitationStore = marmotLocalBlobs?.let { MarmotInvitationBlobStore(it) }
+                // A blocked or muted inviter's chat keeps asking here even when another device accepted it.
+                manager.invitationHeldPending = { inviter -> isHiddenByAccount(inviter) }
                 // The account's post-quantum identity (`account-identity-proof-v3.md`), on for every
                 // account that can sign and whose seed this device keeps.
                 MarmotPqIdentity.start(this, manager)
@@ -1608,6 +1623,9 @@ class Account(
                 onChatsJoined = { chats -> marmot.onMarmotChatsJoinedBySibling(chats) },
                 importedReads = marmotImportedHistoryReads,
                 historyBlobs = marmotBlobs,
+                backupLedger = marmotLocalBlobs,
+                deviceGroupFetched = { marmotDevices?.deviceGroupFetchedFromRelays() ?: false },
+                chatListOrder = { marmotRooms(manager.activeGroupIds()).map { it.nostrGroupId } },
             )
         }
 
@@ -2328,6 +2346,26 @@ class Account(
         return true
     }
 
+    /** Joins [predecessor]'s room to the [successor] a ReInit moved it to ([MarmotGroupList.linkSuccessor]). */
+    private suspend fun followMarmotSuccessor(
+        manager: MarmotManager,
+        predecessor: HexKey,
+        successor: HexKey,
+    ) {
+        if (marmotGroupList.successorOf(predecessor) == successor) return
+        manager.syncMetadataTo(successor, marmotGroupList.getOrCreateGroup(successor))
+        // Pin, mute and archive first: once linked, the successor stands for the chat in every list.
+        if (!marmotGroupList.isHidden(predecessor) && !marmotGroupList.isHidden(successor)) {
+            runCatchingCancellable { marmot.carryMarmotChatSettings(predecessor, successor) }
+                .onFailure { Log.w("Account", "the chat settings of ${predecessor.take(8)}… did not carry to its successor", it) }
+        }
+        if (!marmotGroupList.linkSuccessor(predecessor, successor)) return
+        // What was read in the old group is read in the new one.
+        val read = loadLastRead(marmotGroupLastReadRoute(predecessor))
+        if (read > loadLastRead(marmotGroupLastReadRoute(successor))) markAsRead(marmotGroupLastReadRoute(successor), read)
+        Log.d("Account") { "Marmot chat ${predecessor.take(8)}… continues in ${successor.take(8)}…" }
+    }
+
     private fun <T : Event> withFinalSignerTags(template: EventTemplate<T>): EventTemplate<T> {
         val finalTags = signer.finalTags(template.tags)
         if (finalTags === template.tags) return template
@@ -2343,6 +2381,26 @@ class Account(
         marmotChatSettings.load()
         marmotManager.restoreAll()
 
+        // A chat a ReInit moved to a successor stays one conversation: whichever path adopted the
+        // successor (this device's upgrade, a Welcome, one that waited for its commit), its room
+        // takes the predecessor's place and messages.
+        runCatchingCancellable { marmotManager.reInit.restore() }.onFailure { Log.w("Account", "Marmot group upgrades failed to restore", it) }
+        scope.launch(Dispatchers.IO) {
+            marmotManager.reInit.lineageState.collect { lineage ->
+                lineage.forEach { (predecessor, successor) -> followMarmotSuccessor(marmotManager, predecessor, successor) }
+            }
+        }
+        // As an admin, this device upgrades its classical chats to the post-quantum suite when
+        // every member can follow (MDK's auto-upgrade tiers), and delivers the successor Welcomes.
+        if (marmotPublishesOnItsOwn) {
+            scope.launch(Dispatchers.IO) {
+                while (isActive) {
+                    delay(MARMOT_DEVICE_GROUP_TICK_MS)
+                    runCatchingCancellable { marmot.advanceGroupUpgrades() }.onFailure { Log.w("Account", "Marmot group upgrades failed to advance", it) }
+                }
+            }
+        }
+
         // Device groups (behind their switch): load trust, announce this device, run the timers.
         marmotDevices?.let { devices ->
             runCatchingCancellable { devices.start(announce = marmotPublishesOnItsOwn) }.onFailure { Log.w("Account", "Marmot device groups failed to start", it) }
@@ -2356,9 +2414,25 @@ class Account(
                         .filter { it }
                         .collect { runCatchingCancellable { marmot.seedMarmotSmallState() }.onFailure { e -> Log.w("Account", "seeding the Marmot small state failed", e) } }
                 }
+                // A relay that dropped must answer the device group's subscription again before this
+                // device counts as caught up with it (the inactivity clocks).
+                scope.launch(Dispatchers.IO) { client.connectedRelaysFlow().collect { devices.onRelaysConnected(it) } }
+                // A link this device approved is followed every few seconds until the new device
+                // decides it: its Add retried, its Welcome published again (MDK, every 5 s).
                 scope.launch(Dispatchers.IO) {
                     while (isActive) {
-                        delay(MARMOT_DEVICE_GROUP_TICK_MS)
+                        delay(MARMOT_LINK_FOLLOW_MS)
+                        if (devices.state.value.prompts
+                                .any { it.state == DeviceLinkPrompt.State.Linking }
+                        ) {
+                            runCatchingCancellable { devices.followLinks() }.onFailure { Log.w("Account", "following a Marmot device link failed", it) }
+                        }
+                    }
+                }
+                scope.launch(Dispatchers.IO) {
+                    while (isActive) {
+                        // Sooner when the first sign-in check (5-45 s after start) or a paced chat Add is due.
+                        delay(devices.nextTickDelayMs(MARMOT_DEVICE_GROUP_TICK_MS))
                         // One failed tick (a store read, the trust record) must not stop the timers.
                         runCatchingCancellable { devices.tick() }.onFailure { Log.w("Account", "Marmot device-group tick failed", it) }
                     }
@@ -2400,6 +2474,10 @@ class Account(
             Log.d("Account") { "Marmot publishes on command only: no KeyPackage of its own" }
         } else if (marmotKeyPackageStore != null) {
             scope.launch(Dispatchers.IO) { marmot.ensureMarmotKeyPackagePublished() }
+
+            // Each KeyPackage is refreshed 6 to 7 days after it was made (`foundation/key-packages.md`,
+            // "Refreshing a slot"): the upkeep runs again each time the next one falls due.
+            scope.launch(Dispatchers.IO) { marmot.runMarmotKeyPackageRefresher() }
 
             // A first login publishes before the account's relay lists have loaded; once they
             // do (and whenever they change), the KeyPackages follow them to the chosen relays.

@@ -22,6 +22,8 @@ package com.vitorpamplona.amethyst.commons.model.marmot.devices
 
 import com.vitorpamplona.marmot.OutboundGroupEvent
 import com.vitorpamplona.marmot.WelcomeDelivery
+import com.vitorpamplona.marmot.features.accountSync.BackupPointerTransport
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupSignIns
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -54,6 +56,20 @@ interface MarmotDevicesTransport {
     /** Every live kind 30443 of this account (one per publication slot), or null when unknown. */
     suspend fun ownKeyPackages(): List<KeyPackageEvent>?
 
+    /**
+     * The sign-in check's read (`device-group.md` "Evidence"): every kind 30443 and kind 5 of this
+     * account from its KeyPackage relays, and whether the read was complete (every relay ended both
+     * answers with fewer events than asked). Null when no relay answered. The default reads
+     * [ownKeyPackages], which carries no deletions, and never calls itself complete.
+     */
+    suspend fun ownKeyPackageRead(): DeviceGroupSignIns.Read? = ownKeyPackages()?.let { DeviceGroupSignIns.Read(it, complete = false) }
+
     /** A signed event of this account (a kind 5) to its outbox and KeyPackage relays. */
     suspend fun publishOwnEvent(event: Event): Boolean
+
+    /**
+     * The account's backup pointer (`transports/nostr.md` "Backup pointer": kind 30078 on its NIP-65
+     * write relays), or null where this front end carries none; backups are then off.
+     */
+    val backupPointers: BackupPointerTransport? get() = null
 }

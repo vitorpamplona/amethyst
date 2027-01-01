@@ -1298,7 +1298,7 @@ a consumed KeyPackage is replaced on the same relays.
 
 | Command | What it does |
 |---|---|
-| `amy marmot key-package publish` | Publish a fresh KeyPackage so others can invite you; also one per extra ciphersuite (`0x0020` by default, see above) in its derived slot (`ciphersuite_key_packages`). |
+| `amy marmot key-package publish` | Publish a fresh KeyPackage so others can invite you; also one per extra ciphersuite (`0x0020` by default, see above) in its derived slot (`ciphersuite_key_packages`). On a linked device each passes the device group's gate first, as in the app: one it holds back is not published (`held_key_packages`), and a held primary exits 1 (`held`). |
 | `amy marmot key-package status` | Which device your invites go to: this one, another one, or none (nothing published). |
 | `amy marmot key-package check NPUB [--ciphersuite 0x0020]` | Look up someone else's KeyPackage on relays (`0x0001` unless `--ciphersuite`); shows its `ciphersuite`, `slot` and the `leaf_ciphersuites` its leaf lists. |
 | `amy marmot group create [--name X] [--description T] [--image FILE [--server URL]] [--media] [--invite NPUB[,NPUB]] [--ciphersuite 0x0020]` | New group with you as sole admin, on the suite the app would found it on (above) unless `--ciphersuite` names one this run runs. `--media` commits a media policy naming your Blossom servers; `--invite` adds people in the same run. |

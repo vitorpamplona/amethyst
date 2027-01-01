@@ -9,8 +9,8 @@
 #
 #   WN_SUPPORTED_CIPHERSUITES=0x0001,0x0020 exported by preflight; tests 133/137 start a
 #                                           classical wn with 0x0001 (wn-cli has no switch)
-#   WN_REINIT_AUTO_UPGRADE=0                wn starts no ReInit, which marmot-kmp does not
-#                                           follow yet
+#   WN_REINIT_AUTO_UPGRADE=0                wn starts no ReInit on its own (cell H runs it on:
+#                                           tests-reinit.sh)
 #
 # Against an MDK without 0x0020 (v0.23.0; the default pin, v0.24.0, has it) every test here skips.
 # WN_PQ_SUITES=1 builds an older MDK with its PQ feature instead.

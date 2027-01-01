@@ -128,6 +128,8 @@
     <string name="pay_order_empty">Añade un monedero para pagar desde Amethyst.</string>
     <string name="pay_order_app_title">Después, una app de monedero</string>
     <string name="pay_order_app_desc">Si nada de lo anterior paga, abrir la factura en una app de monedero en este dispositivo</string>
+    <string name="marmot_devices_setting_all_chats">Añadir a todos mis chats</string>
+    <string name="marmot_devices_setting_history_desc">Recibir los mensajes anteriores al añadirlo a un chat</string>
     <string name="relay_diagnostics_no_subscriptions">La aplicación no mantiene ahora ninguna suscripción ni eventos sin enviar con este relé.</string>
     <string name="relay_diagnostics_no_log">Este relé no ha enviado errores ni avisos desde que se abrió la aplicación.</string>
     <string name="connection_limit_brave_step_fingerprinting">Desactiva “Bloquear huellas dactilares”.</string>

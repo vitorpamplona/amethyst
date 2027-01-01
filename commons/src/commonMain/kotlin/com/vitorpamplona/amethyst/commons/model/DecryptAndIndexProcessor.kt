@@ -498,7 +498,7 @@ private suspend fun processMarmotWelcomeFlow(
             account.marmotDevices.afterIngest()
             // The link consumed this device's published KeyPackage: replace it, announced in the
             // roster now that the first Commit is out.
-            if (result.needsKeyPackageRotation) account.marmot.publishMarmotKeyPackages()
+            if (result.needsKeyPackageRotation) account.marmot.publishMarmotKeyPackagesAfterWelcome()
         }
 
         is MarmotIngestResult.JoinedGroup -> {
@@ -523,13 +523,14 @@ private suspend fun processMarmotWelcomeFlow(
 
             // Rotate KeyPackages if needed
             if (result.needsKeyPackageRotation) {
-                account.marmot.publishMarmotKeyPackages()
+                account.marmot.publishMarmotKeyPackagesAfterWelcome()
             }
 
             // Fire the "You've been added to <group>" notification. Welcomes
             // have no `p` tag, so the cache-observer path can't route them;
             // this is the single point where we know the recipient account.
-            account.marmotNotifier().notifyWelcome(innerEvent, account)
+            // A ReInit successor carries on a chat this account is already in: no "added" news.
+            if (manager.reInit.predecessorOf(result.nostrGroupId) == null) account.marmotNotifier().notifyWelcome(innerEvent, account)
             account.marmotDevices?.afterIngest()
         }
 
@@ -576,7 +577,7 @@ suspend fun onMarmotHeldWelcomesRetried(
         chatroom.awaitingReinvite.value = false
         manager.syncMetadataTo(result.nostrGroupId, chatroom)
         account.marmotGroupList.notifyGroupChanged(result.nostrGroupId)
-        if (result.needsKeyPackageRotation) account.marmot.publishMarmotKeyPackages()
+        if (result.needsKeyPackageRotation) account.marmot.publishMarmotKeyPackagesAfterWelcome()
     }
 }
 
@@ -623,7 +624,7 @@ private suspend fun processMarmotPqWelcomeFlow(
         is MarmotIngestResult.JoinedGroup if account.marmotDevices?.isDeviceGroup(result.nostrGroupId) == true -> {
             account.marmotGroupList.notifyGroupChanged(result.nostrGroupId)
             account.marmotDevices.afterIngest()
-            if (result.needsKeyPackageRotation) account.marmot.publishMarmotKeyPackages()
+            if (result.needsKeyPackageRotation) account.marmot.publishMarmotKeyPackagesAfterWelcome()
         }
 
         is MarmotIngestResult.JoinedGroup -> {
@@ -632,8 +633,9 @@ private suspend fun processMarmotPqWelcomeFlow(
             chatroom.awaitingReinvite.value = false
             manager.syncMetadataTo(result.nostrGroupId, chatroom)
             account.marmotGroupList.notifyGroupChanged(result.nostrGroupId)
-            if (result.needsKeyPackageRotation) account.marmot.publishMarmotKeyPackages()
-            account.marmotNotifier().notifyJoinedGroup(result.nostrGroupId, rumor.id, account)
+            if (result.needsKeyPackageRotation) account.marmot.publishMarmotKeyPackagesAfterWelcome()
+            // A ReInit successor carries on a chat this account is already in: no "added" news.
+            if (manager.reInit.predecessorOf(result.nostrGroupId) == null) account.marmotNotifier().notifyJoinedGroup(result.nostrGroupId, rumor.id, account)
             account.marmotDevices?.afterIngest()
         }
 

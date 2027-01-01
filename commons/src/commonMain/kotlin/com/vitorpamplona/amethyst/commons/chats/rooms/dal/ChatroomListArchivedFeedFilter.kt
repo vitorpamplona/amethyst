@@ -40,7 +40,8 @@ class ChatroomListArchivedFeedFilter(
         val archived = account.marmotChatSettings.state.value.archived
         if (archived.isEmpty()) return emptyList()
         return archived
-            .mapNotNull { id -> account.marmotGroupList.rooms.get(id) }
+            // A chat a ReInit moved on is listed as its successor, which is not archived unless it says so.
+            .mapNotNull { id -> if (account.marmotGroupList.successorOf(id) == null) account.marmotGroupList.rooms.get(id) else null }
             .map { chatroom -> chatroom.newestMessage ?: chatroom.placeholderNote() }
             .sortedByDefaultFeedOrder()
     }

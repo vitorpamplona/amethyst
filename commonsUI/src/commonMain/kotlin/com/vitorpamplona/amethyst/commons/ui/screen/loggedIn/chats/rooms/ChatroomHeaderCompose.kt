@@ -68,6 +68,8 @@ import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSetting
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSettingsSnapshot
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotDeletedMessageNote
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupChatroom
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.headRoomOf
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.marmotSentIn
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
@@ -298,9 +300,14 @@ private fun ChatroomEntry(
         return
     }
 
-    val marmotGroup = lastMessage.inGatherers?.firstNotNullOfOrNull { it as? MarmotGroupChatroom }
-    if (marmotGroup != null) {
-        MarmotGroupRoomCompose(lastMessage, marmotGroup, accountViewModel, nav)
+    // The lineage's newest group: a message a ReInit carried names its predecessor first. Watched,
+    // so a ReInit while the row is on screen moves its title, pin and menu to the successor.
+    val marmotGroups = accountViewModel.account.marmotGroupList
+    val marmotSentIn = lastMessage.marmotSentIn(marmotGroups)
+    if (marmotSentIn != null) {
+        val head by remember(marmotSentIn) { marmotGroups.headFlowOf(marmotSentIn.nostrGroupId) }
+            .collectAsStateWithLifecycle(marmotGroups.headOf(marmotSentIn.nostrGroupId))
+        MarmotGroupRoomCompose(lastMessage, marmotGroups.headRoomOf(marmotSentIn, head), accountViewModel, nav)
         return
     }
 

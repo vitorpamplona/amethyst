@@ -51,6 +51,7 @@ import com.vitorpamplona.amethyst.commons.model.buzz.BuzzHeldAttestations
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.buzz.withBuzzAttestation
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageUpkeep
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevices
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSettings
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.indexerRelays.IndexerRelayListDecryptionCache
@@ -1760,33 +1761,110 @@ class Context(
                 rest
             },
             publish = { event, relayList ->
-                // A rotated KeyPackage of a linked device is announced in its roster entry first.
-                if (event is KeyPackageEvent) loadedAccount?.marmotDevices?.beforeKeyPackagePublish(event)
-                publish(event, relayList)
+                if (!deferKeyPackage(event, relayList)) publish(event, relayList)
             },
             log = { System.err.println("[cli] $it") },
             publishAndConfirm = { event, relayList ->
-                if (event is KeyPackageEvent) loadedAccount?.marmotDevices?.beforeKeyPackagePublish(event)
-                publish(event, relayList).values.any { it.accepted }
+                !deferKeyPackage(event, relayList) && publish(event, relayList).values.any { it.accepted }
             },
         )
     }
 
     /**
-     * Publishes a replacement for every KeyPackage that is stale (an older component set, or another
-     * post-quantum key than this device's: after a kind 478 transfer or a lost seed), each announced
-     * in the device group first. Returns the ids a relay took.
+     * KeyPackages the sync's rotation made while the device group's own events were still held
+     * back by the catch-up ([syncIncoming]): an announcement committed then would be staged on an
+     * epoch the device group has moved past. [publishDeferredKeyPackages] sends them once it caught up.
      */
-    suspend fun replaceStaleKeyPackages(): List<HexKey> {
-        val relays = keyPackagePublishRelays()
-        return marmot.replaceStaleKeyPackages(relays.toList()).mapNotNull { event ->
-            marmotDevices?.beforeKeyPackagePublish(event)
-            val ack = publish(event, relays)
-            if (RawEventSupport.publishGuard(ack, event.id) != null) return@mapNotNull null
-            marmot.confirmKeyPackagePublished(event)
-            event.id
+    private val deferredKeyPackages = ArrayList<Pair<KeyPackageEvent, Set<NormalizedRelayUrl>>>()
+
+    /** Whether [event] is a KeyPackage that waits for the device group ([deferredKeyPackages]). */
+    private fun deferKeyPackage(
+        event: Event,
+        relays: Set<NormalizedRelayUrl>,
+    ): Boolean {
+        if (event !is KeyPackageEvent || !deviceGroupsEnabled) return false
+        deferredKeyPackages.add(event to relays)
+        System.err.println("[cli] rotated KeyPackage ${event.id.take(8)} waits for the device group to catch up before it is announced")
+        return true
+    }
+
+    /** Whether this run started the device group for a KeyPackage ([publishKeyPackage]). */
+    private var deviceGroupStartedForKeyPackages = false
+
+    /**
+     * Publishes [event], a KeyPackage of this device, to [relays] through the device group's gate,
+     * the app's path ([MarmotKeyPackageUpkeep.publishThroughGate]). With device groups on, the device
+     * group starts first (without the start broadcast, which stays the `devices` verbs'): before its
+     * start the gate holds everything. Returns the relays' answers, or null when the gate held it
+     * back: it is not published, and the caller says so instead of reporting success.
+     */
+    suspend fun publishKeyPackage(
+        event: KeyPackageEvent,
+        relays: Set<NormalizedRelayUrl>,
+    ): Map<NormalizedRelayUrl, PublishResult>? {
+        val devices = marmotDevices
+        if (devices != null && !deviceGroupStartedForKeyPackages) {
+            devices.start(announce = false)
+            deviceGroupStartedForKeyPackages = true
+        }
+        val ack =
+            MarmotKeyPackageUpkeep.publishThroughGate(
+                devices,
+                event,
+                publish = { publish(event, relays) },
+                accepted = { answers -> answers.values.any { it.accepted } },
+            )
+        if (ack == null) {
+            System.err.println(
+                "[cli] KeyPackage ${event.id.take(8)} (slot ${event.dTag().take(8)}) held back: the device group has not taken its announcement yet",
+            )
+        }
+        return ack
+    }
+
+    /** The sync's [deferredKeyPackages], through the gate, now that the device group caught up. */
+    private suspend fun publishDeferredKeyPackages() {
+        if (deferredKeyPackages.isEmpty()) return
+        val pending = deferredKeyPackages.toList()
+        deferredKeyPackages.clear()
+        for ((event, relays) in pending) {
+            val ack = publishKeyPackage(event, relays) ?: continue
+            if (ack.values.any { it.accepted }) {
+                marmot.confirmKeyPackagePublished(event)
+                System.err.println("[cli] rotated KeyPackage → ${event.id.take(8)} on ${relays.size} relay(s)")
+            } else {
+                System.err.println("[cli] rotated KeyPackage ${event.id.take(8)} was not confirmed by any relay")
+            }
         }
     }
+
+    /**
+     * Publishes a replacement for every KeyPackage that is stale (an older component set, or another
+     * post-quantum key than this device's: after a kind 478 transfer or a lost seed), each through
+     * the device group's gate ([publishKeyPackage]).
+     */
+    suspend fun replaceStaleKeyPackages(): KeyPackageReplacement {
+        val relays = keyPackagePublishRelays()
+        val published = ArrayList<HexKey>()
+        val held = ArrayList<HexKey>()
+        for (event in marmot.replaceStaleKeyPackages(relays.toList())) {
+            val ack = publishKeyPackage(event, relays)
+            if (ack == null) {
+                held.add(event.id)
+                continue
+            }
+            if (RawEventSupport.publishGuard(ack, event.id) != null) continue
+            marmot.confirmKeyPackagePublished(event)
+            published.add(event.id)
+        }
+        return KeyPackageReplacement(published, held)
+    }
+
+    /** [replaceStaleKeyPackages]: the ids a relay took, and those the device group's gate held back. */
+    class KeyPackageReplacement(
+        val published: List<HexKey>,
+        val held: List<HexKey>,
+    )
 
     /**
      * Pull down everything needed to bring local Marmot state current —
@@ -1829,6 +1907,12 @@ class Context(
         }
         // What the device group queued while ingesting (hand-offs, small state) leaves before the run ends.
         marmotDevices?.afterIngest()
+        // The rotation's KeyPackages, now that the device group caught up: announced, then published.
+        publishDeferredKeyPackages()
+        // So does what a group ReInit owes: amy runs no upgrade timer, so an offer whose 5-60 s
+        // jitter (MDK's) ran out since an earlier run, or a 462/463 no relay took, goes out here.
+        // It starts no upgrade: that stays `amy marmot group upgrade`'s.
+        runCatchingCancellable { marmot.reInit.sendOwed() }.onFailure { Log.w("Context", "group ReInit messages did not go out", it) }
     }
 
     /**

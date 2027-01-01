@@ -61,8 +61,14 @@ object GroupCommands {
         |  marmot group require-pq GID                require the post-quantum proof 0x8011 (admin);
         |    [--drop-v2] [--force]                     --drop-v2 also stops requiring 0x8009, --force
         |                                              goes ahead though push v1 is in use
+        |  marmot group upgrade GID [--wait SECS]     move a classical chat to post-quantum 0x0020 (admin, ReInit):
+        |                                              one step, repeated with a sync until a successor or --wait
+        |  marmot group upgrade-status GID            the upgrade's phase, missing offers, successor, predecessor
         |  marmot group remove GID NPUB               remove member
         |  marmot group leave GID                     self-remove
+        |  marmot group invites [--all]               invitations waiting for an answer (--all: answered too)
+        |  marmot group accept GID                    accept an invitation, here and on linked devices
+        |  marmot group decline GID                   decline (leave); linked devices leave too
         |  marmot group disband GID --yes             end the group for everyone (irreversible)
         |  marmot group reset GID --yes               drop this device's out-of-sync copy, keep a
         |                                              KeyPackage out and wait for a re-invite
@@ -89,6 +95,8 @@ object GroupCommands {
                 "add" to { rest -> GroupAddMemberCommand.run(dataDir, rest) },
                 "rename" to { rest -> GroupMetadataCommands.rename(dataDir, rest) },
                 "pq-status" to { rest -> MarmotPqCommands.groupStatus(dataDir, rest) },
+                "upgrade" to { rest -> GroupUpgradeCommands.upgrade(dataDir, rest) },
+                "upgrade-status" to { rest -> GroupUpgradeCommands.status(dataDir, rest) },
                 "require-pq" to { rest -> MarmotPqCommands.requirePq(dataDir, rest) },
                 "set-description" to { rest -> GroupMetadataCommands.setDescription(dataDir, rest) },
                 "describe" to { rest -> GroupMetadataCommands.setDescription(dataDir, rest) },
@@ -102,6 +110,9 @@ object GroupCommands {
                 "set-retention" to { rest -> GroupMetadataCommands.setRetention(dataDir, rest) },
                 "remove" to { rest -> GroupMembershipCommands.remove(dataDir, rest) },
                 "leave" to { rest -> GroupMembershipCommands.leave(dataDir, rest) },
+                "invites" to { rest -> GroupInvitationCommands.list(dataDir, rest) },
+                "accept" to { rest -> GroupInvitationCommands.accept(dataDir, rest) },
+                "decline" to { rest -> GroupInvitationCommands.decline(dataDir, rest) },
                 "disband" to { rest -> GroupMembershipCommands.disband(dataDir, rest) },
                 "reset" to { rest -> MarmotResetCommand.resetGroup(dataDir, rest) },
             ),

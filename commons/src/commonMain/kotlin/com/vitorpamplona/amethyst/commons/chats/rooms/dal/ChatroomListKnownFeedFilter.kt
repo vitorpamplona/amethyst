@@ -40,7 +40,7 @@ import com.vitorpamplona.amethyst.commons.model.concord.ConcordCommunitySession
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordViewMode
 import com.vitorpamplona.amethyst.commons.model.concordChannelLastReadRoute
 import com.vitorpamplona.amethyst.commons.model.geohashChat.GeohashChatChannel
-import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupChatroom
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.marmotChatroomIn
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupViewMode
 import com.vitorpamplona.amethyst.commons.model.publicChatChannelIdOf
@@ -205,7 +205,7 @@ class ChatroomListKnownFeedFilter(
                 emptyList()
             } else {
                 val marmotArchived = account.marmotChatSettings.state.value.archived
-                account.marmotGroupList.rooms.mapNotNull { _, chatroom ->
+                account.marmotGroupList.listedRooms().mapNotNull { chatroom ->
                     // An archived chat lives in the Archived tab, not here.
                     if (chatroom.isKnown(followingKeySet) && chatroom.nostrGroupId !in marmotArchived) {
                         chatroom.newestMessage ?: chatroom.placeholderNote()
@@ -674,8 +674,8 @@ class ChatroomListKnownFeedFilter(
         pinned: Set<HexKey>,
     ): Boolean {
         if (pinned.isEmpty()) return false
-        val gatherers = note.inGatherers ?: return false
-        return gatherers.any { it is MarmotGroupChatroom && it.nostrGroupId in pinned }
+        // The lineage's newest group: the pin is on it, not on a predecessor a carried message names first.
+        return note.marmotChatroomIn(account.marmotGroupList)?.nostrGroupId?.let { it in pinned } == true
     }
 
     private fun isPinned(
