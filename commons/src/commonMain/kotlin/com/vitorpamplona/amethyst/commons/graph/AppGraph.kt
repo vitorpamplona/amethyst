@@ -150,7 +150,7 @@ class AppGraph(
 
     /** Every feed's and screen's relay subscriptions. */
     val sources: RelaySubscriptionsCoordinator =
-        RelaySubscriptionsCoordinator(cache, client, authCoordinator.receiver, failureTracker, scope)
+        RelaySubscriptionsCoordinator(cache, client, authCoordinator.receiver, failureTracker, scope, platform::canDialRelay)
 
     /** Relay NOTIFY payment prompts, each routed to the account whose AUTH the relay refused. */
     val notifyCoordinator = NotifyCoordinator(client) { pubkey -> accountsCache.loadedAccount(pubkey) }

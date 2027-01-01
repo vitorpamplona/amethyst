@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.tor
 
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
@@ -52,6 +53,8 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TorManagerTest {
+    private val relay = NormalizedRelayUrl("wss://relay.example/")
+
     // ------------------------------------------------------------------
     // construction + persisted state
     // ------------------------------------------------------------------
@@ -1157,17 +1160,41 @@ class TorManagerTest {
             backend.setBootstrapping(17392)
             advanceUntilIdle()
             assertTrue(manager.isSocksReady())
-            assertFalse(manager.canDialRelay(viaTor = true))
-            assertTrue(manager.canDialRelay(viaTor = false))
+            assertFalse(manager.canDialRelay(relay) { true })
+            assertTrue(manager.canDialRelay(relay) { false })
 
             backend.setActive(17392)
             advanceUntilIdle()
-            assertTrue(manager.canDialRelay(viaTor = true))
+            assertTrue(manager.canDialRelay(relay) { true })
 
             backend.setBootstrapping(17392)
             manager.sessionBypass.value = true
             advanceUntilIdle()
-            assertTrue(manager.canDialRelay(viaTor = true))
+            assertTrue(manager.canDialRelay(relay) { true })
+            sub.cancel()
+        }
+
+    /** An onion name dialed directly goes out in a DNS query, and a stranger's `127.0.0.1` is our own machine. */
+    @Test
+    fun `going on without Tor never dials an onion or another person's local relay directly`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend()
+            val manager = buildManager(backend = backend)
+            val sub = launch { manager.status.collect { } }
+            advanceUntilIdle()
+            val torOnly = listOf("ws://abcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefab.onion/", "ws://127.0.0.1:7777/", "ws://192.168.1.10:4848/").map(::NormalizedRelayUrl)
+
+            manager.sessionBypass.value = true
+            advanceUntilIdle()
+            torOnly.forEach { assertFalse(manager.canDialRelay(it) { true }, it.url) }
+            assertTrue(manager.canDialRelay(relay) { true })
+            // The user's own local relay is not routed through Tor in the first place.
+            assertTrue(manager.canDialRelay(torOnly[1]) { false })
+
+            manager.sessionBypass.value = false
+            backend.setActive(17392)
+            advanceUntilIdle()
+            torOnly.forEach { assertTrue(manager.canDialRelay(it) { true }, it.url) }
             sub.cancel()
         }
 

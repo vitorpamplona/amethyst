@@ -48,6 +48,7 @@ import com.vitorpamplona.cordn.client.CordnBlobCipher
 import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqSeedStore
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip03Timestamp.OtsResolver
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Client
@@ -97,6 +98,12 @@ interface PlatformFactories {
      * wraps it in the app's blocked-relay and local-relay layers (`buildAppRelayClient`).
      */
     fun baseRelayClient(): INostrClient
+
+    /**
+     * Whether [url] may be dialed now: false while its route isn't up (it goes through Tor, and Tor
+     * hasn't connected). True everywhere on a front end that runs no Tor.
+     */
+    fun canDialRelay(url: NormalizedRelayUrl): Boolean = true
 
     /**
      * A throwaway pool for each bulk sync (Web of Trust, local relay), on the same sockets but never

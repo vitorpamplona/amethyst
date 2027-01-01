@@ -91,6 +91,8 @@ import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.RenderProduct
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.RenderStall
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitSummaryEdits
 import com.vitorpamplona.amethyst.commons.nip69P2pOrderEvents.ui.RenderMostroInfo
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.isListing
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderProductCollection
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderProductReview
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderShippingOption
@@ -991,7 +993,6 @@ import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.InactiveClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.UnrecognizedKind30405Event
-import com.vitorpamplona.quartz.nip99Classifieds.orders.PaymentReceiptEvent
 import com.vitorpamplona.quartz.nip99Classifieds.review.ProductReviewEvent
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.ShippingOptionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.UnrecognizedKind30406Event
@@ -2438,13 +2439,20 @@ internal fun RenderNoteRow(
                 )
             }
 
-            // A listing that is not for sale, and a buyer's private claim to have paid an order: the
-            // unknown-kind card. EventCache stores neither, so nothing draws them today. Give the
-            // receipt a card of its own before it does: its proof can be spendable ecash.
-            is InactiveClassifiedsEvent,
-            is PaymentReceiptEvent,
-            -> {
-                RenderUnknownKind(baseNote, makeItShort, quotesLeft, backgroundColor, accountViewModel, nav)
+            // A listing its seller took off sale: the same card, always with a badge that says so.
+            // Other apps' records on this kind get the unknown-kind card.
+            is InactiveClassifiedsEvent -> {
+                if (noteEvent.isListing()) {
+                    RenderClassifieds(
+                        noteEvent.listing(),
+                        baseNote,
+                        accountViewModel,
+                        nav,
+                        remember(noteEvent) { noteEvent.listingStatus() },
+                    )
+                } else {
+                    RenderUnknownKind(baseNote, makeItShort, quotesLeft, backgroundColor, accountViewModel, nav)
+                }
             }
 
             // Open Markets, around the NIP-99 listings.

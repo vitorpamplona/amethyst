@@ -21,6 +21,9 @@
 package com.vitorpamplona.amethyst.commons.tor
 
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.isLocalHost
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.isOnion
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
@@ -923,12 +926,21 @@ class TorManager(
     fun isTorReady() = status.value.isFullyBootstrapped
 
     /**
-     * Whether a relay may be dialed now, given whether it goes through Tor ([viaTor]): the websocket
+     * Whether [relay] may be dialed now, given whether it goes through Tor ([viaTor]): the websocket
      * gate of every platform. A Tor-routed one waits for [isTorReady], unless the user chose to go on
      * without Tor ([sessionBypass]), when the Tor client is a direct one and it would never connect
      * otherwise. A held relay reads as waiting for Tor; one dialed too early reads as dead.
+     *
+     * Two kinds are never dialed directly, whatever the user chose: an onion, whose name would go out
+     * in a DNS query and could not connect, and a local address sent through Tor, which is on someone
+     * else's machine and would be looked for on ours.
+     *
+     * [viaTor] walks the relay lists, so it is only asked while Tor cannot carry the relay anyway.
      */
-    fun canDialRelay(viaTor: Boolean) = !viaTor || isTorReady() || sessionBypass.value
+    inline fun canDialRelay(
+        relay: NormalizedRelayUrl,
+        viaTor: (NormalizedRelayUrl) -> Boolean,
+    ): Boolean = isTorReady() || !viaTor(relay) || (sessionBypass.value && !relay.isOnion() && !relay.isLocalHost())
 
     fun socksPortOrNull(): Int? = status.value.socksPort
 

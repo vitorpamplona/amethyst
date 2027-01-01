@@ -26,11 +26,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
 import java.net.InetSocketAddress
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
@@ -50,11 +54,15 @@ class HttpClientManagerProxyPortTest {
     private val torPort = MutableStateFlow<Int?>(null)
     private val mobile = MutableStateFlow<Boolean?>(false)
 
+    private val bypass = MutableStateFlow(false)
+
+    private fun relayManager() = DualHttpClientManagerForRelays("test", torPort, mobile, scope, SurgeDns(), OnionLocationCache(), bypass)
+
     private fun OkHttpClient.proxyPort() = (proxy?.address() as? InetSocketAddress)?.port
 
     @Test
     fun relayClientsFollowTheTorPortAtOnce() {
-        val manager = DualHttpClientManagerForRelays("test", torPort, mobile, scope, SurgeDns(), OnionLocationCache())
+        val manager = relayManager()
         assertEquals(OkHttpClientFactoryForRelays.DEFAULT_SOCKS_PORT, manager.getHttpClient(true).proxyPort(), "no port yet: the dead fallback")
 
         torPort.value = 17392
@@ -65,6 +73,37 @@ class HttpClientManagerProxyPortTest {
         assertEquals(17393, manager.getHttpClient(true).proxyPort(), "a dial right after Tor moved port")
         assertSame(manager.getHttpClient(true), manager.getHttpClient(true), "one client per port, not one per call")
     }
+
+    @Test
+    fun relaysGoDirectOnlyWhenTheUserChoseToGoOnWithoutTor() {
+        val manager = relayManager()
+
+        // "Use regular connection" in the "Tor isn't connecting" prompt. The relays used to keep the
+        // dead fallback proxy, so the button changed nothing.
+        bypass.value = true
+        assertNull(manager.getHttpClient(true).proxy, "Tor is down and the user agreed to go without it")
+        assertSame(manager.getHttpClient(false), manager.getHttpClient(true))
+
+        torPort.value = 17392
+        assertEquals(17392, manager.getHttpClient(true).proxyPort(), "a Tor that works is used")
+
+        torPort.value = null
+        bypass.value = false
+        assertEquals(OkHttpClientFactoryForRelays.DEFAULT_SOCKS_PORT, manager.getHttpClient(true).proxyPort(), "never direct without the user's word")
+    }
+
+    @Test
+    fun choosingToGoWithoutTorChangesTheRouteRelaysWaitOn() =
+        runBlocking {
+            val manager = relayManager()
+            val before = manager.defaultHttpClient.first()
+
+            bypass.value = true
+
+            // RelayProxyClientConnector re-dials the held relays when this emits a new client.
+            val after = withTimeout(5_000) { manager.defaultHttpClient.first { it !== before } }
+            assertNull(after.proxy)
+        }
 
     @Test
     fun generalClientsFollowTheTorPortAtOnce() {
