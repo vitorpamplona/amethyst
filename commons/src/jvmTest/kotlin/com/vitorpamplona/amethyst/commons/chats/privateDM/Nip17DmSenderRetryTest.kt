@@ -28,7 +28,7 @@ import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip17Dm.NIP17Factory
-import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
+import com.vitorpamplona.quartz.nip17Dm.base.BaseDMGroupEvent
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -47,7 +47,7 @@ class Nip17DmSenderRetryTest {
                     override val signer = NostrSignerInternal(KeyPair())
 
                     override fun showLocally(
-                        rumor: ChatMessageEvent,
+                        rumor: BaseDMGroupEvent,
                         retry: suspend () -> Unit,
                     ) {
                         retrySend = retry
