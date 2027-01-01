@@ -141,7 +141,7 @@ class MarmotGroupLineageTest {
     }
 
     @Test
-    fun `a carried message stands for the successor's room, not the predecessor's`() {
+    fun `a carried message stands for the successor's room and not the predecessor's`() {
         val list = MarmotGroupList(owner)
         val carried = note(peer, "d".repeat(64))
         list.addMessage(old, carried)
