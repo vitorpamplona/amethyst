@@ -79,7 +79,34 @@ internal fun ChatMarkdown(
         LocalDocumentChipColor provides chipColor,
         LocalDocumentCodeBlock provides if (codeBlocks) ChatCodeBlocks else null,
     ) {
-        RenderPlainMarkdown(text, onLink, modifier, style = style, textStyle = textStyle, cached = cached)
+        // A Nostr event's link in a reply (the proposal open_pull_request sent) opens in the app ([rememberChatLinks]).
+        val linked = remember(text) { linkNostrEvents(text) }
+        RenderPlainMarkdown(linked, onLink, modifier, style = style, textStyle = textStyle, cached = cached, moreSchemes = NOSTR_SCHEME)
+    }
+}
+
+private val NOSTR_SCHEME = setOf("nostr")
+
+/** A bare `nostr:nevent1…` or `nostr:note1…`, not already a link's text or address. */
+private val BARE_NOSTR_EVENT = Regex("""(?<![\[(<\w/])nostr:(?:nevent1|note1)[02-9ac-hj-np-z]+""")
+
+/**
+ * [text] with each bare Nostr event link made a Markdown link, outside code spans and fenced
+ * blocks: the plain renderer reads no Nostr, so they would be only text.
+ */
+internal fun linkNostrEvents(text: String): String {
+    if (!text.contains("nostr:")) return text
+    var fenced = false
+    return text.lines().joinToString("\n") { line ->
+        if (line.trimStart().startsWith("```") || line.trimStart().startsWith("~~~")) {
+            fenced = !fenced
+            line
+        } else if (fenced || !line.contains("nostr:")) {
+            line
+        } else {
+            // Even pieces are text, odd ones inside backquotes.
+            line.split('`').mapIndexed { i, piece -> if (i % 2 == 1) piece else BARE_NOSTR_EVENT.replace(piece) { "[${it.value}](${it.value})" } }.joinToString("`")
+        }
     }
 }
 

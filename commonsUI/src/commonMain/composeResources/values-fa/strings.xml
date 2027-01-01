@@ -4177,6 +4177,7 @@
     <string name="assistant_card_merge_not_pushed_to">هنوز باید به اینجا push کنید: %1$s</string>
     <string name="claude_code_permission_repository">این تغییر در مخزن مجاز است؟</string>
     <string name="assistant_card_repository_close">بستن «%1$s» (%2$s)</string>
+    <string name="assistant_card_repository_comment">نظر دادن دربارهٔ «%1$s» (%2$s)</string>
     <string name="assistant_card_repository_resolve">علامت‌گذاری «%1$s» به‌عنوان ادغام‌شده یا حل‌شده (%2$s)</string>
     <string name="assistant_card_repository_approve">تأیید «%1$s» (%2$s)، در کامیت %3$s</string>
     <string name="assistant_card_repository_request_changes">درخواست تغییر برای «%1$s» (%2$s)، در کامیت %3$s</string>

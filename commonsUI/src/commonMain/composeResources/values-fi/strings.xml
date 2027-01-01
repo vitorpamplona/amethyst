@@ -4098,6 +4098,7 @@
     <string name="assistant_card_merge_not_pushed_to">Sinun täytyy vielä työntää tänne: %1$s</string>
     <string name="claude_code_permission_repository">Sallitaanko tämä muutos repositorioon?</string>
     <string name="assistant_card_repository_close">Sulje ”%1$s” (%2$s)</string>
+    <string name="assistant_card_repository_comment">Kommentoi ”%1$s” (%2$s)</string>
     <string name="assistant_card_repository_resolve">Merkitse ”%1$s” yhdistetyksi tai ratkaistuksi (%2$s)</string>
     <string name="assistant_card_repository_approve">Hyväksy ”%1$s” (%2$s), commit %3$s</string>
     <string name="assistant_card_repository_request_changes">Pyydä muutoksia kohteeseen ”%1$s” (%2$s), commit %3$s</string>

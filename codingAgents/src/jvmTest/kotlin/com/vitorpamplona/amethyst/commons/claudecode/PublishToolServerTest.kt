@@ -40,6 +40,7 @@ class PublishToolServerTest {
     private val asked = mutableListOf<Pair<String, PublishRequest>>()
     private val opened = mutableListOf<Pair<String, PublishRequest>>()
     private val updated = mutableListOf<Pair<String, String>>()
+    private val places = mutableListOf<PublishPlace?>()
     private var outcome: PublishOutcome = PublishOutcome.Opened("https://github.com/o/app/pull/7")
 
     private fun git(
@@ -69,8 +70,9 @@ class PublishToolServerTest {
             workspaceOf = { workspaces.of(it) },
             status = { workspaces.status(it) },
             request = { _, repo, request -> asked.add(repo.name to request) },
-            open = { _, repo, request ->
+            open = { _, repo, request, via ->
                 opened.add(repo.name to request)
+                places.add(via)
                 outcome
             },
             update = { _, repo, url ->
@@ -236,6 +238,69 @@ class PublishToolServerTest {
             )
             assertNull(workspaces.recordPublishRequest("gone", "app", request))
         }
+
+    @Test
+    fun whereItGoesIsHandedToTheAppAndANostrProposalIsWordedAsOne() =
+        runBlocking {
+            val ws = workspaces.create(listOf(remote("app")), null, branch = "agent/v")
+            val app = File(ws.dir, "app")
+            File(app, "fix.txt").writeText("fixed\n")
+            git(app, "add", ".")
+            git(app, "commit", "--quiet", "-m", "fix")
+            val publish = tool(File(ws.dir))
+
+            assertTrue(publish.call(PublishToolServer.OPEN, args("title" to "Fix", "via" to "gitlab")).isError)
+            assertTrue(opened.isEmpty())
+
+            outcome = PublishOutcome.Opened("nostr:nevent1abc", nostr = NostrProposalPublisher.ProposalRoute.SEND_PATCHES.words)
+            val sent = publish.call(PublishToolServer.OPEN, args("title" to "Fix", "via" to "nostr"))
+            assertFalse(sent.isError, sent.text)
+            assertEquals(listOf<PublishPlace?>(PublishPlace.NOSTR), places)
+            assertTrue(sent.text.contains("a patch series"), sent.text)
+            assertTrue(sent.text.contains("Nostr proposal nostr:nevent1abc"), sent.text)
+        }
+
+    @Test
+    fun anOpenNostrProposalTakesTheNewVersionAndRefusesAGitHubOne() =
+        runBlocking {
+            val ws = workspaces.create(listOf(remote("app")), null, branch = "agent/w")
+            val app = File(ws.dir, "app")
+            File(app, "more.txt").writeText("more\n")
+            git(app, "add", ".")
+            git(app, "commit", "--quiet", "-m", "more")
+            workspaces.recordPullRequest(ws.id, "app", PullRequestInfo("nostr:nevent1abc", "OPEN", isDraft = false))
+            // One branch, one proposal: a GitHub pull request beside it is refused.
+            val other = tool(File(ws.dir)).call(PublishToolServer.OPEN, args("title" to "More", "via" to "github"))
+            assertTrue(other.isError)
+            assertTrue(other.text.contains("Nostr proposal"), other.text)
+            assertTrue(updated.isEmpty())
+            // Its own place, said or not, takes the new version.
+            assertFalse(tool(File(ws.dir)).call(PublishToolServer.OPEN, args("title" to "More", "via" to "nostr")).isError)
+            assertEquals(listOf("app" to "nostr:nevent1abc"), updated)
+            assertTrue(opened.isEmpty())
+        }
+
+    @Test
+    fun aRepositoryGoesWhereItWasClonedFromUnlessTheAgentSaysOtherwise() {
+        val nostr = NostrRepoRef("a".repeat(64), "app", 30617)
+        val gitHub = WorkspaceRepo("https://github.com/o/app.git", "app", "main", "agent/x")
+        val grasp = WorkspaceRepo("https://relay.ngit.dev/npub1x/app.git", "app", "main", "agent/x")
+        assertEquals(PublishPlace.GITHUB, PublishPlace.choose(gitHub, null, null).first)
+        // On both: GitHub, where it was cloned from, unless the agent asks for Nostr.
+        // On both, nothing is guessed: the agent says which, asking the user if they didn't.
+        val (unsaid, ask) = PublishPlace.choose(gitHub, nostr, null)
+        assertNull(unsaid)
+        assertTrue(ask.orEmpty().contains("via \"nostr\""), ask)
+        assertEquals(PublishPlace.GITHUB, PublishPlace.choose(gitHub, nostr, PublishPlace.GITHUB).first)
+        assertEquals(PublishPlace.NOSTR, PublishPlace.choose(gitHub, nostr, PublishPlace.NOSTR).first)
+        // Only on Nostr: never gh.
+        assertEquals(PublishPlace.NOSTR, PublishPlace.choose(grasp, nostr, null).first)
+        val (none, why) = PublishPlace.choose(grasp, nostr, PublishPlace.GITHUB)
+        assertNull(none)
+        assertTrue(why.orEmpty().contains("only on Nostr"), why)
+        // No announcement names it: no Nostr proposal.
+        assertNull(PublishPlace.choose(gitHub, null, PublishPlace.NOSTR).first)
+    }
 
     @Test
     fun anOpenPullRequestTakesTheNewCommitsSoTheAgentIsNotAskedToRequestAnother() =

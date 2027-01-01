@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.claudecode
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
 import com.vitorpamplona.amethyst.commons.nip34Git.create.NewGitRepository
 import com.vitorpamplona.amethyst.commons.nip34Git.create.myGraspServers
 import com.vitorpamplona.amethyst.commons.nip34Git.merge.GitMergeLoad
@@ -36,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.status.publishGitStatus
 import com.vitorpamplona.amethyst.commons.nip34Git.title.GitItemTitles
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DEFAULT_TRANSPORT_RETRIES
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCollectResults
@@ -64,6 +66,8 @@ class NostrActions(
     private val publishTimeoutS: Long = PUBLISH_TIMEOUT_S,
     /** How many times the publish re-sends to a relay that hung up or never connected; each adds its grace to the wait. */
     private val publishRetries: Int = DEFAULT_TRANSPORT_RETRIES,
+    /** A proposal it closed (or marked resolved), once the status went out: the workstream records it at once. */
+    private val onClosed: (id: HexKey, resolved: Boolean) -> Unit = { _, _ -> },
 ) {
     class Announcement(
         val identifier: String,
@@ -142,6 +146,7 @@ class NostrActions(
             // Merged by someone meanwhile, say: a status signed now would say otherwise.
             val now = openItem(account, reference, issues = true)
             account.publishGitStatus(now.note, if (resolved) GitStatusEvent.KIND_APPLIED else GitStatusEvent.KIND_CLOSED) ?: throw ActionRefused("its status could not be written.")
+            onClosed(item.event.id, resolved)
             "Signed and sent: ${item.event.id} is ${if (resolved) "resolved" else "closed"}."
         }
     }
@@ -159,7 +164,7 @@ class NostrActions(
         verdict: String,
         body: String?,
     ): RepositoryAction {
-        if (verdict == "comment") throw ActionRefused("a Nostr review approves or asks for changes. Post a comment instead.")
+        if (verdict == "comment") throw ActionRefused("a Nostr review approves or asks for changes. Post a comment with ${RepositoryToolServer.COMMENT} instead.")
         val session = writer()
         val account = session.account
         val item = openItem(account, reference, issues = false)
@@ -179,6 +184,23 @@ class NostrActions(
             val reviewed = now.note.toEventHint<Event>() ?: throw ActionRefused("the event is gone.")
             account.signAndComputeBroadcast(GitReviewEvent.build(if (approves) GitReviewEvent.Verdict.ACK else GitReviewEvent.Verdict.CHANGES_REQUIRED, body.orEmpty(), reviewed))
             "Signed and sent the review ($verdict) of ${item.event.id}."
+        }
+    }
+
+    /** A NIP-22 comment (kind 1111) on a pull request, patch or issue, signed with the account on screen. */
+    suspend fun comment(
+        reference: String,
+        body: String,
+    ): RepositoryAction {
+        val session = writer()
+        val account = session.account
+        val item = item(account, reference, issues = true)
+        val card = cardOf(phrase(CardKey.REPOSITORY_COMMENT, verbatim(titleOf(item)), verbatim(item.repository.dTag)), signedAs(account), quoted(body))
+        return RepositoryAction(card) {
+            stillOn(session)
+            val target = item.note.toEventHint<Event>() ?: throw ActionRefused("the event is gone.")
+            account.signAndComputeBroadcast(GitTemplates.comment(body, target))
+            "Signed and sent the comment on ${item.event.id}."
         }
     }
 

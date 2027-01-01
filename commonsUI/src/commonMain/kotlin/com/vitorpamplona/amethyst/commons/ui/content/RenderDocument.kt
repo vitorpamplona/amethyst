@@ -278,11 +278,13 @@ fun RenderPlainMarkdown(
     style: RichTextStyle? = null,
     textStyle: TextStyle? = null,
     cached: Boolean = true,
+    /** Schemes handed to [onLinkClick] beyond the web and mail ones: `nostr`, where the screen opens Nostr links itself. */
+    moreSchemes: Set<String> = emptySet(),
 ) {
     val document = remember(content) { if (cached) CachedDocuments.plainMarkdown(content) else MarkdownToDocument(nostr = null).parse(content) }
     val context = remember { DocumentContext(null, false, 0, null, null, null, null, 0.dp) }
     val footnotes = rememberFootnoteTargets(document)
-    val uriHandler = remember(onLinkClick, footnotes) { PlainUriHandler(onLinkClick, footnotes) }
+    val uriHandler = remember(onLinkClick, footnotes, moreSchemes) { PlainUriHandler(onLinkClick, footnotes, moreSchemes) }
     val density = LocalDensity.current
     val scaled = remember(fontScale, density) { if (fontScale == 1.0f) density else Density(density.density * fontScale, density.fontScale) }
     CompositionLocalProvider(LocalUriHandler provides uriHandler, LocalDensity provides scaled, LocalFootnoteTargets provides footnotes) {
@@ -299,13 +301,15 @@ fun RenderPlainMarkdown(
 private class PlainUriHandler(
     val onLinkClick: (String) -> Unit,
     val footnotes: FootnoteTargets,
+    val moreSchemes: Set<String>,
 ) : UriHandler {
     override fun openUri(uri: String) {
         FootnoteTargets.numberOf(uri)?.let {
             footnotes.jumpToNote(it)
             return
         }
-        if (uri.substringBefore(':').lowercase() in PLAIN_SCHEMES) onLinkClick(uri)
+        val scheme = uri.substringBefore(':').lowercase()
+        if (scheme in PLAIN_SCHEMES || scheme in moreSchemes) onLinkClick(uri)
     }
 }
 

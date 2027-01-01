@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
 import com.vitorpamplona.claudecode.ClaudeBackend
 import com.vitorpamplona.claudecode.session.ClaudeSessionStore
 import com.vitorpamplona.codex.CodexBackend
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -442,17 +443,29 @@ class ClaudeCodeService(
         if (due.isEmpty()) return
         prCheck =
             scope.launch {
-                val gh = GitHubPullRequests.find() ?: return@launch
+                val gh = GitHubPullRequests.find()
                 var changed = false
                 due.forEach { workspace ->
                     prCheckedAt[workspace.id] = System.currentTimeMillis()
                     workspace.repos.forEach { repo ->
+                        val saved = workspace.pullRequests[repo.name]
+                        // A Nostr proposal's state is its latest status, read from its repository's relays.
+                        if (saved != null && NostrProposalPublisher.isNostr(saved.url)) {
+                            if (saved.isOpen) {
+                                val now = nostrProposals.state(saved.url, nostrRepoOf(File(workspace.dir, repo.name), repo))
+                                if (now != null && now.state != saved.state) {
+                                    recordPullRequest(workspace.id, repo.name, now, notify = false)
+                                    changed = true
+                                }
+                            }
+                            return@forEach
+                        }
+                        gh ?: return@forEach
                         // Only GitHub has pull requests to ask `gh` about.
                         val upstream = GitHubPullRequests.gitHubRepo(repo.url) ?: return@forEach
                         val clone = File(workspace.dir, repo.name)
                         // A freed workstream has no clone: `gh` runs in its folder, and asks by URL or by repository.
                         val dir = if (clone.isDirectory) clone else File(workspace.dir)
-                        val saved = workspace.pullRequests[repo.name]
                         // A branch never pushed has no pull request to look for.
                         val pushed = saved != null || withContext(Dispatchers.IO) { GitWorkspace.git(clone, "rev-parse", "--verify", "--quiet", "refs/remotes/origin/${repo.branch}") } != null
                         if (pushed && saved?.isOpen != false) {
@@ -1442,26 +1455,30 @@ class ClaudeCodeService(
         folderKnown: Boolean = true,
         notesOf: (tool: String, result: String) -> List<Note> = { _, _ -> emptyList() },
     ): ClaudeChat {
-        // In a workstream, an agent that takes the app's tools can ask the user to publish its work.
-        val publish = if (agent.capabilities.hostTools && agentWorkspaces.isInWorkstreams(cwd)) publishTool(key, cwd) else null
-        // ...and ask for another repository, which the app asks the user about each time.
+        // The app's tools, when they reach the agent: not Codex's in a container, served where it can't reach.
+        val hostTools = agent.capabilities.hostTools && (agent.capabilities.hostToolsInContainer || agentWorkspaces.of(cwd)?.container == null)
+        // In a workstream, an agent that takes the app's tools can ask the user to publish its work;
+        // in a Nostr repository's own checkout too, its proposals signed with the user's account ([NostrCheckouts]).
+        val inWorkstreams = agentWorkspaces.isInWorkstreams(cwd)
+        val publish = if (hostTools && (inWorkstreams || (kind == ChatKind.CODE && NostrCheckouts.mayBe(cwd)))) publishTool(key, cwd) else null
+        // ...and, in a workstream, ask for another repository, which the app asks the user about each time.
         val workstreamTools =
-            if (publish != null) WorkstreamToolServer(cwd, { dir -> workspaceOf(dir.path) ?: agentWorkspaces.of(dir) }, confirmIn(key), ::addRepository) else null
+            if (publish != null && inWorkstreams) WorkstreamToolServer(cwd, { dir -> workspaceOf(dir.path) ?: agentWorkspaces.of(dir) }, confirmIn(key), ::addRepository) else null
         // Merging is blocked in guarded sessions' own commands: the app does it, and asks the user itself.
-        val merge = if (kind == ChatKind.CODE && agent.capabilities.hostTools) mergeTool(key) else null
+        val merge = if (kind == ChatKind.CODE && hostTools) mergeTool(key) else null
         // So are closing, releasing, deleting a branch and the like: the same way, each with the user's yes.
         val repository = if (merge != null) repositoryTool(key) else null
         // A review or triage session hands its draft back for the user to sign or post, never publishing it.
         val itemOf = { workspaceOf(cwd.path)?.item ?: pendingItems[cwd.absoluteFile.normalize().path] ?: pendingItems[cwd.absolutePath] }
         val review =
-            if (kind == ChatKind.CODE && agent.capabilities.hostTools && itemOf()?.role.let { it == GitAgentRole.REVIEW || it == GitAgentRole.TRIAGE }) {
+            if (kind == ChatKind.CODE && hostTools && itemOf()?.role.let { it == GitAgentRole.REVIEW || it == GitAgentRole.TRIAGE }) {
                 ReviewToolServer(item = itemOf, commit = { null }, agentName = agent.shortName, sessionKey = { key }, onReview = GitAgentReviews::put)
             } else {
                 null
             }
         // With an Android SDK or Xcode here, a coding agent can drive the device panel's emulator, phone or simulator.
         val device =
-            if (kind == ChatKind.CODE && agent.capabilities.hostTools && deviceTools) {
+            if (kind == ChatKind.CODE && hostTools && deviceTools) {
                 DeviceToolServer(Devices.shared, Devices.runners, owner = { deviceOwner(key, cwd.path) }, ownerLabel = { deviceOwnerLabel(key, cwd.path) }, folder = cwd)
             } else {
                 null
@@ -1511,14 +1528,14 @@ class ClaudeCodeService(
                     val workspace =
                         agentWorkspaces.of(dir)?.let { ws ->
                             listOfNotNull(
-                                ws.brief,
+                                withNostrLinks(ws).brief(hostTools = publish != null),
                                 // Claude Code loads a clone's CLAUDE.md, the clones being folders of its session ([ClaudeChat]).
                                 ws.instructionsBrief(loadsClaudeMd = agent.id == ClaudeBackend.ID),
                                 publish?.let { PublishToolServer.BRIEF },
                                 workstreamTools?.let { WorkstreamToolServer.BRIEF },
                                 ws.item?.let(::itemBrief),
                             ).joinToString("\n")
-                        }
+                        } ?: publish?.let { NostrCheckouts.workspace(dir) }?.let { listOf(NostrCheckouts.brief(it), PublishToolServer.BRIEF).joinToString("\n") }
                     listOfNotNull(workspace, merge?.let { MergeToolServer.BRIEF }, repository?.let { RepositoryToolServer.BRIEF }, device?.let { DeviceToolServer.BRIEF }).joinToString("\n").ifEmpty { null }
                 },
                 folderKnown = folderKnown,
@@ -1589,14 +1606,14 @@ class ClaudeCodeService(
         cwd: File,
     ) = PublishToolServer(
         folder = cwd,
-        workspaceOf = { dir -> workspaceOf(dir.path) ?: agentWorkspaces.of(dir) },
+        workspaceOf = { dir -> workspaceOf(dir.path) ?: agentWorkspaces.of(dir) ?: NostrCheckouts.workspace(dir) },
         status = { agentWorkspaces.status(it) },
         request = { workspace, repo, request ->
             recordPublishRequest(workspace.id, repo.name, request)
             val chat = chats.value[key]
             _attention.tryEmit(ChatAttention(key, chat?.state?.value?.let(::titleOf) ?: workspace.title, ChatAttention.Kind.REQUESTS_PUBLISH, chat?.backend?.shortName ?: "Claude"))
         },
-        open = { workspace, repo, request -> openPullRequest(workspace, repo, request) },
+        open = { workspace, repo, request, via -> openPullRequest(workspace, repo, request, via) },
         update = { workspace, repo, url -> updatePullRequest(workspace, repo, url) },
     )
 
@@ -1614,14 +1631,39 @@ class ClaudeCodeService(
         if (nostrSession === session) nostrSession = null
     }
 
+    /** Sends Nostr proposals with the account signed in now ([bindNostr]). */
+    internal val nostrProposals = NostrProposalPublisher { nostrSession }
+
+    /** The NIP-34 repository [repo]'s clone [dir] is: the record's, else its branch's git setting, else a `nostr://` remote. */
+    internal fun nostrRepoOf(
+        dir: File,
+        repo: WorkspaceRepo,
+    ): NostrRepoRef? =
+        repo.nostr
+            ?: NostrRepoRef.fromConfig(GitWorkspace.git(dir, "config", "--get", "branch.${repo.branch}.${GitWorkspace.KEY_REPO}")?.trim())
+            ?: GitWorkspace.nostrRemoteRepo(dir)
+
+    /** [workspace] with each repository's Nostr link filled in from its clone, for a record made before the record kept it. */
+    private fun withNostrLinks(workspace: AgentWorkspace): AgentWorkspace =
+        if (workspace.repos.all { it.nostr != null }) {
+            workspace
+        } else {
+            workspace.copy(repos = workspace.repos.map { repo -> if (repo.nostr != null) repo else repo.copy(nostrRepo = nostrRepoOf(File(workspace.dir, repo.name), repo)?.toConfig()) })
+        }
+
     /** The merge tool of the chat [key]: the user is asked there. */
     private fun mergeTool(key: String) =
         MergeToolServer(
-            mergers = { listOf(GitHubMerger(onMerged = ::recordState), NostrMerger { nostrSession }) },
+            mergers = { listOf(GitHubMerger(onMerged = ::recordState), NostrMerger(onMerged = { id -> recordNostrState(id, "MERGED") }, session = { nostrSession })) },
             confirm = confirmIn(key),
         )
 
-    private fun repositoryTool(key: String) = RepositoryToolServer(GitHubActions(onClosed = ::recordState), NostrActions({ nostrSession }), confirmIn(key))
+    private fun repositoryTool(key: String) =
+        RepositoryToolServer(
+            GitHubActions(onClosed = ::recordState),
+            NostrActions({ nostrSession }, onClosed = { id, resolved -> recordNostrState(id, if (resolved) "MERGED" else "CLOSED") }),
+            confirmIn(key),
+        )
 
     /** Asks the user in the chat [key]; no chat, no yes. */
     private fun confirmIn(key: String): suspend (String, JsonObject, ApprovalCard) -> Boolean = { tool, arguments, card -> chats.value[key]?.confirm(tool, arguments, card) ?: false }
@@ -1630,6 +1672,18 @@ class ClaudeCodeService(
     private fun recordState(pr: PullRequestInfo) {
         workspacesState.value.forEach { workspace ->
             workspace.pullRequests.forEach { (repo, saved) -> if (saved.url.equals(pr.url, ignoreCase = true)) recordPullRequest(workspace.id, repo, pr) }
+        }
+    }
+
+    /** A Nostr proposal the app's own tools merged or closed, recorded now rather than at the next check. */
+    private fun recordNostrState(
+        id: HexKey,
+        state: String,
+    ) {
+        workspacesState.value.forEach { workspace ->
+            workspace.pullRequests.forEach { (repo, saved) ->
+                if (NostrProposalPublisher.eventIdOf(saved.url) == id) recordPullRequest(workspace.id, repo, PullRequestInfo(saved.url, state, false, System.currentTimeMillis()))
+            }
         }
     }
 
@@ -1693,10 +1747,15 @@ class ClaudeCodeService(
         workspace: AgentWorkspace,
         repo: WorkspaceRepo,
         request: PublishRequest,
+        /** Where it goes; null for the repository's own place ([PublishPlace.choose]). */
+        via: PublishPlace? = null,
         gh: File? = GitHubPullRequests.find(),
     ): PublishOutcome {
         val dir = File(workspace.dir, repo.name)
         if (!dir.isDirectory) return PublishOutcome.Blocked("the workstream", "${repo.name} has no clone here: the workstream was freed.", forUser = true)
+        val (place, refused) = PublishPlace.choose(repo, nostrRepoOf(dir, repo), via)
+        if (place == null) return PublishOutcome.Blocked("where it goes", refused.orEmpty())
+        if (place == PublishPlace.NOSTR) return openProposal(workspace, repo, dir, request)
         gh ?: return PublishOutcome.Blocked("gh", "The GitHub CLI (gh) is not installed on this computer, so no pull request can be opened from here.", forUser = true)
         return publishLock(dir).withLock {
             // Opened meanwhile, by the agent or the screen: there is no second one to open.
@@ -1721,8 +1780,56 @@ class ClaudeCodeService(
                 is GitHubPullRequests.Result.Opened -> {
                     // The new one is the branch's now, over any merged or closed before it, and answers any request.
                     recordPullRequest(workspace.id, repo.name, PullRequestInfo(result.url, "OPEN", request.draft, System.currentTimeMillis()))
+                    // A checkout has no record: its branch remembers it, so the next publish updates it ([NostrCheckouts]).
+                    if (workspace.id.startsWith(NostrCheckouts.ID_PREFIX)) {
+                        withContext(Dispatchers.IO) { GitWorkspace.git(dir, "config", "branch.${repo.branch}.${GitWorkspace.KEY_GITHUB_PR}", result.url) }
+                            ?: Log.w(TAG) { "could not remember ${result.url} in ${repo.name}" }
+                    }
                     recordPublishRequest(workspace.id, repo.name, null)
                     PublishOutcome.Opened(result.url, result.fork, checked.notes)
+                }
+            }
+        }
+    }
+
+    /**
+     * Sends [repo]'s branch as a Nostr proposal ([NostrProposalPublisher]), after the same checks a
+     * GitHub pull request waits for, and records it with the workstream as its open pull request.
+     * With [proposalId] (the open one), its next version.
+     */
+    private suspend fun openProposal(
+        workspace: AgentWorkspace,
+        repo: WorkspaceRepo,
+        dir: File,
+        request: PublishRequest,
+        proposalId: String? = null,
+    ): PublishOutcome {
+        val nostr = nostrRepoOf(dir, repo) ?: return PublishOutcome.Blocked("where it goes", "${repo.name} is not a Nostr repository Amethyst knows.")
+        return publishLock(dir).withLock {
+            if (proposalId == null) {
+                latest(workspace).pullRequests[repo.name]?.takeIf { it.isOpen }?.let { open ->
+                    return@withLock PublishOutcome.Blocked("an open pull request", "${repo.name} already has one: ${open.url}", forUser = true)
+                }
+            }
+            val checked = checksBeforePush(dir, repo.branch)
+            checked.blocked?.let { return@withLock it }
+            // The branch's own link names the proposal a checkout made on the Propose screen.
+            val linked = proposalId ?: GitWorkspace.git(dir, "config", "--get", "branch.${repo.branch}.${GitWorkspace.KEY_PROPOSAL}")?.trim()?.takeIf { it.isNotEmpty() }
+            when (val sent = nostrProposals.publish(dir, nostr, repo.branch, repo.baseBranch, request.title, request.body, linked, cloneUrl = repo.url)) {
+                is NostrProposalPublisher.Result.Blocked -> {
+                    PublishOutcome.Blocked("the Nostr proposal", sent.reason, forUser = sent.forUser)
+                }
+
+                is NostrProposalPublisher.Result.Ended -> {
+                    recordPullRequest(workspace.id, repo.name, PullRequestInfo(sent.url, sent.state, false, System.currentTimeMillis()))
+                    ended(sent.url, sent.state)
+                }
+
+                is NostrProposalPublisher.Result.Sent -> {
+                    recordPullRequest(workspace.id, repo.name, PullRequestInfo(sent.url, "OPEN", false, System.currentTimeMillis()))
+                    if (proposalId == null) recordPublishRequest(workspace.id, repo.name, null)
+                    val notes = if (request.draft) checked.notes + "Nostr proposals have no drafts: it went out as a ready one." else checked.notes
+                    PublishOutcome.Opened(sent.url, notes = notes, updated = proposalId != null || linked != null, nostr = sent.route.words)
                 }
             }
         }
@@ -1740,7 +1847,18 @@ class ClaudeCodeService(
     ): PublishOutcome {
         val dir = File(workspace.dir, repo.name)
         if (!dir.isDirectory) return PublishOutcome.Blocked("the workstream", "${repo.name} has no clone here: the workstream was freed.", forUser = true)
+        // A Nostr proposal takes a new version: a new event, signed and sent as the first was.
+        NostrProposalPublisher.eventIdOf(url)?.let { id -> return openProposal(workspace, repo, dir, PublishRequest("", "", false, System.currentTimeMillis()), proposalId = id) }
         return publishLock(dir).withLock {
+            // Merged or closed since it was last seen: a push would go nowhere anyone looks.
+            val now = GitHubPullRequests.state(dir, repo.branch, upstream = GitHubPullRequests.gitHubRepo(repo.url), knownUrl = url)
+            if (now != null && !now.isOpen) {
+                recordPullRequest(workspace.id, repo.name, now)
+                if (workspace.id.startsWith(NostrCheckouts.ID_PREFIX)) {
+                    withContext(Dispatchers.IO) { GitWorkspace.git(dir, "config", "--unset", "branch.${repo.branch}.${GitWorkspace.KEY_GITHUB_PR}") }
+                }
+                return@withLock ended(url, now.state)
+            }
             val checked = checksBeforePush(dir, repo.branch)
             checked.blocked?.let { return@withLock it }
             val push =
@@ -1755,6 +1873,17 @@ class ClaudeCodeService(
             if (push.code != 0) PublishOutcome.Blocked("the push", push.output.trim().takeLast(GATE_TAIL_CHARS)) else PublishOutcome.Opened(url, notes = checked.notes, updated = true)
         }
     }
+
+    /** What the agent is told when the pull request it would update was merged or closed meanwhile. */
+    private fun ended(
+        url: String,
+        state: String,
+    ) = PublishOutcome.Blocked(
+        "the pull request",
+        "$url was ${if (state == "MERGED") "merged" else "closed"}, so it takes no new commits. Tell the user; if they want this work " +
+            "in a new pull request, call ${PublishToolServer.OPEN} again with its title and description.",
+        forUser = true,
+    )
 
     private fun recountNeedsYou() {
         _needsYou.value = chats.value.values.count { it.state.value.needsUser }

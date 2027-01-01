@@ -12289,6 +12289,7 @@
     <string name="assistant_card_merge_not_pushed_to">Musisz jeszcze wypchnąć do: %1$s</string>
     <string name="claude_code_permission_repository">Zezwolić na tę zmianę w repozytorium?</string>
     <string name="assistant_card_repository_close">Zamknij „%1$s” (%2$s)</string>
+    <string name="assistant_card_repository_comment">Skomentuj „%1$s” (%2$s)</string>
     <string name="assistant_card_repository_resolve">Oznacz „%1$s” jako scalone lub rozwiązane (%2$s)</string>
     <string name="assistant_card_repository_approve">Zatwierdź „%1$s” (%2$s), commit %3$s</string>
     <string name="assistant_card_repository_request_changes">Poproś o zmiany w „%1$s” (%2$s), commit %3$s</string>

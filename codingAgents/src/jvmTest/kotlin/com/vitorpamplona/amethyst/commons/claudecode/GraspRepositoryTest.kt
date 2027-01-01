@@ -73,7 +73,7 @@ abstract class GraspRepositoryTest {
     protected val tmp = Files.createTempDirectory("g").toFile()
     private val gitRoot = File(tmp, "g").apply { mkdirs() }
     protected val engine = RelayEngine(url = "ws://127.0.0.1:7771/".normalizeRelayUrl())
-    private var base = ""
+    protected var base = ""
     private val server: KtorRelay = KtorRelay(engine, extensions = listOf(GraspGitHost(gitRoot, engine.store, publicBase = { base }))).start()
     protected val relay = server.url.normalizeRelayUrl()
 

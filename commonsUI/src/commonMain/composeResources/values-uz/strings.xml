@@ -4105,6 +4105,7 @@
     <string name="assistant_card_merge_not_pushed_to">Siz hali bu yerga push qilishingiz kerak: %1$s</string>
     <string name="claude_code_permission_repository">Repozitoriydagi bu o‘zgarishga ruxsat berilsinmi?</string>
     <string name="assistant_card_repository_close">“%1$s”ni yopish (%2$s)</string>
+    <string name="assistant_card_repository_comment">“%1$s”ga izoh yozish (%2$s)</string>
     <string name="assistant_card_repository_resolve">“%1$s”ni birlashtirilgan yoki hal qilingan deb belgilash (%2$s)</string>
     <string name="assistant_card_repository_approve">“%1$s”ni ma’qullash (%2$s), commit %3$s</string>
     <string name="assistant_card_repository_request_changes">“%1$s” uchun o‘zgartirish so‘rash (%2$s), commit %3$s</string>

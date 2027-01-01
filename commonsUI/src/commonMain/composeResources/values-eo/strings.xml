@@ -4191,6 +4191,7 @@
     <string name="assistant_card_merge_not_pushed_to">Vi ankoraŭ devas puŝi al: %1$s</string>
     <string name="claude_code_permission_repository">Ĉu permesi ĉi tiun ŝanĝon al deponejo?</string>
     <string name="assistant_card_repository_close">Fermi “%1$s” (%2$s)</string>
+    <string name="assistant_card_repository_comment">Komenti “%1$s” (%2$s)</string>
     <string name="assistant_card_repository_resolve">Marki “%1$s” kiel kunfanditan aŭ solvitan (%2$s)</string>
     <string name="assistant_card_repository_approve">Aprobi “%1$s” (%2$s), ĉe enmeto %3$s</string>
     <string name="assistant_card_repository_request_changes">Peti ŝanĝojn pri “%1$s” (%2$s), ĉe enmeto %3$s</string>

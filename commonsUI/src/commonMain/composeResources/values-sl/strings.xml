@@ -12289,6 +12289,7 @@
     <string name="assistant_card_merge_not_pushed_to">Potisniti morate še na: %1$s</string>
     <string name="claude_code_permission_repository">Želite dovoliti to spremembo v repozitoriju?</string>
     <string name="assistant_card_repository_close">Zapri »%1$s« (%2$s)</string>
+    <string name="assistant_card_repository_comment">Komentiraj »%1$s« (%2$s)</string>
     <string name="assistant_card_repository_resolve">Označi »%1$s« kot združeno ali rešeno (%2$s)</string>
     <string name="assistant_card_repository_approve">Odobri »%1$s« (%2$s), commit %3$s</string>
     <string name="assistant_card_repository_request_changes">Zahtevaj spremembe v »%1$s« (%2$s), commit %3$s</string>

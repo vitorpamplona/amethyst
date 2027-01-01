@@ -3963,6 +3963,7 @@
     <string name="assistant_card_merge_not_pushed_to">다음에는 직접 푸시해야 합니다: %1$s</string>
     <string name="claude_code_permission_repository">저장소에 대한 이 변경을 허용할까요?</string>
     <string name="assistant_card_repository_close">“%1$s” 닫기 (%2$s)</string>
+    <string name="assistant_card_repository_comment">“%1$s”에 댓글 달기 (%2$s)</string>
     <string name="assistant_card_repository_resolve">“%1$s”을(를) 병합됨 또는 해결됨으로 표시 (%2$s)</string>
     <string name="assistant_card_repository_approve">“%1$s” 승인 (%2$s), 커밋 %3$s</string>
     <string name="assistant_card_repository_request_changes">“%1$s”에 변경 요청 (%2$s), 커밋 %3$s</string>

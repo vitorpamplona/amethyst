@@ -288,6 +288,7 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_ci
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_ci_rerun_failed
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_ci_start
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_close
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_comment
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_create_private
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_create_public
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_delete_branch
@@ -711,6 +712,7 @@ fun CardKey.resource(): StringResource =
         CardKey.REPOSITORY_CI_RERUN_FAILED -> Res.string.assistant_card_repository_ci_rerun_failed
         CardKey.REPOSITORY_CI_START -> Res.string.assistant_card_repository_ci_start
         CardKey.REPOSITORY_CLOSE -> Res.string.assistant_card_repository_close
+        CardKey.REPOSITORY_COMMENT -> Res.string.assistant_card_repository_comment
         CardKey.REPOSITORY_CREATE_PRIVATE -> Res.string.assistant_card_repository_create_private
         CardKey.REPOSITORY_CREATE_PUBLIC -> Res.string.assistant_card_repository_create_public
         CardKey.REPOSITORY_DELETE_BRANCH -> Res.string.assistant_card_repository_delete_branch

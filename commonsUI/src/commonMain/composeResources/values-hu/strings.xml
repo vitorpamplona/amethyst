@@ -11357,6 +11357,7 @@
     <string name="assistant_card_merge_not_pushed_to">Ide még neked kell pusholnod: %1$s</string>
     <string name="claude_code_permission_repository">Engedélyezed ezt a módosítást egy tárolóban?</string>
     <string name="assistant_card_repository_close">„%1$s” lezárása (%2$s)</string>
+    <string name="assistant_card_repository_comment">Hozzászólás ehhez: „%1$s” (%2$s)</string>
     <string name="assistant_card_repository_resolve">„%1$s” megjelölése egyesítettként vagy megoldottként (%2$s)</string>
     <string name="assistant_card_repository_approve">„%1$s” jóváhagyása (%2$s), commit: %3$s</string>
     <string name="assistant_card_repository_request_changes">Módosítások kérése ehhez: „%1$s” (%2$s), commit: %3$s</string>

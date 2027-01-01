@@ -12515,6 +12515,7 @@
     <string name="assistant_card_merge_not_pushed_to">Du måste fortfarande pusha till: %1$s</string>
     <string name="claude_code_permission_repository">Tillåt den här ändringen i ett repository?</string>
     <string name="assistant_card_repository_close">Stäng ”%1$s” (%2$s)</string>
+    <string name="assistant_card_repository_comment">Kommentera ”%1$s” (%2$s)</string>
     <string name="assistant_card_repository_resolve">Markera ”%1$s” som sammanslagen eller löst (%2$s)</string>
     <string name="assistant_card_repository_approve">Godkänn ”%1$s” (%2$s), vid commit %3$s</string>
     <string name="assistant_card_repository_request_changes">Begär ändringar i ”%1$s” (%2$s), vid commit %3$s</string>

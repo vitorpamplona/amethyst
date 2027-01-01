@@ -4455,6 +4455,7 @@
     <string name="assistant_card_merge_not_pushed_to">Вам ще потрібно надіслати зміни до: %1$s</string>
     <string name="claude_code_permission_repository">Дозволити цю зміну в репозиторії?</string>
     <string name="assistant_card_repository_close">Закрити «%1$s» (%2$s)</string>
+    <string name="assistant_card_repository_comment">Прокоментувати «%1$s» (%2$s)</string>
     <string name="assistant_card_repository_resolve">Позначити «%1$s» як злите або вирішене (%2$s)</string>
     <string name="assistant_card_repository_approve">Схвалити «%1$s» (%2$s), коміт %3$s</string>
     <string name="assistant_card_repository_request_changes">Запросити зміни в «%1$s» (%2$s), коміт %3$s</string>

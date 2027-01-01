@@ -89,6 +89,8 @@ class CodexBackend(
             editFromMessage = true,
             subagents = false,
             hostTools = true,
+            // Served over loopback HTTP ([CodexConnection]), which a container can't reach.
+            hostToolsInContainer = false,
             modes = listOf(PermissionMode.DEFAULT, PermissionMode.ACCEPT_EDITS, PermissionMode.PLAN),
             liveSessions = false,
             archive = true,

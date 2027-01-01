@@ -140,6 +140,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.CodingSessionToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.GitHubPullRequests
 import com.vitorpamplona.amethyst.commons.claudecode.GitWorkInfo
 import com.vitorpamplona.amethyst.commons.claudecode.MergeToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.NostrProposalPublisher
 import com.vitorpamplona.amethyst.commons.claudecode.NostrRepoRef
 import com.vitorpamplona.amethyst.commons.claudecode.NoticeKind
 import com.vitorpamplona.amethyst.commons.claudecode.PrepareStep
@@ -812,7 +813,8 @@ private const val HASHTAG_LINK = "nostr:hashtag?id="
  * Where a link in the chat goes. The Markdown renderer makes every `#word` a Nostr hashtag link,
  * which the system can't open: in an agent's reply, `#4888` is the repository's pull request or
  * issue, opened on GitHub when the workstream has one GitHub repository; any other hashtag opens
- * its feed in the app, where there is [nav] to go to it.
+ * its feed in the app, where there is [nav] to go to it. A `nostr:nevent1…` or `nostr:note1…`
+ * link (a Nostr proposal, say) opens its thread in the app, too.
  */
 @Composable
 internal fun rememberChatLinks(nav: INav?): (String) -> Unit {
@@ -820,7 +822,11 @@ internal fun rememberChatLinks(nav: INav?): (String) -> Unit {
     val workspace = LocalWorkspace.current
     return remember(uriHandler, nav, workspace) {
         { url: String ->
-            if (!url.startsWith(HASHTAG_LINK)) {
+            // A Nostr proposal's or event's link (the one open_pull_request gives) opens its thread here, as GitHub's opens GitHub.
+            val event = if (nav != null && !url.startsWith(HASHTAG_LINK)) NostrProposalPublisher.eventIdOf(url) else null
+            if (event != null) {
+                nav?.nav(Route.Note(event))
+            } else if (!url.startsWith(HASHTAG_LINK)) {
                 uriHandler.openUri(url)
             } else {
                 val tag = url.removePrefix(HASHTAG_LINK)

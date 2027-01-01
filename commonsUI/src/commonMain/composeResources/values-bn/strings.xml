@@ -4102,6 +4102,7 @@
     <string name="assistant_card_merge_not_pushed_to">আপনাকে এখনও এখানে পুশ করতে হবে: %1$s</string>
     <string name="claude_code_permission_repository">রিপোজিটরিতে এই পরিবর্তনের অনুমতি দেবেন?</string>
     <string name="assistant_card_repository_close">“%1$s” বন্ধ করুন (%2$s)</string>
+    <string name="assistant_card_repository_comment">“%1$s”-এ মন্তব্য করুন (%2$s)</string>
     <string name="assistant_card_repository_resolve">“%1$s” মার্জ বা সমাধান হয়েছে বলে চিহ্নিত করুন (%2$s)</string>
     <string name="assistant_card_repository_approve">“%1$s” অনুমোদন করুন (%2$s), কমিট %3$s</string>
     <string name="assistant_card_repository_request_changes">“%1$s”-এ পরিবর্তন চান (%2$s), কমিট %3$s</string>

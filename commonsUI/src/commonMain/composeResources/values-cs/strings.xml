@@ -13537,6 +13537,7 @@
     <string name="assistant_card_merge_not_pushed_to">Ještě musíte pushnout do: %1$s</string>
     <string name="claude_code_permission_repository">Povolit tuto změnu v repozitáři?</string>
     <string name="assistant_card_repository_close">Zavřít „%1$s“ (%2$s)</string>
+    <string name="assistant_card_repository_comment">Okomentovat „%1$s“ (%2$s)</string>
     <string name="assistant_card_repository_resolve">Označit „%1$s“ jako sloučené nebo vyřešené (%2$s)</string>
     <string name="assistant_card_repository_approve">Schválit „%1$s“ (%2$s), commit %3$s</string>
     <string name="assistant_card_repository_request_changes">Vyžádat změny v „%1$s“ (%2$s), commit %3$s</string>

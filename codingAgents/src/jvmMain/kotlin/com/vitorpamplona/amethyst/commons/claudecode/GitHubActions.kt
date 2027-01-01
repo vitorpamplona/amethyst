@@ -41,6 +41,26 @@ class GitHubActions(
 
     fun isRepository(reference: String) = REPO.matches(reference)
 
+    /** A pull request's or an issue's URL: what [comment] takes. */
+    fun isItem(reference: String) = ITEM_URL.matches(reference.trim())
+
+    /** Comments on a pull request or issue as the user, with their `gh`. */
+    suspend fun comment(
+        reference: String,
+        body: String,
+    ): RepositoryAction {
+        val match = ITEM_URL.matchEntire(reference.trim()) ?: throw ActionRefused("$reference is not a GitHub pull request's or issue's URL.")
+        val repo = match.groupValues[1]
+        val kind = if (match.groupValues[2] == "pull") "pr" else "issue"
+        val number = match.groupValues[3]
+        val url = "https://github.com/$repo/${match.groupValues[2]}/$number"
+        val title = read(kind, "view", url, "--json", "title").text("title").orEmpty()
+        return RepositoryAction(cardOf(phrase(CardKey.REPOSITORY_COMMENT, verbatim(title), verbatim("$repo #$number")), quoted(body))) {
+            act(kind, "comment", url, "--body=$body")
+            "Commented on $url."
+        }
+    }
+
     private class Pull(
         val repo: String,
         val number: String,
@@ -370,6 +390,7 @@ class GitHubActions(
     companion object {
         private const val REPO_NAME = "[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+"
         private val REPO = Regex("(?:https://(?:www\\.)?github\\.com/)?($REPO_NAME?)(?:\\.git)?/?")
+        private val ITEM_URL = Regex("https://(?:www\\.)?github\\.com/($REPO_NAME)/(pull|issues)/(\\d+)/?")
         private val RUN_URL = Regex("https://(?:www\\.)?github\\.com/($REPO_NAME)/actions/runs/(\\d+)(?:[/?#].*)?")
         private val WORKFLOW = Regex("[A-Za-z0-9_][A-Za-z0-9_.-]*\\.ya?ml")
         private val INPUT = Regex("[A-Za-z0-9_][A-Za-z0-9_-]*")

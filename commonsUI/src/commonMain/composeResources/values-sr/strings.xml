@@ -4214,6 +4214,7 @@
     <string name="assistant_card_merge_not_pushed_to">Još treba da pošaljete na: %1$s</string>
     <string name="claude_code_permission_repository">Dozvoliti ovu izmenu u repozitorijumu?</string>
     <string name="assistant_card_repository_close">Zatvori „%1$s“ (%2$s)</string>
+    <string name="assistant_card_repository_comment">Komentariši „%1$s“ (%2$s)</string>
     <string name="assistant_card_repository_resolve">Označi „%1$s“ kao spojeno ili rešeno (%2$s)</string>
     <string name="assistant_card_repository_approve">Odobri „%1$s“ (%2$s), komit %3$s</string>
     <string name="assistant_card_repository_request_changes">Zatraži izmene u „%1$s“ (%2$s), komit %3$s</string>

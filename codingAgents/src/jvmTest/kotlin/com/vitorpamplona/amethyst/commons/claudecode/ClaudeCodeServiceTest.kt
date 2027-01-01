@@ -759,6 +759,40 @@ class ClaudeCodeServiceTest {
         }
 
     @Test
+    fun aNostrRepositorysWorkGoesAsAProposalNeverThroughGh() =
+        runBlocking {
+            val ws = service.agentWorkspaces.create(listOf(remote("onnostr")), "On Nostr", branch = "agent/n", agentId = "claude")
+            val repo = File(ws.dir, "onnostr")
+            // The branch is linked to its NIP-34 repository, as a workstream of one is made.
+            GitWorkspace.link(repo, "agent/n", repo = NostrRepoRef("a".repeat(64), "onnostr", 30617))
+            File(repo, "fix.txt").writeText("fix\n")
+            git(repo, "add", ".")
+            git(repo, "commit", "--quiet", "-m", "fix")
+            service.refresh()
+            val workspace = assertNotNull(service.workspaceAt(ws.dir))
+            val calls = mutableListOf<List<String>>()
+            val real = GitHubPullRequests.runGh
+            GitHubPullRequests.runGh = { _, command, _ ->
+                calls.add(command)
+                GitWorkspace.Result(1, "")
+            }
+            val outcome =
+                try {
+                    // Not on GitHub, and no gh on this computer: it still goes to Nostr, where no account is signed in.
+                    service.openPullRequest(workspace, workspace.repos.single(), PublishRequest("Ship it"), gh = null)
+                } finally {
+                    GitHubPullRequests.runGh = real
+                }
+            assertTrue(outcome is PublishOutcome.Blocked && outcome.step == "the Nostr proposal" && outcome.reason.contains("no Nostr account"), outcome.toString())
+            assertTrue(calls.none { it.contains("pr") }, calls.toString())
+            // Nothing pushed to the clone's remote either.
+            assertFalse(GitWorkspace.git(File(work, "onnostr.git"), "branch", "--list", "agent/n").orEmpty().contains("agent/n"))
+            // Asked for GitHub, a repository only on Nostr says where its work goes.
+            val gitHub = service.openPullRequest(workspace, workspace.repos.single(), PublishRequest("Ship it"), via = PublishPlace.GITHUB, gh = null)
+            assertTrue(gitHub is PublishOutcome.Blocked && gitHub.reason.contains("only on Nostr"), gitHub.toString())
+        }
+
+    @Test
     fun openingAPullRequestRunsTheRepositorysHooksThenPushesAndRecordsIt() =
         runBlocking {
             val ws = service.agentWorkspaces.create(listOf(remote("opens")), "Opens", branch = "agent/o", agentId = "claude")

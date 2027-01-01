@@ -40,6 +40,8 @@ sealed interface PublishOutcome {
         val notes: List<String> = emptyList(),
         /** New commits pushed to a pull request already open, rather than a new one. */
         val updated: Boolean = false,
+        /** How a Nostr proposal went out ([NostrProposalPublisher.ProposalRoute.words]); null for GitHub. */
+        val nostr: String? = null,
     ) : PublishOutcome
 
     data class Blocked(
@@ -53,13 +55,68 @@ sealed interface PublishOutcome {
     ) : PublishOutcome
 }
 
+/** Where a pull request goes: GitHub, through the user's `gh`, or Nostr, as a NIP-34 proposal signed in the app. */
+enum class PublishPlace(
+    val id: String,
+) {
+    GITHUB("github"),
+    NOSTR("nostr"),
+    ;
+
+    companion object {
+        fun of(id: String?): PublishPlace? = entries.firstOrNull { it.id == id?.trim()?.lowercase() }
+
+        /** Where a saved pull request is, by its link. */
+        fun ofUrl(url: String): PublishPlace = if (NostrProposalPublisher.isNostr(url)) NOSTR else GITHUB
+
+        /**
+         * Where [repo]'s pull request goes: [wanted] when it can go there, else its own place. One on
+         * both GitHub and Nostr has no default: it must be [wanted]. The reason when it can't go.
+         */
+        fun choose(
+            repo: WorkspaceRepo,
+            nostr: NostrRepoRef?,
+            wanted: PublishPlace?,
+        ): Pair<PublishPlace?, String?> =
+            when (wanted) {
+                NOSTR -> {
+                    if (nostr != null) {
+                        NOSTR to null
+                    } else {
+                        null to "${repo.name} is not a Nostr repository Amethyst knows (no NIP-34 announcement names it), so it can't take a Nostr proposal. Leave via out."
+                    }
+                }
+
+                GITHUB -> {
+                    if (nostr != null && !repo.onGitHub) {
+                        null to "${repo.name} is only on Nostr (${repo.url}); its work goes as a Nostr proposal. Leave via out."
+                    } else {
+                        GITHUB to null
+                    }
+                }
+
+                null -> {
+                    when {
+                        nostr == null -> GITHUB to null
+
+                        !repo.onGitHub -> NOSTR to null
+
+                        // Either could be what the user meant: a guess would publish in the wrong place.
+                        else -> null to "${repo.name} is on GitHub and also the Nostr repository ${nostr.identifier}. Call again with via \"github\" or via \"nostr\", the one the user asked for; if they didn't say, ask them which."
+                    }
+                }
+            }
+    }
+}
+
 /**
  * How an agent in a workstream publishes its work, once the user asks it to:
  *
  * - [OPEN] opens the pull request itself: the app runs the repository's own checks (its agents'
- *   push hooks, [RepoAgentHooks], and its pre-push checks, [BuildGate]), pushes the branch with
- *   the user's git and opens the pull request with their `gh`, then hands the agent the link.
- *   What stops it comes back to the agent to fix.
+ *   push hooks, [RepoAgentHooks], and its pre-push checks, [BuildGate]), then, on GitHub, pushes
+ *   the branch with the user's git and opens the pull request with their `gh`; on Nostr, signs
+ *   and sends a NIP-34 proposal with the account signed in to Amethyst ([NostrProposalPublisher]).
+ *   The agent gets the link. What stops it comes back to the agent to fix.
  * - [REQUEST] records a pull request (title, description, draft or not) for the user to review on
  *   the Pull requests screen and open, or dismiss: for when the user wants to look first.
  *
@@ -74,7 +131,7 @@ class PublishToolServer(
     /** Saves the request and tells the user. */
     private val request: (AgentWorkspace, WorkspaceRepo, PublishRequest) -> Unit,
     /** Checks, pushes and opens the pull request, and records it with the workstream. */
-    private val open: suspend (AgentWorkspace, WorkspaceRepo, PublishRequest) -> PublishOutcome,
+    private val open: suspend (AgentWorkspace, WorkspaceRepo, PublishRequest, PublishPlace?) -> PublishOutcome,
     /** Checks and pushes new commits to the pull request already open at the URL given. */
     private val update: suspend (AgentWorkspace, WorkspaceRepo, String) -> PublishOutcome,
 ) : HostToolServer,
@@ -88,7 +145,8 @@ class PublishToolServer(
                     """"repo":{"type":"string","description":"The repository's folder in the workstream; may be left out when there is only one"},""" +
                     """"title":{"type":"string","description":"The pull request's title"},""" +
                     """"body":{"type":"string","description":"What changed and why, and how it was tested, in Markdown"},""" +
-                    """"draft":{"type":"boolean","description":"Open it as a draft. Leave it out unless the user asked for a draft"}},""" +
+                    """"draft":{"type":"boolean","description":"Open it as a draft (GitHub only). Leave it out unless the user asked for a draft"},""" +
+                    """"via":{"type":"string","enum":["github","nostr"],"description":"Where to open it. Required for a repository on both GitHub and Nostr: the one the user asked for, or ask them. Leave it out for one that is only on one of them"}},""" +
                     """"required":["title"]}""",
             ).jsonObject
 
@@ -97,8 +155,9 @@ class PublishToolServer(
             HostTool(
                 OPEN,
                 "Opens a pull request with your work in this workstream: the app runs the repository's own push checks (its agent hooks " +
-                    "and pre-push checks), pushes your branch with the user's git and opens the pull request with their gh, then gives " +
-                    "you its link. Commit everything first. Call it when the user asks you to open, create, send or ship a pull request, " +
+                    "and pre-push checks), then on GitHub pushes your branch with the user's git and opens the pull request with their gh, " +
+                    "and on a Nostr repository (NIP-34) signs and sends a proposal with the user's Amethyst account, as ngit would (a pull " +
+                    "request, or patches). It gives you the link. It is the only way to publish here: never gh pr create, ngit send or amy git pr. Commit everything first. Call it when the user asks you to open, create, send or ship a pull request, " +
                     "once per repository; with a pull request already open, it pushes your new commits to it instead. It can take as " +
                     "long as the checks do. If a check blocks it, fix what it says, commit, and call it again; tell the user the link once it is open. Finishing a task is not a request to open a new " +
                     "one (when unsure, ask), but with one already open, call it unasked once the whole task is done: after every build, test, " +
@@ -120,7 +179,16 @@ class PublishToolServer(
         arguments: JsonObject,
     ): HostToolResult {
         if (tool != REQUEST && tool != OPEN) return HostToolResult("No tool named $tool", isError = true)
-        val workspace = workspaceOf(folder) ?: return HostToolResult("This folder is not a workstream: there is nothing to publish from here.", isError = true)
+        val workspace =
+            workspaceOf(folder)
+                ?: return HostToolResult("This folder is neither a workstream nor a Nostr repository's checkout on a branch: there is nothing to publish from here.", isError = true)
+        if (tool == REQUEST && workspace.id.startsWith(NostrCheckouts.ID_PREFIX)) {
+            return HostToolResult(
+                "A checkout outside the workstreams has no Pull requests screen to hold a request. If the user asked to publish, call $OPEN; " +
+                    "if they want to look first, tell them the branch is ready for the Propose screen.",
+                isError = true,
+            )
+        }
         val title = arguments.string("title")?.trim().orEmpty()
         if (title.isEmpty()) return HostToolResult("Give the pull request a title.", isError = true)
         val wanted =
@@ -142,6 +210,8 @@ class PublishToolServer(
         if (now == null || now.ahead == 0) {
             return HostToolResult("${repo.branch} has no commits beyond ${repo.baseBranch} in ${repo.name}: there is nothing to publish yet.", isError = true)
         }
+        val via = arguments.string("via")?.takeIf { it.isNotBlank() }
+        val place = via?.let { PublishPlace.of(it) ?: return HostToolResult("via is github or nostr.", isError = true) }
         // An open pull request takes new commits once the branch is pushed: no second one to open.
         // Pushed by the app, which can reach the user's fork the agent's own push can't. One merged
         // or closed is done: new work needs a new pull request.
@@ -150,6 +220,13 @@ class PublishToolServer(
                 return HostToolResult(
                     "${repo.name} already has an open pull request from ${repo.branch}: ${open.url}. Don't ask for another; " +
                         "when the user wants your new commits in it, call $OPEN, which pushes them.",
+                    isError = true,
+                )
+            }
+            if (place != null && place != PublishPlace.ofUrl(open.url)) {
+                return HostToolResult(
+                    "${repo.name} already has an open ${if (PublishPlace.ofUrl(open.url) == PublishPlace.NOSTR) "Nostr proposal" else "pull request"} from ${repo.branch}: ${open.url}. " +
+                        "One branch carries one; leave via out to send your new commits to it, or ask the user.",
                     isError = true,
                 )
             }
@@ -166,7 +243,7 @@ class PublishToolServer(
                     "Tell them it is waiting there.",
             )
         }
-        return result(open(workspace, repo, wish), repo, now.ahead, kind)
+        return result(open(workspace, repo, wish, place), repo, now.ahead, kind)
     }
 
     private fun result(
@@ -179,7 +256,9 @@ class PublishToolServer(
             is PublishOutcome.Opened -> {
                 HostToolResult(
                     buildString {
-                        if (outcome.updated) {
+                        if (outcome.nostr != null) {
+                            append("Signed and sent ${outcome.nostr} of ${repo.branch} for ${repo.name} ($ahead commits beyond ${repo.baseBranch}), as the Nostr proposal ${outcome.url}")
+                        } else if (outcome.updated) {
                             append("Pushed ${repo.branch} to its open pull request ${outcome.url} (${repo.name}, $ahead commits beyond ${repo.baseBranch})")
                         } else {
                             append("Opened the $kind ${outcome.url} from ${repo.branch} into ${repo.baseBranch} for ${repo.name} ($ahead commits)")
@@ -240,8 +319,8 @@ class PublishToolServer(
          * process the agent started has ended, so a push never lands mid-build or with tests still out.
          */
         const val BRIEF =
-            "When the user asks you to open a pull request (or to publish, ship or send the work), commit it and call $OPEN: " +
-                "it runs the repository's checks, pushes and opens it, and gives you the link. If they want to review it before it " +
+            "When the user asks you to open a pull request or a Nostr proposal (or to publish, ship or send the work), commit it and call $OPEN: " +
+                "it runs the repository's checks, opens it on GitHub or Nostr as the repository is, and gives you the link. If they want to review it before it " +
                 "goes out, call $REQUEST instead. Don't open one otherwise. Once a branch's pull request is open, though, push your work to it " +
                 "without waiting to be asked, once per task: when everything is done and every build, test, subagent and background " +
                 "command you started has finished, commit, call $OPEN (it pushes to the open one) as your last step, and tell the user."
