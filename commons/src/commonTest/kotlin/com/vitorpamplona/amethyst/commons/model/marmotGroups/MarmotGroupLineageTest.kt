@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.UserContext
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -114,6 +115,7 @@ class MarmotGroupLineageTest {
         assertNull(list.successorOf(new))
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `the head of a lineage follows every later ReInit`() =
         runTest(UnconfinedTestDispatcher()) {
