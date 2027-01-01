@@ -111,6 +111,8 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -465,6 +467,7 @@ class ChatNewMessageViewModel :
         // The auto-save is debounced and cancel() drops its pending save, so flush before every
         // send. With PoW this also covers the mining queue. Relay-pool handoff is not delivery:
         // keep the draft until every recipient has at least one relay OK.
+        settleRoomFromUsersInput()
         val account = accountViewModel.account
         val draftToDelete = account.getOrCreateDraftNote(draftTag.current)
         draftNote = draftToDelete
@@ -870,26 +873,47 @@ class ChatNewMessageViewModel :
             userSuggestions?.processCurrentWord(lastWord)
         }
 
-        // updateRoomFromUsersInput()
+        // A typed or pasted npub must set the room too, not only a clicked suggestion: without
+        // it Send stayed enabled and then dropped the message on a null room.
+        updateRoomFromUsersInput()
 
         draftTag.newVersion()
     }
 
-    fun updateRoomFromUsersInput() {
-        viewModelScope.launch(Dispatchers.IO) {
-            delay(300)
-            val toUsersTagger = NewMessageTagger(toUsers.text.toString(), null, null, accountViewModel)
-            toUsersTagger.run()
+    private var roomFromUsersJob: Job? = null
 
-            val users = toUsersTagger.pTags?.mapTo(mutableSetOf()) { it.pubkeyHex }
-            if (users.isNullOrEmpty()) {
-                room.emit(null)
-            } else {
-                if (users != room.value?.users) {
-                    room.emit(ChatroomKey(users))
-                }
+    fun updateRoomFromUsersInput() {
+        roomFromUsersJob?.cancel()
+        roomFromUsersJob =
+            viewModelScope.launch(Dispatchers.IO) {
+                delay(300)
+                resolveRoomFromUsersInput()
+            }
+    }
+
+    private suspend fun resolveRoomFromUsersInput() {
+        val toUsersTagger = NewMessageTagger(toUsers.text.toString(), null, null, accountViewModel)
+        toUsersTagger.run()
+
+        val tagged = toUsersTagger.pTags?.mapTo(mutableSetOf()) { it.pubkeyHex }
+        // A restored draft lists its author (us) among the members; the room is the others,
+        // unless we are the only one (a note to self).
+        val users = tagged?.minus(account.signer.pubKey)?.ifEmpty { tagged }
+        if (users.isNullOrEmpty()) {
+            room.emit(null)
+        } else {
+            if (users != room.value?.users) {
+                room.emit(ChatroomKey(users))
             }
         }
+    }
+
+    /** Applies a To-field edit still inside its debounce, so Send uses the recipients on screen. */
+    private suspend fun settleRoomFromUsersInput() {
+        val pending = roomFromUsersJob ?: return
+        if (!pending.isActive) return
+        pending.cancelAndJoin()
+        resolveRoomFromUsersInput()
     }
 
     fun onSubjectChanged() {
@@ -962,6 +986,7 @@ class ChatNewMessageViewModel :
             !wantsInvoice &&
             (!wantsZapRaiser || zapRaiserAmount.value != null) &&
             (toUsers.text.isNotBlank()) &&
+            room.value != null &&
             uploadState?.multiOrchestrator == null &&
             recipientsMissingDmRelays.value.isEmpty()
 
