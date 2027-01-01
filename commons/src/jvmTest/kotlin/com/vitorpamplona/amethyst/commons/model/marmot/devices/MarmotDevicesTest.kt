@@ -82,6 +82,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -213,6 +214,12 @@ class MarmotDevicesTest {
         val groupEventsPublished = ArrayList<HexKey>()
         val ownEvents = ArrayList<Event>()
 
+        /** Set: KeyPackage publishes wait on it. */
+        var keyPackageGate: CompletableDeferred<Unit>? = null
+
+        /** Every KeyPackage publish this device's transport was asked for, finished or not. */
+        var keyPackagePublishes = 0
+
         /** False: no relay accepts this device's own events (deletions). */
         var ownEventsAccepted = true
         val stores = DeviceGroupBlobStores(EncryptedDeviceGroupBlobs(dir.toOkioPath(), SecretEncryption(File(dir, "secret.key"))))
@@ -251,6 +258,8 @@ class MarmotDevicesTest {
                 override suspend fun publishWelcome(delivery: WelcomeDelivery) = true
 
                 override suspend fun publishKeyPackage(event: KeyPackageEvent): Boolean {
+                    keyPackagePublishes++
+                    keyPackageGate?.await()
                     keyPackages[event.id] = event
                     peer.keyPackages[event.id] = event
                     return true
@@ -964,6 +973,49 @@ class MarmotDevicesTest {
         }
 
     /**
+     * While this device's replacement for a publication it did not make is still on its way, a second
+     * check mints no other KeyPackage (nor stages another announcement): it waits for that one.
+     */
+    @Test
+    fun aReplacementOnItsWayIsNotMintedAgain() =
+        runBlocking<Unit> {
+            clock = TimeUtils.now()
+            val (existing, fresh) = linked()
+            clock += SignInCheckSchedule.STARTUP_MAX_SECS + 1
+            existing.devices.tick()
+            pump()
+            val ownSlot = checkNotNull(existing.devices.state.value.ownSlot)
+            val ownBefore =
+                existing.keyPackages.values
+                    .filter { it.dTag() == ownSlot }
+                    .maxOfOrNull { it.createdAt } ?: TimeUtils.now()
+            val third = Device(KeyPair(fresh.signer.keyPair.privKey), folder.newFolder())
+            third.manager.restoreAll()
+            val theirs = third.manager.generateKeyPackageEvent(emptyList())
+            val planted: KeyPackageEvent =
+                third.signer.sign(
+                    ownBefore + 1,
+                    theirs.kind,
+                    theirs.tags.map { if (it[0] == "d") arrayOf("d", ownSlot) else it }.toTypedArray(),
+                    theirs.content,
+                )
+            existing.keyPackages[planted.id] = planted
+            val gate = CompletableDeferred<Unit>()
+            existing.keyPackageGate = gate
+            val before = existing.keyPackagePublishes
+            val first = launch { existing.devices.checkSignInsNow() }
+            withTimeout(5_000) { while (existing.keyPackagePublishes == before) delay(1) }
+            val second = launch { existing.devices.checkSignInsNow() }
+            withTimeoutOrNull(1_000) { second.join() }
+            assertEquals("one replacement on its way", before + 1, existing.keyPackagePublishes)
+            gate.complete(Unit)
+            first.join()
+            second.join()
+            existing.keyPackageGate = null
+            assertTrue(existing.keyPackages.values.any { it.dTag() == ownSlot && it.id != planted.id && existing.manager.ownsKeyPackage(it) })
+        }
+
+    /**
      * A KeyPackage planted in this device's slot dated too far ahead to outrank is deleted by id, and
      * this device's replacement goes out only once a relay accepted the deletion (MDK
      * `replace_foreign_slot_publications_for`): before that it would change nothing.
@@ -1223,6 +1275,35 @@ class MarmotDevicesTest {
             )
         }
 
+    /**
+     * Signing out deletes this device's slots before it leaves its chats, and leaves them side by
+     * side: a few chats on dead relays, each publish waiting out its timeout, must not use up the
+     * caller's bound before the slots go.
+     */
+    @Test
+    fun aSignOutDeletesItsSlotsFirstAndLeavesItsChatsTogether() =
+        runBlocking<Unit> {
+            val (_, fresh) = linked()
+            // Chats with someone else in them, so leaving each publishes a SelfRemove.
+            val other = MarmotManager(NostrSignerInternal(KeyPair()), InMemoryMlsGroupStateStore(), null, null, MarmotPublisher { _, _ -> true })
+            val chats = listOf("b1", "b2", "b3").map { it.repeat(32) }
+            chats.forEach { chat ->
+                fresh.manager.createCurrentProfileGroup(chat, listOf("wss://relay.invalid"), GroupProfileV1("duo", ""))
+                val kp = other.generateKeyPackageEvent(relays = emptyList())
+                fresh.manager.addMemberInvites(chat, listOf(MarmotManager.MemberInvite(other.signer.pubKey, Base64.decode(kp.content), kp.id)), emptyList())
+            }
+            pump()
+            val slow = CompletableDeferred<Unit>()
+            fresh.slowRelay = slow
+            val signingOut = async { fresh.devices.signOut() }
+            withTimeout(5_000) { while (fresh.publishesWaiting < chats.size) delay(1) }
+            assertTrue("the slots went before any chat was left", checkNotNull(fresh.devices.state.value.ownSlot) in deletedSlots(fresh.ownEvents))
+            slow.complete(Unit)
+            val report = signingOut.await()
+            assertTrue(report.slotsDeleted)
+            assertTrue(report.left.containsAll(chats))
+        }
+
     @Test
     fun aSignOutWhoseLeavingCommitNoRelayConfirmedLeavesEveryChat() =
         runBlocking<Unit> {
@@ -1264,35 +1345,6 @@ class MarmotDevicesTest {
                     .single()
             assertTrue(prompt.state is DeviceLinkPrompt.State.Comparing)
             assertTrue(fresh.devices.state.value.newDevice is NewDeviceLinkState.Comparing)
-        }
-
-    /**
-     * Signing out deletes this device's slots before it leaves its chats, and leaves them side by
-     * side: a few chats on dead relays, each publish waiting out its timeout, must not use up the
-     * caller's bound before the slots go.
-     */
-    @Test
-    fun aSignOutDeletesItsSlotsFirstAndLeavesItsChatsTogether() =
-        runBlocking<Unit> {
-            val (_, fresh) = linked()
-            // Chats with someone else in them, so leaving each publishes a SelfRemove.
-            val other = MarmotManager(NostrSignerInternal(KeyPair()), InMemoryMlsGroupStateStore(), null, null, MarmotPublisher { _, _ -> true })
-            val chats = listOf("b1", "b2", "b3").map { it.repeat(32) }
-            chats.forEach { chat ->
-                fresh.manager.createCurrentProfileGroup(chat, listOf("wss://relay.invalid"), GroupProfileV1("duo", ""))
-                val kp = other.generateKeyPackageEvent(relays = emptyList())
-                fresh.manager.addMemberInvites(chat, listOf(MarmotManager.MemberInvite(other.signer.pubKey, Base64.decode(kp.content), kp.id)), emptyList())
-            }
-            pump()
-            val slow = CompletableDeferred<Unit>()
-            fresh.slowRelay = slow
-            val signingOut = async { fresh.devices.signOut() }
-            withTimeout(5_000) { while (fresh.publishesWaiting < chats.size) delay(1) }
-            assertTrue("the slots went before any chat was left", checkNotNull(fresh.devices.state.value.ownSlot) in deletedSlots(fresh.ownEvents))
-            slow.complete(Unit)
-            val report = signingOut.await()
-            assertTrue(report.slotsDeleted)
-            assertTrue(report.left.containsAll(chats))
         }
 
     @Test

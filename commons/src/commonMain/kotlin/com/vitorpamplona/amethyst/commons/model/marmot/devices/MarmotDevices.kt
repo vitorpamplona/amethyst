@@ -1134,27 +1134,49 @@ class MarmotDevices(
         republishInOwnSlot(action.republish, action.refill)
     }
 
-    /** Publishes a new KeyPackage of each of [suites] in this device's own slot, announced first, as any. Under [mutex]. */
+    /**
+     * When each suite's replacement in this device's own slot was minted, while no relay has yet
+     * accepted or refused it. Under [mutex].
+     */
+    private val ownSlotRepublishing = HashMap<Int, Long>()
+
+    /**
+     * Publishes a new KeyPackage of each of [suites] in this device's own slot, announced first, as
+     * any. A suite whose last replacement is still on its way is skipped: while the foreign
+     * publication stays newest (a relay slow to take ours, or serving it again), every check would
+     * otherwise mint another KeyPackage and stage another announcement. Under [mutex].
+     */
     private suspend fun republishInOwnSlot(
         suites: Set<Int>,
         refill: Boolean,
     ) {
         val relays = keyPackageRelays().toList()
+        val now = clock()
+        ownSlotRepublishing.values.removeAll { now - it >= OWN_SLOT_REPUBLISH_PENDING_SECS }
         // The primary first: a secondary suite's KeyPackage pairs only with a primary that lists it.
         for (suite in suites.sortedBy { if (it == MlsCiphersuite.DEFAULT.id) 0 else 1 }) {
             val ciphersuite = MlsCiphersuite.fromId(suite) ?: continue
+            if (suite in ownSlotRepublishing) {
+                Log.d(TAG) { "this device's replacement KeyPackage (${ciphersuite.code}) is still on its way; not minting another" }
+                continue
+            }
             val event = if (suite == MlsCiphersuite.DEFAULT.id) manager.generateKeyPackageEvent(relays) else manager.generateKeyPackageEvent(relays, ciphersuite)
             if (groups.trust().trustsDeviceGroup) {
                 val ref = KeyPackageUtils.decodeKeyPackage(Base64.decode(event.content)).reference().toHexKey()
                 if (groups.announcementNeeded(ref)) groups.applyStaged(groups.stageAnnouncement(ref))
             }
+            ownSlotRepublishing[suite] = now
             sends.add {
-                if (transport.publishKeyPackage(event)) {
-                    manager.confirmKeyPackagePublished(event)
-                    if (refill) mutex.withLock { signIns.ownSlotRefilled(clock()) }
-                    Log.i(TAG) { "republished this device's KeyPackage (${ciphersuite.code}) in its own slot" }
-                } else {
-                    Log.w(TAG) { "no relay accepted this device's replacement KeyPackage" }
+                try {
+                    if (transport.publishKeyPackage(event)) {
+                        manager.confirmKeyPackagePublished(event)
+                        if (refill) mutex.withLock { signIns.ownSlotRefilled(clock()) }
+                        Log.i(TAG) { "republished this device's KeyPackage (${ciphersuite.code}) in its own slot" }
+                    } else {
+                        Log.w(TAG) { "no relay accepted this device's replacement KeyPackage" }
+                    }
+                } finally {
+                    withContext(NonCancellable) { mutex.withLock { if (ownSlotRepublishing[suite] == now) ownSlotRepublishing.remove(suite) } }
                 }
             }
         }
@@ -2033,5 +2055,12 @@ class MarmotDevices(
 
         /** How many chats [signOut] leaves at once. */
         const val SIGN_OUT_PARALLEL_LEAVES = 8
+
+        /**
+         * How long a replacement KeyPackage for this device's own slot counts as on its way
+         * ([republishInOwnSlot]): past any publish's timeout, so one whose send never ran does not
+         * hold the next back for good.
+         */
+        const val OWN_SLOT_REPUBLISH_PENDING_SECS = 10 * 60L
     }
 }
