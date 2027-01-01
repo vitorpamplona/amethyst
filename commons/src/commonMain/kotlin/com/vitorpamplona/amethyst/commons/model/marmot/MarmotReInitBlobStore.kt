@@ -28,15 +28,39 @@ import com.vitorpamplona.marmot.features.groupReInit.MarmotReInitStore
  * blobs: the KeyPackage offers this device made (their private keys join the successor), the
  * upgrades it runs as an admin (the successor creator's key), the Welcomes still to deliver, and
  * the predecessor-to-successor lineage the chat list follows.
+ *
+ * One blob per [MarmotReInitStore] record, named [PREFIX] + the record's key (a predecessor's
+ * nostr group id in hex, or `global`), so a change to one upgrade re-encrypts that upgrade's
+ * record alone. [LEGACY] is the single blob versions before the records wrote; marmot-kmp reads it
+ * once, writes its records and deletes it.
  */
 class MarmotReInitBlobStore(
     private val blobs: DeviceGroupBlobs,
 ) : MarmotReInitStore {
-    override suspend fun load(): ByteArray? = blobs.load(NAME)
+    override suspend fun load(key: String): ByteArray? = blobs.load(name(key))
 
-    override suspend fun save(bytes: ByteArray) = blobs.save(NAME, bytes)
+    override suspend fun save(
+        key: String,
+        bytes: ByteArray,
+    ) = blobs.save(name(key), bytes)
 
-    private companion object {
-        const val NAME = "marmot_group_reinit"
+    override suspend fun delete(key: String) = blobs.delete(name(key))
+
+    override suspend fun keys(): Set<String> = blobs.names().filter { it.startsWith(PREFIX) }.mapTo(HashSet()) { it.removePrefix(PREFIX) }
+
+    override suspend fun loadLegacy(): ByteArray? = blobs.load(LEGACY)
+
+    override suspend fun deleteLegacy() = blobs.delete(LEGACY)
+
+    private fun name(key: String): String {
+        require(key.isNotEmpty() && key.all { it.isLetterOrDigit() }) { "bad ReInit record key $key" }
+        return PREFIX + key
+    }
+
+    companion object {
+        /** The single blob of layouts 1 to 3. */
+        const val LEGACY = "marmot_group_reinit"
+
+        const val PREFIX = "marmot_group_reinit_"
     }
 }
