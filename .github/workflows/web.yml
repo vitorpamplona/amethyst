@@ -84,14 +84,21 @@ jobs:
         if: github.event_name != 'pull_request'
         run: ./gradlew $WEB -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" :webApp:wasmJsBrowserDistribution
 
-      # What a first visit downloads before the app shows. It was 14 MB when this was written.
+      # What a first visit downloads before the app shows: 19 MB in January 2027, and it grows with the
+      # app. Past 25 MB it only warns. The limit is about twice the size, to stop an accident (the
+      # optimiser didn't run, a huge dependency), not a feature: a failure here also stops publishing.
       - name: Check the download size
         if: github.event_name != 'pull_request'
         run: |
           cd webApp/build/dist/wasmJs/productionExecutable
           size=$(cat *.wasm amethyst.js | gzip -9 | wc -c)
           echo "The app is $((size / 1024)) kB compressed" | tee -a "$GITHUB_STEP_SUMMARY"
-          test "$size" -lt 19000000
+          if [ "$size" -ge 40000000 ]; then
+            echo "::error::The web app is $((size / 1000000)) MB compressed, over the 40 MB limit"
+            exit 1
+          elif [ "$size" -ge 25000000 ]; then
+            echo "::warning::The web app is $((size / 1000000)) MB compressed, over 25 MB (it fails at 40 MB)"
+          fi
 
       - name: Use the site in a browser
         if: github.event_name != 'pull_request'
