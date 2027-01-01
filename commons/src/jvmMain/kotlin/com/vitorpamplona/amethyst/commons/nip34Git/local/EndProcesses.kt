@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.commons.nip34Git.local
 
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.TimeoutException
 
 private const val END_MILLIS = 2_000L
 
@@ -31,7 +30,8 @@ private const val END_MILLIS = 2_000L
  * for all of them: Windows deletes no folder one of them still runs in. The parent goes first: a
  * shell or a git that sees its running child die moves on to its next step, so stopping the children
  * first let a cancelled `sleep 3; touch …` touch anyway. Its children are listed before it is
- * stopped, while they are still its own.
+ * stopped, while they are still its own. An interrupt doesn't cut the wait short: the caller finds it
+ * still set after this returns.
  */
 internal fun endWithChildren(processes: Iterable<Process>) {
     val killed =
@@ -41,10 +41,10 @@ internal fun endWithChildren(processes: Iterable<Process>) {
             children.forEach { it.destroyForcibly() }
             children + process.toHandle()
         }
-    try {
-        // Not a loop on isAlive: nobody has checked that Windows has let go of a process's files once that turns false.
-        CompletableFuture.allOf(*killed.map { it.onExit() }.toTypedArray()).get(END_MILLIS, TimeUnit.MILLISECONDS)
-    } catch (_: TimeoutException) {
-        // Killed already; the system is slow to say so.
-    }
+    // Not a loop on isAlive: nobody has checked that Windows has let go of a process's files once that turns false.
+    // And join(), not get(): an interrupt must not end the wait early. join() sets it again for the caller.
+    CompletableFuture
+        .allOf(*killed.map { it.onExit() }.toTypedArray())
+        .completeOnTimeout(null, END_MILLIS, TimeUnit.MILLISECONDS)
+        .join()
 }
