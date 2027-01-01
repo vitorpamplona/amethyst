@@ -4250,6 +4250,7 @@
     <string name="assistant_card_merge_not_pushed_to">Jums vēl jānosūta uz: %1$s</string>
     <string name="claude_code_permission_repository">Vai atļaut šīs izmaiņas repozitorijā?</string>
     <string name="assistant_card_repository_close">Aizvērt “%1$s” (%2$s)</string>
+    <string name="assistant_card_repository_comment">Komentēt “%1$s” (%2$s)</string>
     <string name="assistant_card_repository_resolve">Atzīmēt “%1$s” kā sapludinātu vai atrisinātu (%2$s)</string>
     <string name="assistant_card_repository_approve">Apstiprināt “%1$s” (%2$s), commit %3$s</string>
     <string name="assistant_card_repository_request_changes">Pieprasīt izmaiņas “%1$s” (%2$s), commit %3$s</string>

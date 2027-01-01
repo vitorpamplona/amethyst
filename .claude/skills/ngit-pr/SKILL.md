@@ -33,7 +33,7 @@ NOSTR_REMOTE=$(git remote -v | awk '/nostr:\/\//     {print $1; exit}')  # may b
 
 **Default to GitHub** unless the task is specifically about a nostr proposal (a gitworkshop link, a `pr/feat/*` branch, "the PRs on the nostr remote"). One remote decides it for you. Revise/merge a PR on **the same path it was created**.
 
-**In an Amethyst workstream** (the desktop's coding agents), neither command set applies: the app's `open_pull_request` tool opens the GitHub PR, or with `via: "nostr"` signs and sends the nostr proposal with the user's Amethyst account, and `merge_pull_request` merges either. `ngit send`, `ngit push` and `amy git pr`/`send` are refused there, since they sign with keys of their own.
+**In an Amethyst workstream** (the desktop's coding agents), neither command set applies: the app's `open_pull_request` tool opens the GitHub PR, or with `via: "nostr"` signs and sends the nostr proposal with the user's Amethyst account, and `merge_pull_request` merges either. `comment_pull_request` comments on either. `gh pr create`, `ngit send`/`push` and `amy git pr`/`send`/`comment`/`review` are refused there; ngit and amy sign with keys of their own.
 
 ## The build gate (both paths, every create, revise and merge)
 

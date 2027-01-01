@@ -4100,6 +4100,7 @@
     <string name="assistant_card_merge_not_pushed_to">Bado unahitaji kusukuma kwa: %1$s</string>
     <string name="claude_code_permission_repository">Ruhusu badiliko hili kwenye hazina?</string>
     <string name="assistant_card_repository_close">Funga “%1$s” (%2$s)</string>
+    <string name="assistant_card_repository_comment">Toa maoni kwenye “%1$s” (%2$s)</string>
     <string name="assistant_card_repository_resolve">Weka alama “%1$s” kuwa imeunganishwa au imetatuliwa (%2$s)</string>
     <string name="assistant_card_repository_approve">Idhinisha “%1$s” (%2$s), kwenye commit %3$s</string>
     <string name="assistant_card_repository_request_changes">Omba mabadiliko kwenye “%1$s” (%2$s), kwenye commit %3$s</string>

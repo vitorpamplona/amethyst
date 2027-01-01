@@ -123,33 +123,45 @@ data class AgentWorkspace(
      * What the agent is told about the workstream: its folder holds one clone per repository and is not
      * a repository itself, so git runs inside them; and what it may publish.
      */
-    val brief: String
-        get() =
-            buildString {
-                appendLine("This folder is a workstream with one clone per repository; it is not a git repository itself. Run git inside the clones:")
-                repos.forEach { repo ->
-                    append("- ${repo.name}/: ${repo.url}, on branch ${repo.branch} (from ${repo.baseBranch})")
-                    pullRequests[repo.name]?.takeIf { it.isOpen }?.let {
-                        append(if (NostrProposalPublisher.isNostr(it.url)) ", its Nostr proposal open: ${it.url}" else ", its pull request open: ${it.url}")
-                    }
-                    placeOf(repo)?.let { append("; ").append(it) }
-                    appendLine()
+    val brief: String get() = brief(hostTools = true)
+
+    /**
+     * What the agent is told about this workstream. Without [hostTools] (an agent whose program
+     * can't reach the app's tools, as Codex in a container) it is told to leave publishing and
+     * the rest to the user, instead of to call tools it doesn't have.
+     */
+    fun brief(hostTools: Boolean): String =
+        buildString {
+            appendLine("This folder is a workstream with one clone per repository; it is not a git repository itself. Run git inside the clones:")
+            repos.forEach { repo ->
+                append("- ${repo.name}/: ${repo.url}, on branch ${repo.branch} (from ${repo.baseBranch})")
+                pullRequests[repo.name]?.takeIf { it.isOpen }?.let {
+                    append(if (NostrProposalPublisher.isNostr(it.url)) ", its Nostr proposal open: ${it.url}" else ", its pull request open: ${it.url}")
                 }
-                if (repos.any { it.nostr != null }) {
-                    appendLine(
-                        "A Nostr repository's proposals are NIP-34 events signed with the user's account in Amethyst: ${PublishToolServer.OPEN} sends them " +
-                            "(a pull request, or patches, as ngit would), and ${MergeToolServer.MERGE} and the repository tools take their nostr:nevent links. " +
-                            "Never send one with ngit, amy or gh: they don't hold the user's key, and gh only reaches GitHub.",
-                    )
-                }
-                appendLine(
-                    "Commit your work on those branches. Open a pull request only when the user asks; but a branch whose pull request " +
-                        "is already open gets your work pushed without waiting to be asked: once, when the whole task is done and every " +
-                        "build, test, subagent and background command you started has finished, not after each step. " +
-                        "Tags, deleting branches and anything on the default branch are the user's, and so is merging: never by command, only with the app's tools, which ask them.",
-                )
-                append(VERIFY)
+                (if (hostTools) placeOf(repo) else null)?.let { append("; ").append(it) }
+                appendLine()
             }
+            if (!hostTools) {
+                appendLine(
+                    "The app's tools (publishing, merging, the repository's actions) don't reach this agent here, so opening, updating, " +
+                        "merging or closing a pull request or Nostr proposal is the user's to do in Amethyst: say what is ready and leave it to them. " +
+                        "Never do it with gh, ngit or amy.",
+                )
+            } else if (repos.any { it.nostr != null }) {
+                appendLine(
+                    "A Nostr repository's proposals are NIP-34 events signed with the user's account in Amethyst: ${PublishToolServer.OPEN} sends them " +
+                        "(a pull request, or patches, as ngit would), and ${MergeToolServer.MERGE} and the repository tools take their nostr:nevent links. " +
+                        "Never send one with ngit, amy or gh: they don't hold the user's key, and gh only reaches GitHub.",
+                )
+            }
+            appendLine(
+                "Commit your work on those branches. Open a pull request only when the user asks; but a branch whose pull request " +
+                    "is already open gets your work pushed without waiting to be asked: once, when the whole task is done and every " +
+                    "build, test, subagent and background command you started has finished, not after each step. " +
+                    "Tags, deleting branches and anything on the default branch are the user's, and so is merging: never by command, only with the app's tools, which ask them.",
+            )
+            append(VERIFY)
+        }
 
     /**
      * Where each clone's own instructions for agents are, for the ones the agent won't load by
@@ -180,7 +192,8 @@ data class AgentWorkspace(
         internal fun placeOf(repo: WorkspaceRepo): String? {
             val nostr = repo.nostr ?: return if (repo.onGitHub) null else "not on GitHub nor a Nostr repository Amethyst knows, so ${PublishToolServer.OPEN} can't publish it: leave that to the user"
             return if (repo.onGitHub) {
-                "on GitHub and also the Nostr repository ${nostr.identifier}: ${PublishToolServer.OPEN} opens a GitHub pull request, or with via \"nostr\" a Nostr proposal; pick the one the user asks for"
+                "on GitHub and also the Nostr repository ${nostr.identifier}: ${PublishToolServer.OPEN} opens a GitHub pull request with via \"github\", " +
+                    "or a Nostr proposal with via \"nostr\"; pass the one the user asked for, and if they didn't say, ask them which before you publish"
             } else {
                 "the Nostr repository ${nostr.identifier} (NIP-34), not on GitHub: ${PublishToolServer.OPEN} sends your work as a Nostr proposal"
             }

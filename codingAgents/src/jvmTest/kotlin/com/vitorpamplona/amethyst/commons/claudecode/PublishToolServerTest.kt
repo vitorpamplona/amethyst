@@ -287,7 +287,11 @@ class PublishToolServerTest {
         val grasp = WorkspaceRepo("https://relay.ngit.dev/npub1x/app.git", "app", "main", "agent/x")
         assertEquals(PublishPlace.GITHUB, PublishPlace.choose(gitHub, null, null).first)
         // On both: GitHub, where it was cloned from, unless the agent asks for Nostr.
-        assertEquals(PublishPlace.GITHUB, PublishPlace.choose(gitHub, nostr, null).first)
+        // On both, nothing is guessed: the agent says which, asking the user if they didn't.
+        val (unsaid, ask) = PublishPlace.choose(gitHub, nostr, null)
+        assertNull(unsaid)
+        assertTrue(ask.orEmpty().contains("via \"nostr\""), ask)
+        assertEquals(PublishPlace.GITHUB, PublishPlace.choose(gitHub, nostr, PublishPlace.GITHUB).first)
         assertEquals(PublishPlace.NOSTR, PublishPlace.choose(gitHub, nostr, PublishPlace.NOSTR).first)
         // Only on Nostr: never gh.
         assertEquals(PublishPlace.NOSTR, PublishPlace.choose(grasp, nostr, null).first)

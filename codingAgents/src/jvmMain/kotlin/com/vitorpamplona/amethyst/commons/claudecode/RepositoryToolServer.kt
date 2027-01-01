@@ -81,6 +81,15 @@ class RepositoryToolServer(
                 "verdict",
             ),
             tool(
+                COMMENT,
+                "Comments on a pull request or issue as the user: on GitHub with their gh, on Nostr (a pull request, patch or issue) " +
+                    "signed with their Amethyst account. The only way to comment here: not amy git comment, which signs with a key of its own.",
+                """"pull_request":{"type":"string","description":"A GitHub pull request's or issue's URL, or a Nostr event's nevent, note or hex id"},""" +
+                    """"body":{"type":"string","description":"The comment, in Markdown"}""",
+                "pull_request",
+                "body",
+            ),
+            tool(
                 CHANGE_BASE,
                 "Changes the branch a GitHub pull request merges into.",
                 """"pull_request":{"type":"string","description":"Its URL"},"base":{"type":"string","description":"The new base branch"}""",
@@ -230,6 +239,12 @@ class RepositoryToolServer(
                 if (gitHub.isPullRequest(reference)) gitHub.review(reference, verdict, body) else nostr.review(reference, verdict, body)
             }
 
+            COMMENT -> {
+                val reference = arguments.needed("pull_request")
+                val body = arguments.needed("body")
+                if (gitHub.isItem(reference)) gitHub.comment(reference, body) else nostr.comment(reference, body)
+            }
+
             CHANGE_BASE -> {
                 gitHub.changeBase(arguments.needed("pull_request"), arguments.needed("base"))
             }
@@ -334,6 +349,7 @@ class RepositoryToolServer(
         const val NAME = "amethyst-repository"
         const val CLOSE = "close_pull_request"
         const val REVIEW = "review_pull_request"
+        const val COMMENT = "comment_pull_request"
         const val CHANGE_BASE = "change_pull_request_base"
         const val RUN_CI = "run_ci"
         const val RELEASE = "create_release"
@@ -349,7 +365,7 @@ class RepositoryToolServer(
 
         /** Added to a session's instructions when the agent has the tools. */
         const val BRIEF =
-            "When the user asks you to close or review a pull request, run CI, publish a release or tag, delete a branch, or create a " +
+            "When the user asks you to close, review or comment on a pull request or issue, run CI, publish a release or tag, delete a branch, or create a " +
                 "repository, call the $NAME tools: the app asks them and does it once they approve. Never unasked, and never with a command."
 
         /** [name] as a branch or tag that is safe in a URL and on a command line; others are left to the user. */

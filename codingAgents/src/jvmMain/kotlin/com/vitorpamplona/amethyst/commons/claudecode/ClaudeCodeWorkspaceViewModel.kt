@@ -315,7 +315,7 @@ class ClaudeCodeWorkspaceViewModel(
                 // The same path the agent's publish takes ([PublishToolServer.OPEN]): the repository's
                 // agent hooks, the checks, the push and gh, one at a time per clone, recorded.
                 val request = PublishRequest(title.trim(), body.trim(), draft, System.currentTimeMillis())
-                when (val outcome = service.openPullRequest(service.workspaceAt(ws.dir) ?: ws, row.status.repo, request, via = PublishPlace.GITHUB)) {
+                when (val outcome = service.openPullRequest(service.workspaceAt(ws.dir) ?: ws, row.status.repo, request, via = PublishPlace.GITHUB.takeIf { row.status.repo.onGitHub })) {
                     is PublishOutcome.Blocked -> {
                         _errors.update { it + (repo to PullRequestError(outcome.reason, outcome.pushed)) }
                         // gh may have failed because the pull request already exists: it shows.

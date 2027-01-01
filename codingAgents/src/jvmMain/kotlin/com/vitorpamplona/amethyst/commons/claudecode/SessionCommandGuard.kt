@@ -241,6 +241,10 @@ object SessionCommandGuard : CommandGuard {
                 USE_MERGE_TOOL
             }
 
+            command == "pr" && sub == "create" -> {
+                GH_USE_PUBLISH_TOOL
+            }
+
             command == "pr" && sub in setOf("review", "close") -> {
                 askFirst("gh pr $sub", if (sub == "close") RepositoryToolServer.CLOSE else RepositoryToolServer.REVIEW)
             }
@@ -336,6 +340,7 @@ object SessionCommandGuard : CommandGuard {
             command in setOf("sync", "release", "nsite", "container", "oci") -> "ngit $command publishes for the repository; that is the user's to do."
             command == "repo" && sub != null && sub != "help" -> askFirst("ngit repo $sub", RepositoryToolServer.ANNOUNCE)
             command == "pr" && sub in setOf("close", "applied") -> askFirst("ngit pr $sub", RepositoryToolServer.CLOSE)
+            command == "pr" && sub == "comment" -> ownKey("ngit pr comment", "ngit", RepositoryToolServer.COMMENT)
             command == "account" && sub == "export" -> "Exporting the user's keys is never the agent's to do."
             else -> null
         }
@@ -350,6 +355,8 @@ object SessionCommandGuard : CommandGuard {
             in AMY_GIT_PROPOSING -> USE_PUBLISH_TOOL
 
             in AMY_GIT_TOOLS -> askFirst("amy git $sub", AMY_GIT_TOOLS.getValue(sub.orEmpty()))
+
+            in AMY_GIT_SIGNING -> ownKey("amy git $sub", "amy", AMY_GIT_SIGNING.getValue(sub.orEmpty()))
 
             // Applying a patch changes the checkout, as `git am` does; telling the repository so is a status.
             "apply" -> if (args.any { it.substringBefore('=') == "--mark-applied" }) askFirst("amy git apply --mark-applied", RepositoryToolServer.CLOSE) else null
@@ -369,7 +376,45 @@ object SessionCommandGuard : CommandGuard {
             "merged" to RepositoryToolServer.CLOSE,
             "resolved" to RepositoryToolServer.CLOSE,
             "close" to RepositoryToolServer.CLOSE,
+            "push-ref" to RepositoryToolServer.SIGN_STATE,
+            "tag" to RepositoryToolServer.TAG,
+            "delete-branch" to RepositoryToolServer.DELETE_BRANCH,
         )
+
+    /**
+     * amy's verbs that sign an event about a repository, a proposal or an issue with amy's own
+     * account: the app's tool that does it with the user's, or null where there is none.
+     */
+    private val AMY_GIT_SIGNING =
+        mapOf(
+            "comment" to RepositoryToolServer.COMMENT,
+            "review" to RepositoryToolServer.REVIEW,
+            "update" to RepositoryToolServer.ANNOUNCE,
+            "label" to null,
+            "rename" to null,
+            "resolve" to null,
+            "unresolve" to null,
+            "cover-note" to null,
+            "issue" to null,
+            "open" to null,
+            "draft" to null,
+            "follow" to null,
+            "unfollow" to null,
+        )
+
+    /** [what] signs with [tool]'s own key; the app's [appTool], if any, signs with the user's account once they approve. */
+    private fun ownKey(
+        what: String,
+        tool: String,
+        appTool: String?,
+    ): String {
+        val head = "$what signs with $tool's own key, not the user's account in Amethyst, so it may not run here."
+        return if (appTool != null) {
+            "$head If the user asked for it, call the $appTool tool, which asks them and signs with their account; without that tool, leave it to them."
+        } else {
+            "$head Leave it to the user, in Amethyst."
+        }
+    }
 
     private val GH_REPO_TOOLS = mapOf("create" to RepositoryToolServer.CREATE, "fork" to RepositoryToolServer.FORK, "sync" to RepositoryToolServer.SYNC_FORK)
 
@@ -384,7 +429,12 @@ object SessionCommandGuard : CommandGuard {
     private val NGIT_PR_PROPOSING = setOf("send", "create", "push", "update")
 
     /** amy's verbs that sign and send a proposal (a pull request, its update, patches, an edit) with amy's own account. */
-    private val AMY_GIT_PROPOSING = setOf("pr", "pr-update", "patch", "send", "edit")
+    private val AMY_GIT_PROPOSING = setOf("pr", "pr-update", "patch", "send", "edit", "translate")
+
+    private const val GH_USE_PUBLISH_TOOL =
+        "gh pr create is not used here. If the user asked you to open a pull request, commit and call the ${PublishToolServer.OPEN} tool: " +
+            "it runs the repository's checks, pushes and opens it on GitHub or Nostr, wherever the repository takes them, and the app keeps track of it. " +
+            "Without that tool, leave it to them."
 
     private const val USE_PUBLISH_TOOL =
         "Proposals are not sent by command here: ngit and amy sign with keys of their own, not the user's account in Amethyst. " +

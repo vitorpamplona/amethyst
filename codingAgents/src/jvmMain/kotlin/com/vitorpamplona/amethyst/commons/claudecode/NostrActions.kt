@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.claudecode
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
 import com.vitorpamplona.amethyst.commons.nip34Git.create.NewGitRepository
 import com.vitorpamplona.amethyst.commons.nip34Git.create.myGraspServers
 import com.vitorpamplona.amethyst.commons.nip34Git.merge.GitMergeLoad
@@ -159,7 +160,7 @@ class NostrActions(
         verdict: String,
         body: String?,
     ): RepositoryAction {
-        if (verdict == "comment") throw ActionRefused("a Nostr review approves or asks for changes. Post a comment instead.")
+        if (verdict == "comment") throw ActionRefused("a Nostr review approves or asks for changes. Post a comment with ${RepositoryToolServer.COMMENT} instead.")
         val session = writer()
         val account = session.account
         val item = openItem(account, reference, issues = false)
@@ -179,6 +180,23 @@ class NostrActions(
             val reviewed = now.note.toEventHint<Event>() ?: throw ActionRefused("the event is gone.")
             account.signAndComputeBroadcast(GitReviewEvent.build(if (approves) GitReviewEvent.Verdict.ACK else GitReviewEvent.Verdict.CHANGES_REQUIRED, body.orEmpty(), reviewed))
             "Signed and sent the review ($verdict) of ${item.event.id}."
+        }
+    }
+
+    /** A NIP-22 comment (kind 1111) on a pull request, patch or issue, signed with the account on screen. */
+    suspend fun comment(
+        reference: String,
+        body: String,
+    ): RepositoryAction {
+        val session = writer()
+        val account = session.account
+        val item = item(account, reference, issues = true)
+        val card = cardOf(phrase(CardKey.REPOSITORY_COMMENT, verbatim(titleOf(item)), verbatim(item.repository.dTag)), signedAs(account), quoted(body))
+        return RepositoryAction(card) {
+            stillOn(session)
+            val target = item.note.toEventHint<Event>() ?: throw ActionRefused("the event is gone.")
+            account.signAndComputeBroadcast(GitTemplates.comment(body, target))
+            "Signed and sent the comment on ${item.event.id}."
         }
     }
 

@@ -4047,6 +4047,7 @@
     <string name="assistant_card_merge_not_pushed_to">Πρέπει ακόμη να κάνετε push σε: %1$s</string>
     <string name="claude_code_permission_repository">Να επιτραπεί αυτή η αλλαγή σε αποθετήριο;</string>
     <string name="assistant_card_repository_close">Κλείσιμο «%1$s» (%2$s)</string>
+    <string name="assistant_card_repository_comment">Σχόλιο στο «%1$s» (%2$s)</string>
     <string name="assistant_card_repository_resolve">Σήμανση «%1$s» ως συγχωνευμένου ή επιλυμένου (%2$s)</string>
     <string name="assistant_card_repository_approve">Έγκριση «%1$s» (%2$s), στο commit %3$s</string>
     <string name="assistant_card_repository_request_changes">Αίτημα αλλαγών στο «%1$s» (%2$s), στο commit %3$s</string>

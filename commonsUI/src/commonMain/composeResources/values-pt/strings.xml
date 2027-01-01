@@ -12518,6 +12518,7 @@
     <string name="assistant_card_merge_not_pushed_to">Você ainda precisa fazer push para: %1$s</string>
     <string name="claude_code_permission_repository">Permitir esta alteração em um repositório?</string>
     <string name="assistant_card_repository_close">Fechar “%1$s” (%2$s)</string>
+    <string name="assistant_card_repository_comment">Comentar em “%1$s” (%2$s)</string>
     <string name="assistant_card_repository_resolve">Marcar “%1$s” como mesclado ou resolvido (%2$s)</string>
     <string name="assistant_card_repository_approve">Aprovar “%1$s” (%2$s), no commit %3$s</string>
     <string name="assistant_card_repository_request_changes">Pedir alterações em “%1$s” (%2$s), no commit %3$s</string>

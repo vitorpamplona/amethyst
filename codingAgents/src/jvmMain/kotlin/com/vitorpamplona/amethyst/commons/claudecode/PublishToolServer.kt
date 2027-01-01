@@ -70,8 +70,8 @@ enum class PublishPlace(
         fun ofUrl(url: String): PublishPlace = if (NostrProposalPublisher.isNostr(url)) NOSTR else GITHUB
 
         /**
-         * Where [repo]'s pull request goes: [wanted] when it can go there, else its own place, the
-         * host it was cloned from (GitHub over Nostr for one on both). The reason when it can't.
+         * Where [repo]'s pull request goes: [wanted] when it can go there, else its own place. One on
+         * both GitHub and Nostr has no default: it must be [wanted]. The reason when it can't go.
          */
         fun choose(
             repo: WorkspaceRepo,
@@ -96,7 +96,14 @@ enum class PublishPlace(
                 }
 
                 null -> {
-                    (if (nostr != null && !repo.onGitHub) NOSTR else GITHUB) to null
+                    when {
+                        nostr == null -> GITHUB to null
+
+                        !repo.onGitHub -> NOSTR to null
+
+                        // Either could be what the user meant: a guess would publish in the wrong place.
+                        else -> null to "${repo.name} is on GitHub and also the Nostr repository ${nostr.identifier}. Call again with via \"github\" or via \"nostr\", the one the user asked for; if they didn't say, ask them which."
+                    }
                 }
             }
     }
@@ -139,7 +146,7 @@ class PublishToolServer(
                     """"title":{"type":"string","description":"The pull request's title"},""" +
                     """"body":{"type":"string","description":"What changed and why, and how it was tested, in Markdown"},""" +
                     """"draft":{"type":"boolean","description":"Open it as a draft (GitHub only). Leave it out unless the user asked for a draft"},""" +
-                    """"via":{"type":"string","enum":["github","nostr"],"description":"Where to open it, for a repository on both GitHub and Nostr. Leave it out for the repository's own place, which the workstream's brief names, unless the user said where"}},""" +
+                    """"via":{"type":"string","enum":["github","nostr"],"description":"Where to open it. Required for a repository on both GitHub and Nostr: the one the user asked for, or ask them. Leave it out for one that is only on one of them"}},""" +
                     """"required":["title"]}""",
             ).jsonObject
 
@@ -172,7 +179,16 @@ class PublishToolServer(
         arguments: JsonObject,
     ): HostToolResult {
         if (tool != REQUEST && tool != OPEN) return HostToolResult("No tool named $tool", isError = true)
-        val workspace = workspaceOf(folder) ?: return HostToolResult("This folder is not a workstream: there is nothing to publish from here.", isError = true)
+        val workspace =
+            workspaceOf(folder)
+                ?: return HostToolResult("This folder is neither a workstream nor a Nostr repository's checkout on a branch: there is nothing to publish from here.", isError = true)
+        if (tool == REQUEST && workspace.id.startsWith(NostrCheckouts.ID_PREFIX)) {
+            return HostToolResult(
+                "A checkout outside the workstreams has no Pull requests screen to hold a request. If the user asked to publish, call $OPEN; " +
+                    "if they want to look first, tell them the branch is ready for the Propose screen.",
+                isError = true,
+            )
+        }
         val title = arguments.string("title")?.trim().orEmpty()
         if (title.isEmpty()) return HostToolResult("Give the pull request a title.", isError = true)
         val wanted =

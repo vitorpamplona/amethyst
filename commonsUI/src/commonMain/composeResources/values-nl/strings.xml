@@ -11359,6 +11359,7 @@
     <string name="assistant_card_merge_not_pushed_to">Je moet nog pushen naar: %1$s</string>
     <string name="claude_code_permission_repository">Deze wijziging in een repository toestaan?</string>
     <string name="assistant_card_repository_close">“%1$s” sluiten (%2$s)</string>
+    <string name="assistant_card_repository_comment">Reageren op “%1$s” (%2$s)</string>
     <string name="assistant_card_repository_resolve">“%1$s” als gemerged of opgelost markeren (%2$s)</string>
     <string name="assistant_card_repository_approve">“%1$s” goedkeuren (%2$s), op commit %3$s</string>
     <string name="assistant_card_repository_request_changes">Wijzigingen vragen voor “%1$s” (%2$s), op commit %3$s</string>

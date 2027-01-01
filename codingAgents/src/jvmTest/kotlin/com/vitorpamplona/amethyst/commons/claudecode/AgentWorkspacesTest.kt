@@ -746,6 +746,11 @@ class AgentWorkspacesTest {
         assertTrue(onlyNostr.contains("Never send one with ngit, amy or gh"), onlyNostr)
         val open = AgentWorkspace("w", "W", "/w", listOf(WorkspaceRepo("https://relay.ngit.dev/npub1x/app.git", "app", "main", "agent/w", nostr)), 0, pullRequests = mapOf("app" to SavedPullRequest("nostr:nevent1abc", "OPEN"))).brief
         assertTrue(open.contains("its Nostr proposal open: nostr:nevent1abc"), open)
+        // An agent the app's tools don't reach (Codex in a container) is never told to call them.
+        val noTools = AgentWorkspace("w", "W", "/w", listOf(WorkspaceRepo("https://github.com/o/app.git", "app", "main", "agent/w", nostr)), 0).brief(hostTools = false)
+        assertFalse(noTools.contains(PublishToolServer.OPEN), noTools)
+        assertFalse(noTools.contains("via \""), noTools)
+        assertTrue(noTools.contains("the user's to do in Amethyst"), noTools)
     }
 
     @Test

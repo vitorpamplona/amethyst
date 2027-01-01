@@ -69,6 +69,7 @@ class RepositoryToolServerTest {
         val path = args.getOrNull(1).orEmpty()
         return when {
             args.take(2) == listOf("pr", "view") -> ok("""{"state":"$prState","title":"Fix it","baseRefName":"main","headRefOid":"$prHead"}""")
+            args.take(2) == listOf("issue", "view") -> ok("""{"title":"It crashes"}""")
             args.take(2) == listOf("pr", "list") -> ok(pullsOf[args[args.indexOf("open") + 1]].orEmpty())
             args.take(2) == listOf("run", "view") -> ok("""{"status":"$runStatus","workflowName":"CI","headBranch":"fix"}""")
             args[0] != "api" || "-X" in args -> ok("")
@@ -120,6 +121,12 @@ class RepositoryToolServerTest {
                 """{"pull_request":"$pull","verdict":"approve","body":"@lgtm"}""",
                 listOf("api", "-X", "POST", "repos/o/app/pulls/7/reviews", "-f", "commit_id=$head", "-f", "event=APPROVE", "-f", "body=@lgtm"),
             ),
+            Triple(RepositoryToolServer.COMMENT, """{"pull_request":"$pull","body":"-looks good"}""", listOf("pr", "comment", pull, "--body=-looks good")),
+            Triple(
+                RepositoryToolServer.COMMENT,
+                """{"pull_request":"https://github.com/o/app/issues/3/","body":"on it"}""",
+                listOf("issue", "comment", "https://github.com/o/app/issues/3", "--body=on it"),
+            ),
             Triple(RepositoryToolServer.CHANGE_BASE, """{"pull_request":"$pull","base":"release"}""", listOf("pr", "edit", pull, "--base", "release")),
             Triple(RepositoryToolServer.RUN_CI, """{"action":"rerun_failed","run":"https://github.com/o/app/actions/runs/9/job/1"}""", listOf("run", "rerun", "9", "--failed", "-R", "o/app")),
             Triple(
@@ -163,6 +170,15 @@ class RepositoryToolServerTest {
             assertEquals(2, cards.size)
         }
         assertEquals("CLOSED", closed.single().state)
+    }
+
+    @Test
+    fun aCommentOnANostrProposalNeverReachesGh() {
+        // Signed with the user's Amethyst account: with none signed in, nothing is sent anywhere.
+        val refused = call(RepositoryToolServer.COMMENT, """{"pull_request":"nostr:nevent1qqswcz7nh058hcfry0w5aknyuzh6h6e822z29mu808h4u6zvwpy5uzg2ewre9","body":"hi"}""")
+        assertTrue(refused.isError, refused.text)
+        assertTrue(calls.isEmpty(), "$calls")
+        assertTrue(cards.isEmpty())
     }
 
     @Test

@@ -3984,6 +3984,7 @@
     <string name="assistant_card_merge_not_pushed_to">您仍需自行推送到：%1$s</string>
     <string name="claude_code_permission_repository">允許對儲存庫進行此變更？</string>
     <string name="assistant_card_repository_close">關閉「%1$s」（%2$s）</string>
+    <string name="assistant_card_repository_comment">留言於「%1$s」（%2$s）</string>
     <string name="assistant_card_repository_resolve">將「%1$s」標記為已合併或已解決（%2$s）</string>
     <string name="assistant_card_repository_approve">核准「%1$s」（%2$s），提交 %3$s</string>
     <string name="assistant_card_repository_request_changes">要求修改「%1$s」（%2$s），提交 %3$s</string>

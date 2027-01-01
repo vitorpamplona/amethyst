@@ -1441,26 +1441,30 @@ class ClaudeCodeService(
         folderKnown: Boolean = true,
         notesOf: (tool: String, result: String) -> List<Note> = { _, _ -> emptyList() },
     ): ClaudeChat {
-        // In a workstream, an agent that takes the app's tools can ask the user to publish its work.
-        val publish = if (agent.capabilities.hostTools && agentWorkspaces.isInWorkstreams(cwd)) publishTool(key, cwd) else null
-        // ...and ask for another repository, which the app asks the user about each time.
+        // The app's tools, when they reach the agent: not Codex's in a container, served where it can't reach.
+        val hostTools = agent.capabilities.hostTools && (agent.capabilities.hostToolsInContainer || agentWorkspaces.of(cwd)?.container == null)
+        // In a workstream, an agent that takes the app's tools can ask the user to publish its work;
+        // in a Nostr repository's own checkout too, its proposals signed with the user's account ([NostrCheckouts]).
+        val inWorkstreams = agentWorkspaces.isInWorkstreams(cwd)
+        val publish = if (hostTools && (inWorkstreams || (kind == ChatKind.CODE && NostrCheckouts.mayBe(cwd)))) publishTool(key, cwd) else null
+        // ...and, in a workstream, ask for another repository, which the app asks the user about each time.
         val workstreamTools =
-            if (publish != null) WorkstreamToolServer(cwd, { dir -> workspaceOf(dir.path) ?: agentWorkspaces.of(dir) }, confirmIn(key), ::addRepository) else null
+            if (publish != null && inWorkstreams) WorkstreamToolServer(cwd, { dir -> workspaceOf(dir.path) ?: agentWorkspaces.of(dir) }, confirmIn(key), ::addRepository) else null
         // Merging is blocked in guarded sessions' own commands: the app does it, and asks the user itself.
-        val merge = if (kind == ChatKind.CODE && agent.capabilities.hostTools) mergeTool(key) else null
+        val merge = if (kind == ChatKind.CODE && hostTools) mergeTool(key) else null
         // So are closing, releasing, deleting a branch and the like: the same way, each with the user's yes.
         val repository = if (merge != null) repositoryTool(key) else null
         // A review or triage session hands its draft back for the user to sign or post, never publishing it.
         val itemOf = { workspaceOf(cwd.path)?.item ?: pendingItems[cwd.absoluteFile.normalize().path] ?: pendingItems[cwd.absolutePath] }
         val review =
-            if (kind == ChatKind.CODE && agent.capabilities.hostTools && itemOf()?.role.let { it == GitAgentRole.REVIEW || it == GitAgentRole.TRIAGE }) {
+            if (kind == ChatKind.CODE && hostTools && itemOf()?.role.let { it == GitAgentRole.REVIEW || it == GitAgentRole.TRIAGE }) {
                 ReviewToolServer(item = itemOf, commit = { null }, agentName = agent.shortName, sessionKey = { key }, onReview = GitAgentReviews::put)
             } else {
                 null
             }
         // With an Android SDK or Xcode here, a coding agent can drive the device panel's emulator, phone or simulator.
         val device =
-            if (kind == ChatKind.CODE && agent.capabilities.hostTools && deviceTools) {
+            if (kind == ChatKind.CODE && hostTools && deviceTools) {
                 DeviceToolServer(Devices.shared, Devices.runners, owner = { deviceOwner(key, cwd.path) }, ownerLabel = { deviceOwnerLabel(key, cwd.path) }, folder = cwd)
             } else {
                 null
@@ -1510,14 +1514,14 @@ class ClaudeCodeService(
                     val workspace =
                         agentWorkspaces.of(dir)?.let { ws ->
                             listOfNotNull(
-                                withNostrLinks(ws).brief,
+                                withNostrLinks(ws).brief(hostTools = publish != null),
                                 // Claude Code loads a clone's CLAUDE.md, the clones being folders of its session ([ClaudeChat]).
                                 ws.instructionsBrief(loadsClaudeMd = agent.id == ClaudeBackend.ID),
                                 publish?.let { PublishToolServer.BRIEF },
                                 workstreamTools?.let { WorkstreamToolServer.BRIEF },
                                 ws.item?.let(GitItemBriefs::brief),
                             ).joinToString("\n")
-                        }
+                        } ?: publish?.let { NostrCheckouts.workspace(dir) }?.let { listOf(NostrCheckouts.brief(it), PublishToolServer.BRIEF).joinToString("\n") }
                     listOfNotNull(workspace, merge?.let { MergeToolServer.BRIEF }, repository?.let { RepositoryToolServer.BRIEF }, device?.let { DeviceToolServer.BRIEF }).joinToString("\n").ifEmpty { null }
                 },
                 folderKnown = folderKnown,
@@ -1588,7 +1592,7 @@ class ClaudeCodeService(
         cwd: File,
     ) = PublishToolServer(
         folder = cwd,
-        workspaceOf = { dir -> workspaceOf(dir.path) ?: agentWorkspaces.of(dir) },
+        workspaceOf = { dir -> workspaceOf(dir.path) ?: agentWorkspaces.of(dir) ?: NostrCheckouts.workspace(dir) },
         status = { agentWorkspaces.status(it) },
         request = { workspace, repo, request ->
             recordPublishRequest(workspace.id, repo.name, request)

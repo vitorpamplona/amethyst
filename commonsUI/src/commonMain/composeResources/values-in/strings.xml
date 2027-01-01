@@ -4054,6 +4054,7 @@
     <string name="assistant_card_merge_not_pushed_to">Anda masih harus push ke: %1$s</string>
     <string name="claude_code_permission_repository">Izinkan perubahan ini pada repositori?</string>
     <string name="assistant_card_repository_close">Tutup “%1$s” (%2$s)</string>
+    <string name="assistant_card_repository_comment">Komentari “%1$s” (%2$s)</string>
     <string name="assistant_card_repository_resolve">Tandai “%1$s” sebagai sudah digabung atau selesai (%2$s)</string>
     <string name="assistant_card_repository_approve">Setujui “%1$s” (%2$s), pada commit %3$s</string>
     <string name="assistant_card_repository_request_changes">Minta perubahan pada “%1$s” (%2$s), pada commit %3$s</string>

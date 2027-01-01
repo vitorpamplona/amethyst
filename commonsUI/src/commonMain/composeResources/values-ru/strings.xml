@@ -12291,6 +12291,7 @@
     <string name="assistant_card_merge_not_pushed_to">Вам ещё нужно отправить изменения в: %1$s</string>
     <string name="claude_code_permission_repository">Разрешить это изменение в репозитории?</string>
     <string name="assistant_card_repository_close">Закрыть «%1$s» (%2$s)</string>
+    <string name="assistant_card_repository_comment">Прокомментировать «%1$s» (%2$s)</string>
     <string name="assistant_card_repository_resolve">Отметить «%1$s» как слитое или решённое (%2$s)</string>
     <string name="assistant_card_repository_approve">Одобрить «%1$s» (%2$s), коммит %3$s</string>
     <string name="assistant_card_repository_request_changes">Запросить изменения в «%1$s» (%2$s), коммит %3$s</string>

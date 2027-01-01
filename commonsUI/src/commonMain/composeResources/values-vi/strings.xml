@@ -4014,6 +4014,7 @@
     <string name="assistant_card_merge_not_pushed_to">Bạn vẫn cần đẩy lên: %1$s</string>
     <string name="claude_code_permission_repository">Cho phép thay đổi này trong một kho?</string>
     <string name="assistant_card_repository_close">Đóng “%1$s” (%2$s)</string>
+    <string name="assistant_card_repository_comment">Bình luận về “%1$s” (%2$s)</string>
     <string name="assistant_card_repository_resolve">Đánh dấu “%1$s” là đã hợp nhất hoặc đã giải quyết (%2$s)</string>
     <string name="assistant_card_repository_approve">Phê duyệt “%1$s” (%2$s), tại commit %3$s</string>
     <string name="assistant_card_repository_request_changes">Yêu cầu thay đổi “%1$s” (%2$s), tại commit %3$s</string>

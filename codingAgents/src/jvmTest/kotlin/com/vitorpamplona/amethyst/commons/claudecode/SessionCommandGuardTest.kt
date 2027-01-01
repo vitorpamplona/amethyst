@@ -100,9 +100,8 @@ class SessionCommandGuardTest {
         )
 
     @Test
-    fun ghCommandsThatOpenAndReadPullRequestsGo() =
+    fun ghCommandsThatReadAndCommentOnPullRequestsGo() =
         allowed(
-            "gh pr create --title x --body y",
             "gh pr view 1 --comments",
             "gh pr edit 1 --title x --body y",
             "gh pr checks 1",
@@ -141,8 +140,8 @@ class SessionCommandGuardTest {
         allowed(
             "git commit -m 'never run `gh pr merge 1`'",
             "git commit -m 'or $(gh pr merge 1)'",
-            "gh pr create --title x --body \"$(cat <<'EOF'\nDon't run `gh pr merge` here (it's the user's).\nEOF\n)\"",
-            "gh pr create --title x --body \"$(cat <<\"EOF\"\nthen $(gh pr merge 1)\nEOF\n)\"",
+            "gh pr comment 1 --body \"$(cat <<'EOF'\nDon't run `gh pr merge` here (it's the user's).\nEOF\n)\"",
+            "gh pr comment 1 --body \"$(cat <<\"EOF\"\nthen $(gh pr merge 1)\nEOF\n)\"",
             "cat > notes.md <<EOF\n# Notes\ngh pr merge 1\ngit push --no-verify\nEOF",
             "cat > notes.md <<-'EOF'\n\tgh pr merge 1\n\tEOF\necho done",
             "grep x <<< \"\$v\"",
@@ -221,9 +220,37 @@ class SessionCommandGuardTest {
             "amy git send",
             "amy git patch app",
             "amy git edit app --path a --text b --message c",
+            "amy git translate pt-rBR key=texto",
+            "gh pr create --title x --body y",
+            "gh -R o/r pr create --fill",
         ).forEach {
             assertTrue(PublishToolServer.OPEN in SessionCommandGuard.refusal(it).orEmpty(), it)
         }
+    }
+
+    @Test
+    fun whatAmyOrNgitSignsWithItsOwnKeyIsRefused() {
+        mapOf(
+            "amy git comment abc hi" to RepositoryToolServer.COMMENT,
+            "ngit pr comment abc --body hi" to RepositoryToolServer.COMMENT,
+            "amy git review abc --approve" to RepositoryToolServer.REVIEW,
+            "amy git tag app v1 abc" to RepositoryToolServer.TAG,
+            "amy git delete-branch app x" to RepositoryToolServer.DELETE_BRANCH,
+            "amy git push-ref app main abc" to RepositoryToolServer.SIGN_STATE,
+        ).forEach { (command, tool) ->
+            assertTrue(tool in SessionCommandGuard.refusal(command).orEmpty(), command)
+        }
+        refused(
+            "amy git label abc bug",
+            "amy git resolve abc",
+            "amy git unresolve abc",
+            "amy git rename abc --subject x",
+            "amy git cover-note abc hi",
+            "amy git issue app --subject x",
+            "amy git open abc",
+            "amy git draft abc",
+            "amy git follow app",
+        )
     }
 
     @Test
@@ -262,10 +289,9 @@ class SessionCommandGuardTest {
         )
 
     @Test
-    fun amyReadsAndProposalsGo() =
+    fun amyReadsGo() =
         allowed(
             "amy git prs naddr1x",
-            "amy git comment abc hi",
             "amy --account merge git thread abc",
             "amy git clone npub1x/app",
             "amy git --json fetch",
@@ -273,13 +299,15 @@ class SessionCommandGuardTest {
             "amy git status",
             "amy git download app README.md",
             "amy git apply abc --check",
+            "amy git thread abc",
+            "amy git issues app",
+            "amy git diff abc",
         )
 
     @Test
-    fun ngitReadsAndCommentsGo() =
+    fun ngitReadsGo() =
         allowed(
             "ngit pr list --json",
             "ngit pr view abc --comments",
-            "ngit pr comment abc --body hi",
         )
 }

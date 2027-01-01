@@ -278,6 +278,12 @@ data class AgentCapabilities(
     val archive: Boolean = false,
     /** A small, fast model for one-line side questions (naming a workstream); null for the agent's default. */
     val quickModel: String? = null,
+    /**
+     * Whether [hostTools] reach the agent in a container too. False for one that serves them
+     * over loopback, which a container can't reach: there the app offers it none, and its brief
+     * names none.
+     */
+    val hostToolsInContainer: Boolean = true,
 )
 
 /** One coding agent the user installed: its sessions, and how to start it. */

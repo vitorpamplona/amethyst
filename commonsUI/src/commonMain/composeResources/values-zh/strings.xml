@@ -10931,6 +10931,7 @@
     <string name="assistant_card_merge_not_pushed_to">您仍需自行推送到：%1$s</string>
     <string name="claude_code_permission_repository">允许对仓库进行此更改？</string>
     <string name="assistant_card_repository_close">关闭“%1$s”（%2$s）</string>
+    <string name="assistant_card_repository_comment">评论“%1$s”（%2$s）</string>
     <string name="assistant_card_repository_resolve">将“%1$s”标记为已合并或已解决（%2$s）</string>
     <string name="assistant_card_repository_approve">批准“%1$s”（%2$s），提交 %3$s</string>
     <string name="assistant_card_repository_request_changes">要求修改“%1$s”（%2$s），提交 %3$s</string>

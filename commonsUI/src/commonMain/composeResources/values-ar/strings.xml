@@ -4651,6 +4651,7 @@
     <string name="assistant_card_merge_not_pushed_to">لا يزال عليك الدفع إلى: %1$s</string>
     <string name="claude_code_permission_repository">السماح بهذا التغيير في مستودع؟</string>
     <string name="assistant_card_repository_close">إغلاق «%1$s» (%2$s)</string>
+    <string name="assistant_card_repository_comment">التعليق على «%1$s» (%2$s)</string>
     <string name="assistant_card_repository_resolve">وضع علامة «مدمج أو محلول» على «%1$s» (%2$s)</string>
     <string name="assistant_card_repository_approve">الموافقة على «%1$s» (%2$s)، عند الإيداع %3$s</string>
     <string name="assistant_card_repository_request_changes">طلب تغييرات على «%1$s» (%2$s)، عند الإيداع %3$s</string>

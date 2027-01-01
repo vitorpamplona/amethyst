@@ -11359,6 +11359,7 @@
     <string name="assistant_card_merge_not_pushed_to">Vous devez encore pousser vers : %1$s</string>
     <string name="claude_code_permission_repository">Autoriser cette modification d’un dépôt ?</string>
     <string name="assistant_card_repository_close">Fermer « %1$s » (%2$s)</string>
+    <string name="assistant_card_repository_comment">Commenter « %1$s » (%2$s)</string>
     <string name="assistant_card_repository_resolve">Marquer « %1$s » comme fusionné ou résolu (%2$s)</string>
     <string name="assistant_card_repository_approve">Approuver « %1$s » (%2$s), au commit %3$s</string>
     <string name="assistant_card_repository_request_changes">Demander des modifications sur « %1$s » (%2$s), au commit %3$s</string>

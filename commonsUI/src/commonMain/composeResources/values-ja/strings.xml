@@ -10894,6 +10894,7 @@
     <string name="assistant_card_merge_not_pushed_to">次へのプッシュはご自身で行う必要があります: %1$s</string>
     <string name="claude_code_permission_repository">リポジトリへのこの変更を許可しますか？</string>
     <string name="assistant_card_repository_close">「%1$s」を閉じる（%2$s）</string>
+    <string name="assistant_card_repository_comment">「%1$s」にコメント（%2$s）</string>
     <string name="assistant_card_repository_resolve">「%1$s」をマージ済みまたは解決済みにする（%2$s）</string>
     <string name="assistant_card_repository_approve">「%1$s」を承認（%2$s）、コミット %3$s</string>
     <string name="assistant_card_repository_request_changes">「%1$s」に変更を依頼（%2$s）、コミット %3$s</string>
