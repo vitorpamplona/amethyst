@@ -117,7 +117,7 @@ class ShopAccountTest {
                     account.signer.sign<Event>(1_700_000_000L + n, ClassifiedsEvent.KIND, arrayOf(arrayOf("d", "item$n"), arrayOf("title", "Item $n"), arrayOf("price", "1", "USD")), "")
                 }
             val relay =
-                // Empty until the account has read its relay list on another thread.
+                // Empty until the account has worked out its relays (here the defaults) on another thread.
                 account.outboxRelays.flow
                     .first { it.isNotEmpty() }
                     .first()
