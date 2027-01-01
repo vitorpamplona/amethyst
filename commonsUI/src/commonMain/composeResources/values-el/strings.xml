@@ -13568,8 +13568,6 @@
     <string name="market_shop_offline">Δεν ήταν δυνατή η σύνδεση με τα relay σας. Μέρος του καταστήματός σας μπορεί να λείπει.</string>
     <string name="market_orders">Παραγγελίες</string>
     <string name="market_orders_help">Ό,τι σας παρήγγειλαν οι αγοραστές</string>
-    <string name="market_orders_in_messages">Οι αγοραστές στέλνουν τις παραγγελίες τους ως ιδιωτικά μηνύματα.</string>
-    <string name="market_open_messages">Άνοιγμα μηνυμάτων</string>
     <string name="market_shipping_options">Τρόποι αποστολής</string>
     <string name="market_shipping_options_help">Ρυθμίστε τους μία φορά και μετά προσθέστε τους στα προϊόντα σας</string>
     <string name="market_shipping_name">Όνομα</string>
@@ -14126,6 +14124,7 @@
     <string name="market_pay_unclear_help">Το πορτοφόλι δεν απάντησε για αυτά τα %1$s. Δείτε το ιστορικό του πριν πληρώσετε ξανά.</string>
     <string name="market_pay_check_again">Νέος έλεγχος</string>
     <string name="market_pay_check_again_one_wallet">Ο έλεγχος ρωτά μόνο εκείνο το πορτοφόλι, για το ίδιο τιμολόγιο, που μπορεί να πληρωθεί μόνο μία φορά.</string>
+    <string name="market_pay_check_again_may_pay">Αν δεν έχει πληρωθεί ακόμα, το πορτοφόλι μπορεί να το πληρώσει τώρα.</string>
     <string name="market_pay_unclear_in_wallet">Το %1$s δεν ανέφερε αν πληρώθηκαν αυτά τα %2$s. Δείτε το ιστορικό του πριν πληρώσετε ξανά.</string>
     <string name="market_pay_unclear_wallet_gone">Το πορτοφόλι που μπορεί να πλήρωσε αυτά τα %1$s δεν είναι πια συνδεδεμένο εδώ. Δείτε το ιστορικό του πριν πληρώσετε ξανά.</string>
     <string name="market_pay_unclear_elsewhere">Ανοίξατε αυτή την πληρωμή και σε άλλο πορτοφόλι. Ελέγξτε και εκεί.</string>

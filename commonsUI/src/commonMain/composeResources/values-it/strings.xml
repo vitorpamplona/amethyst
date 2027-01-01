@@ -13581,8 +13581,6 @@
     <string name="market_shop_offline">Impossibile raggiungere i tuoi relay. Parte del tuo negozio potrebbe mancare.</string>
     <string name="market_orders">Ordini</string>
     <string name="market_orders_help">Ciò che gli acquirenti ti hanno ordinato</string>
-    <string name="market_orders_in_messages">Gli acquirenti inviano gli ordini come messaggi privati.</string>
-    <string name="market_open_messages">Apri messaggi</string>
     <string name="market_shipping_options">Opzioni di spedizione</string>
     <string name="market_shipping_options_help">Configurale una volta, poi aggiungile ai tuoi prodotti</string>
     <string name="market_shipping_name">Nome</string>
@@ -14139,6 +14137,7 @@
     <string name="market_pay_unclear_help">Il portafoglio non ha risposto riguardo a questi %1$s. Guarda la sua cronologia prima di pagare di nuovo.</string>
     <string name="market_pay_check_again">Controlla di nuovo</string>
     <string name="market_pay_check_again_one_wallet">Il controllo interroga solo quel portafoglio, sulla stessa fattura, che può essere pagata una sola volta.</string>
+    <string name="market_pay_check_again_may_pay">Se non è ancora stata pagata, il portafoglio potrebbe pagarla ora.</string>
     <string name="market_pay_unclear_in_wallet">%1$s non ha detto se questi %2$s sono stati pagati. Guarda la sua cronologia prima di pagare di nuovo.</string>
     <string name="market_pay_unclear_wallet_gone">Il portafoglio che potrebbe aver pagato questi %1$s non è più collegato qui. Guarda la sua cronologia prima di pagare di nuovo.</string>
     <string name="market_pay_unclear_elsewhere">Hai aperto questo pagamento anche in un altro portafoglio. Guarda anche lì.</string>

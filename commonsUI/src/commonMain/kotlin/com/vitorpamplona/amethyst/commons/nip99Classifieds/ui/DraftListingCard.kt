@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -54,16 +55,17 @@ import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 
 /**
  * The product a message being written links to, above its text: the text has only the link. The
- * link stays in [text] and goes out with it; the button takes it out through [onTextChange].
+ * link stays in [text] (read here, so that the caller is not redrawn at every key) and goes out with it; the button takes it out through [onTextChange].
  */
 @Composable
 fun DraftListingCard(
-    text: String,
+    text: () -> String,
     accountViewModel: AccountViewModel,
     onTextChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val link = remember(text) { listingLinkIn(text) } ?: return
+    val found by remember { derivedStateOf { listingLinkIn(text()) } }
+    val link = found ?: return
     val note = remember(link.address) { accountViewModel.getOrCreateAddressableNote(link.address) }
     val listing by observeNoteEvent<ClassifiedsEvent>(note, accountViewModel)
     val product = listing ?: return
@@ -81,7 +83,7 @@ fun DraftListingCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            IconButton(onClick = { onTextChange(withoutListingLink(text, link)) }, modifier = Modifier.size(48.dp)) {
+            IconButton(onClick = { onTextChange(withoutListingLink(text(), link)) }, modifier = Modifier.size(48.dp)) {
                 Icon(MaterialSymbols.Close, contentDescription = stringRes(Res.string.market_draft_product_remove), modifier = Modifier.size(20.dp))
             }
         }

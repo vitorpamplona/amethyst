@@ -106,7 +106,8 @@ fun makeMarketHistoryFilters(
 ): List<RelayBasedFilter> {
     val topics =
         filters.categories
-            .flatMap { it.relayTags }
+            .map { it.relayTags }
+            .inTurns()
             .distinct()
             .take(MAX_TOPICS)
     val everything =
@@ -131,6 +132,9 @@ fun makeMarketHistoryFilters(
         }
     return matches + everything
 }
+
+/** The first of every list, then the second of every list: when not all fit, no category is left out. */
+private fun List<List<String>>.inTurns(): List<String> = (0 until (maxOfOrNull { it.size } ?: 0)).flatMap { turn -> mapNotNull { it.getOrNull(turn) } }
 
 /** The most values relays take in one `t`. */
 private const val MAX_TOPICS = 100
@@ -161,8 +165,9 @@ private fun questionOf(selection: IFeedTopNavPerRelayFilterSet): List<Question>?
             listOfNotNull(byTag("t", selection.set.values.flatMapTo(HashSet()) { it.hashtags }))
         }
 
+        // Where the reader is stays between them and their own relays.
         is LocationTopNavPerRelayFilterSet -> {
-            listOfNotNull(byTag("g", selection.set.values.flatMapTo(HashSet()) { it.geotags }))
+            null
         }
 
         is AllFollowsTopNavPerRelayFilterSet -> {

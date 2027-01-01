@@ -149,6 +149,39 @@ class MarketViewTest {
     }
 
     @Test
+    fun aProductFoundByAChoiceIsOrderedByWhatThatChoiceCosts() {
+        fun choice(
+            d: String,
+            of: String,
+            vararg price: String,
+        ) = listing(d, arrayOf("type", "variation", "physical"), arrayOf("a", "30402:$seller:$of"), price = arrayOf("price", *price))
+
+        val variable = arrayOf("type", "variable", "physical")
+        listing("dollars", variable, price = arrayOf("price", "100", "USD"))
+        choice("dollars-1", "dollars", "50000", "SATS")
+        choice("dollars-2", "dollars", "70000", "SATS")
+        listing("low", price = arrayOf("price", "2000", "SATS"))
+        listing("mid", price = arrayOf("price", "60000", "SATS"))
+        assertEquals(listOf("low", "dollars", "mid"), view(prices("SATS")).ds())
+        assertEquals(listOf("dollars", "mid", "low"), view(prices("SATS").copy(sort = MarketSort.PRICIEST)).ds())
+    }
+
+    @Test
+    fun aSoldOutChoiceDoesNotHideTheOthersWhenTheirProductIsNotLoaded() {
+        fun size(
+            d: String,
+            at: Long,
+            stock: String,
+        ) = listing(d, arrayOf("type", "variation", "physical"), arrayOf("a", "30402:$seller:shirt"), arrayOf("stock", stock), at = at)
+
+        size("small", 1_700_000_000L, "3")
+        size("large", 1_700_000_900L, "0")
+        assertEquals(listOf("small"), view().ds())
+        size("small", 1_700_000_950L, "0")
+        assertEquals(emptyList(), view().ds())
+    }
+
+    @Test
     fun soldIsHiddenUntilAskedFor() {
         listing("mug")
         listing("lamp", arrayOf("status", "sold"))

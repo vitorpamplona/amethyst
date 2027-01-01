@@ -14660,8 +14660,6 @@
     <string name="market_shop_offline">Tvojih relejev ni bilo mogoče doseči. Del trgovine morda manjka.</string>
     <string name="market_orders">Naročila</string>
     <string name="market_orders_help">Kar so kupci naročili pri tebi</string>
-    <string name="market_orders_in_messages">Kupci pošiljajo naročila kot zasebna sporočila.</string>
-    <string name="market_open_messages">Odpri sporočila</string>
     <string name="market_shipping_options">Načini dostave</string>
     <string name="market_shipping_options_help">Nastavi jih enkrat, nato jih dodaj izdelkom</string>
     <string name="market_shipping_name">Ime</string>
@@ -15254,6 +15252,7 @@
     <string name="market_pay_unclear_help">Denarnica ni odgovorila glede teh %1$s. Preden plačaš znova, preveri njeno zgodovino.</string>
     <string name="market_pay_check_again">Preveri znova</string>
     <string name="market_pay_check_again_one_wallet">Preverjanje vpraša le to denarnico o istem računu, ki ga je mogoče plačati samo enkrat.</string>
+    <string name="market_pay_check_again_may_pay">Če še ni bil plačan, ga lahko denarnica plača zdaj.</string>
     <string name="market_pay_unclear_in_wallet">%1$s ne pove, ali je bilo teh %2$s plačanih. Preden plačaš znova, preveri njeno zgodovino.</string>
     <string name="market_pay_unclear_wallet_gone">Denarnica, ki je morda plačala teh %1$s, tu ni več povezana. Preden plačaš znova, preveri njeno zgodovino.</string>
     <string name="market_pay_unclear_elsewhere">To plačilo si odprl tudi v drugi denarnici. Poglej še tam.</string>

@@ -78,6 +78,8 @@ sealed interface PayOrderStage {
     /** Open in another wallet: only the buyer knows how it went. */
     data class Elsewhere(
         val payment: PaymentElsewhere,
+        /** Whether the seller still waits for it: otherwise it is only asked about, and not shown to be paid. */
+        val check: BegunPaymentCheck = BegunPaymentCheck(),
     ) : PayOrderStage
 
     /** It may have gone through: never an offer to pay. */
@@ -87,6 +89,8 @@ sealed interface PayOrderStage {
         val isEcashLost: Boolean = false,
         /** The one wallet here that may have paid it. Null when none was asked, or it isn't connected any more. */
         val payer: PaymentSource? = null,
+        /** Asking [payer] again may make the payment: some wallets answer only that. */
+        val mayPayNow: Boolean = false,
     ) : PayOrderStage
 
     /** Paid, and the seller was not told. Ecash on its way back ([OrderPaymentRecord.returning]) is not for them any more. */
@@ -479,11 +483,13 @@ class PayOrderViewModel(
         val request = order?.let { it.requests.firstOrNull { request -> request.id == form.pin?.requestId } }
         when (record?.state) {
             OrderPaymentState.PAYING, OrderPaymentState.UNCLEAR -> {
-                return PayOrderStage.Unclear(record, payments.isEcashLost(record), payers.firstOrNull { it.id == record.payer })
+                val payer = payers.firstOrNull { it.id == record.payer }
+                val mayPayNow = record.isLightning && payer != null && payer !is PaymentSource.Cashu && payments.checkBegun(record).isWanted
+                return PayOrderStage.Unclear(record, payments.isEcashLost(record), payer, mayPayNow)
             }
 
             OrderPaymentState.ELSEWHERE -> {
-                payments.waitingElsewhere(key)?.let { return PayOrderStage.Elsewhere(it) }
+                payments.waitingElsewhere(key)?.let { return PayOrderStage.Elsewhere(it, payments.checkBegun(record)) }
             }
 
             OrderPaymentState.PAID -> {

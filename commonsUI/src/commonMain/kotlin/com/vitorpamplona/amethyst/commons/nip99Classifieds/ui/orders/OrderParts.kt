@@ -91,9 +91,9 @@ import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.launch
 
 /**
- * The product of an order's line, loaded from relays when it isn't here. Its picture shows only for a
- * listing of [seller], the order's own, and never while the reader holds a stranger's media back: an
- * order could name any listing, and fetching the picture tells its host the reader's address.
+ * The product of an order's line, loaded from relays when it isn't here. Only a listing of [seller],
+ * the order's own, is looked up: an order could name any event, and asking for it tells the relays of
+ * its author who reads the order. Its picture stays away while the reader holds a stranger's media back.
  */
 @Composable
 fun OrderedProduct(
@@ -102,6 +102,10 @@ fun OrderedProduct(
     accountViewModel: AccountViewModel,
     content: @Composable (title: String, imageUrl: String?) -> Unit,
 ) {
+    if (address.pubKeyHex != seller) {
+        content(stringRes(Res.string.market_product_not_loaded), null)
+        return
+    }
     LoadAddressableNote(address) { note ->
         val listing = note?.let { observeNoteEvent<Event>(it, accountViewModel).value }
         val title =
@@ -112,7 +116,7 @@ fun OrderedProduct(
             }
         val image =
             when {
-                address.pubKeyHex != seller || isRemoteMediaHeld() -> null
+                isRemoteMediaHeld() -> null
                 listing is ClassifiedsEvent -> listing.shownImages().firstOrNull()
                 listing is InactiveClassifiedsEvent -> listing.listing().shownImages().firstOrNull()
                 else -> null

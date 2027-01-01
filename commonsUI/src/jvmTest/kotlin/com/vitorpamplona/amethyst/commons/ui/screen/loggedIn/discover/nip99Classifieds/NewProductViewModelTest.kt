@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.nip99Classifieds
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.ListingForm
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.ListingPlanner
@@ -179,13 +180,36 @@ class NewProductViewModelTest {
         }
 
     @Test
-    fun nothingIsDeletedWhileNoRelayAnswers() =
+    fun aProductIsDeletedWhileNoRelayAnswers() =
         runBlocking {
             val address = shirt()
+            val variations = ShopCatalog.variationsOf(assertNotNull(listing(address))).map { it.address() }
+            assertEquals(2, variations.size)
             accountViewModel.deleteProduct(assertNotNull(listing(address)))
-            withTimeout(10_000) { while (accountViewModel.toastManager.toasts.value == null && listing(address) != null) delay(20) }
-            assertNotNull(listing(address))
-            assertNotNull(accountViewModel.toastManager.toasts.value)
-            Unit
+            // The relays are waited for first.
+            withTimeout(30_000) { while ((variations + address).any { listing(it) != null }) delay(20) }
+            assertEquals(null, accountViewModel.toastManager.toasts.value)
+        }
+
+    @Test
+    fun comingBackToTheScreenKeepsWhatWasTyped() =
+        runBlocking {
+            val first = composer()
+            first.edit { copy(title = "Mug", price = "5") }
+            first.sendDraftSync()
+            val draft = account.getOrCreateDraftNote(first.draftTag.current)
+            assertNotNull(draft.event)
+
+            val vm = composer()
+            assertTrue(vm.start(draft, null, null))
+            until { vm.form.title == "Mug" }
+            delay(100)
+            vm.edit { copy(title = "Big mug") }
+            vm.message.setTextAndPlaceCursorAtEnd("For tea")
+            // The screen of a new shipping option closed.
+            assertFalse(vm.start(draft, null, "shared text"))
+            delay(300)
+            assertEquals("Big mug", vm.form.title)
+            assertEquals("For tea", vm.message.text.toString())
         }
 }

@@ -32,11 +32,14 @@ import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderRole
+import com.vitorpamplona.quartz.nip99Classifieds.orders.PaymentProblem
 import com.vitorpamplona.quartz.nip99Classifieds.orders.PaymentReceiptEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.PaymentRequestEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.isPreimageOf
+import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.OrderStatus
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.PaymentMedium
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.PaymentOptionTag
+import com.vitorpamplona.quartz.nipBCOnchainZaps.address.BitcoinUri
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
@@ -74,10 +77,14 @@ interface OrderWallet {
     /**
      * What became of [bolt11] in the wallet [payer], and never in another. [InvoiceOutcome.Refused] only when
      * that wallet says it did not pay; null when it can't be asked or doesn't know.
+     *
+     * Some wallets only answer a request to pay the same invoice, which pays it when it wasn't paid yet. One
+     * may be sent only when [mayPay], asked right before it, says so.
      */
     suspend fun checkInvoice(
         bolt11: String,
         payer: String,
+        mayPay: () -> Boolean,
     ): InvoiceOutcome?
 
     /**
@@ -132,16 +139,22 @@ data class PaymentElsewhere(
     val uri: String
         get() =
             when (PaymentMedium.of(medium)) {
-                PaymentMedium.LIGHTNING -> "lightning:$reference"
-                PaymentMedium.BITCOIN -> "bitcoin:$reference?amount=${satsToBtc(amountInSats)}"
+                PaymentMedium.LIGHTNING -> "lightning:${reference.withoutLightningScheme()}"
+
+                // The seller may have written a whole `bitcoin:` URI. An invoice inside it was never checked, so it is left out.
+                PaymentMedium.BITCOIN -> BitcoinUri.parseAddressOrUri(reference)?.copy(amountSats = amountInSats, lightning = null)?.toUri() ?: reference
+
                 else -> reference
             }
+}
 
-    private fun satsToBtc(sats: Long): String = "${sats / SATS_PER_BTC}.${(sats % SATS_PER_BTC).toString().padStart(8, '0')}"
-
-    companion object {
-        private const val SATS_PER_BTC = 100_000_000L
-    }
+/** Whether a payment that was begun should still be made: [blockers] say why not, [warnings] what to ask the seller about first. */
+@Immutable
+data class BegunPaymentCheck(
+    val blockers: Set<RequestBlocker> = emptySet(),
+    val warnings: Set<RequestWarning> = emptySet(),
+) {
+    val isWanted: Boolean get() = blockers.isEmpty()
 }
 
 /** The payment the merchant last asked for, for a buyer who made it in another wallet. An ended request counts: it may have been paid in time. */
@@ -314,13 +327,42 @@ class OrderPayments(
             false
         }
 
-    /** Asks the wallet that may have made an unclear Lightning payment what became of it. No other wallet is asked. */
-    suspend fun checkAgain(key: OrderKey): OrderPaymentOutcome? =
+    /** [record], which was begun and isn't over, against its order at this moment: the seller may have cancelled since. */
+    fun checkBegun(record: OrderPaymentRecord): BegunPaymentCheck {
+        val order = record.key?.let { book[it] }
+        if (order?.creation == null) return BegunPaymentCheck(setOf(RequestBlocker.UNKNOWN_ORDER))
+        val request = order.requests.firstOrNull { it.id == record.requestId }
+        val check = request?.let { PaymentRequestCheck.of(it, order, now()) }
+        val blockers = check?.blockers.orEmpty().toMutableSet()
+        if (order.isCancelled) blockers.add(RequestBlocker.CANCELLED)
+        if (order.status == OrderStatus.COMPLETED) blockers.add(RequestBlocker.ALREADY_PAID)
+        if (request == null) {
+            if (record.requestId != null) blockers.add(RequestBlocker.UNKNOWN_ORDER)
+            if (order.isConfirmed || order.hasPaymentClaim) blockers.add(RequestBlocker.ALREADY_PAID)
+        }
+        // An invoice from a Lightning address ends on its own.
+        if (record.isLightning && PaymentProblem.EXPIRED in OrderMoneyChecks.ofInvoice(record.reference, record.amountInSats, now())) blockers.add(RequestBlocker.EXPIRED)
+
+        val warnings = check?.warnings.orEmpty().toMutableSet()
+        // Paid without a request, and then the seller asked for something.
+        if (record.requestId == null && order.liveRequests(now()).isNotEmpty()) warnings.add(RequestWarning.REQUESTS_DIFFER)
+        return BegunPaymentCheck(blockers, warnings)
+    }
+
+    /**
+     * Asks the wallet that may have made an unclear Lightning payment what became of it. No other wallet is asked.
+     * A wallet that can only be asked by paying the same invoice again is left alone once the seller doesn't
+     * wait for it any more ([checkBegun]), or when [mayPay] says no: then it stays unclear.
+     */
+    suspend fun checkAgain(
+        key: OrderKey,
+        mayPay: (OrderPaymentRecord) -> Boolean = { true },
+    ): OrderPaymentOutcome? =
         paying(key) {
             val record = store.paymentOf(key)?.takeIf { it.isUnclear && it.isLightning } ?: return@paying null
             val outcome =
                 try {
-                    record.payer?.let { wallet.checkInvoice(record.reference, it) }
+                    record.payer?.let { wallet.checkInvoice(record.reference, it) { mayPay(record) && checkBegun(record).isWanted } }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

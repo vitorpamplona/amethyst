@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.actions.ClassifiedTemplates
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.actions.CollectionTemplates
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.isInCatalog
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.isListable
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
@@ -47,6 +48,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.InactiveClassifiedsEvent
+import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.tags.StatusTag
 
 /** `amy classified …` — NIP-99 listings built by commons' [ClassifiedTemplates] (the app's new-listing screen). */
@@ -160,7 +162,7 @@ object ClassifiedCommand {
                     seller = me,
                     extras = ClassifiedTemplates.Extras(extras.geohash, extras.zapRaiser, extras.zapSplits, extras.contentWarning, extras.expiration),
                     description = DescriptionExtras(flags.emojiTags(tagged.message), extras.attachments.filter { it.url in tagged.message }),
-                    myCollections = if (form.collections.isEmpty()) emptyList() else ClassifiedShop.collectionsOf(ctx, args, me),
+                    myCollections = if (form.collections.isEmpty()) emptyList() else ClassifiedShop.collectionsOf(ctx, args),
                 )
             val product = flags.finish(plan.listing!!)
             if (plan.variations.isEmpty() && plan.collections.isEmpty()) {
@@ -169,7 +171,8 @@ object ClassifiedCommand {
             val publisher = AmyShopPublisher(ctx, relays)
             val result = SellerActions(publisher).publish(ListingPlan(plan.address, product, plan.variations, plan.removed, plan.collections))
             result.listing?.let(::warnWhenHidden)
-            ClassifiedShop.emit(result, publisher)
+            // Running it again would publish a second product.
+            ClassifiedShop.emit(result, publisher, retry = { "don't publish it again: `classified edit ${it.address().toValue()}` with the same --option, --variant and --collection sends the rest" })
         }
     }
 
@@ -203,10 +206,11 @@ object ClassifiedCommand {
             if (listing == null) return@use code
             val me = ctx.identity.pubKeyHex
             val text = description?.let { OneShotNoteCache(NoteSupport.access(ctx)).tag(it).message }
-            val published = PublishedListing(listing, ClassifiedShop.variationsOf(ctx, args, listing))
+            val published = PublishedListing(listing, ClassifiedShop.ownVariationsOf(ctx, args, listing))
             val form = flags.applyTo(published.form, me).let { if (text == null) it else it.copy(description = text) }
             ClassifiedFlags.check(form)
-            val plan = ListingPlanner.plan(form, me, published, myCollections = if (form.collections == published.form.collections) emptyList() else ClassifiedShop.collectionsOf(ctx, args, me))
+            val collections = if (flags.givesCollections) collectionEdits(ClassifiedShop.collectionsOf(ctx, args), published.form.collections, form.collections, listing.address()) else emptyList()
+            val plan = ListingPlanner.plan(form, me, published).let { ListingPlan(it.address, it.listing, it.variations, it.removed, collections) }
             if (plan.isEmpty()) {
                 Output.emit(outcome(listing) + mapOf("event_id" to listing.id, "changed" to false))
                 return@use 0
@@ -215,6 +219,20 @@ object ClassifiedCommand {
             val result = SellerActions(publisher).publish(plan, listing)
             result.listing?.let(::warnWhenHidden)
             ClassifiedShop.emit(result, publisher, mapOf("changed" to true))
+        }
+    }
+
+    /** [product] filed under [wanted] alone. A collection that missed an earlier edit gets it now. */
+    private fun collectionEdits(
+        mine: List<ProductCollectionEvent>,
+        before: List<Address>,
+        wanted: List<Address>,
+        product: Address,
+    ) = mine.mapNotNull { collection ->
+        when (collection.address().normalized()) {
+            in wanted -> CollectionTemplates.withProduct(collection, product)
+            in before -> CollectionTemplates.withoutProduct(collection, product)
+            else -> null
         }
     }
 
@@ -230,14 +248,23 @@ object ClassifiedCommand {
             ctx.prepare()
             val (listing, code) = own(ctx, args, ref)
             if (listing == null) return@use code
-            val variations = ClassifiedShop.variationsOf(ctx, args, listing)
-            val collections = ShopCatalog.holding(ClassifiedShop.collectionsOf(ctx, args, listing.pubKey), listing.address().normalized())
-            try {
-                SellerActions(AmyShopPublisher(ctx, relays)).delete(listing, variations, collections, ClassifiedShop.inactiveOf(ctx, args, listing.pubKey))
-            } catch (e: IllegalStateException) {
-                return@use Output.error("rejected", e.message)
+            val variations = ClassifiedShop.ownVariationsOf(ctx, args, listing)
+            val collections = ShopCatalog.holding(ClassifiedShop.collectionsOf(ctx, args), listing.address().normalized())
+            val left =
+                try {
+                    SellerActions(AmyShopPublisher(ctx, relays)).delete(listing, variations, collections, ClassifiedShop.inactiveOf(ctx, args))
+                } catch (e: IllegalStateException) {
+                    return@use Output.error("rejected", e.message)
+                }
+            val report = mapOf("deleted" to (listOf(listing) + variations).map { it.address().toValue() }, "collections" to (collections - left.toSet()).map { it.address().toValue() })
+            if (left.isNotEmpty()) {
+                return@use Output.error(
+                    "partial",
+                    "the listing is deleted, but some collections still name it: `classified collection edit COLLECTION --remove ${listing.address().toValue()}`",
+                    extra = report + mapOf("collections_failed" to left.map { it.address().toValue() }),
+                )
             }
-            Output.emit(mapOf("deleted" to (listOf(listing) + variations).map { it.address().toValue() }, "collections" to collections.map { it.address().toValue() }))
+            Output.emit(report)
             0
         }
     }
@@ -258,7 +285,7 @@ object ClassifiedCommand {
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val me = ctx.identity.pubKeyHex
-            val inactive = if (wanted == "sold") emptyList() else ClassifiedShop.inactiveOf(ctx, args, me)
+            val inactive = if (wanted == "sold") emptyList() else ClassifiedShop.inactiveOf(ctx, args)
             val address = RawEventSupport.resolveAddress(ref, ClassifiedsEvent.KIND, me)?.address?.normalized()
             // One that only exists as inactive has no listing to find.
             val shelved = address?.takeIf { wanted == "active" && it.pubKeyHex == me }?.let { product -> inactive.firstOrNull { it.dTag() == product.dTag } }
@@ -266,7 +293,7 @@ object ClassifiedCommand {
             if (shelved != null && (found == null || found.isOffSale())) return@use sell(ctx, args, shelved, found, inactive, relays, fromCopy)
             val (listing, code) = own(ctx, args, ref)
             if (listing == null) return@use code
-            val variations = ClassifiedShop.variationsOf(ctx, args, listing)
+            val variations = ClassifiedShop.ownVariationsOf(ctx, args, listing)
             if (wanted == "inactive") {
                 val result = SellerActions(AmyShopPublisher(ctx, relays)).deactivate(listOf(listing) + variations, inactive)
                 return@use emit(result, listing.address(), wanted)
@@ -290,7 +317,7 @@ object ClassifiedCommand {
         fromCopy: Boolean,
     ): Int {
         val product = listing ?: shelved.listing()
-        val variations = ClassifiedShop.variationsOf(ctx, args, product)
+        val variations = ClassifiedShop.ownVariationsOf(ctx, args, product)
         val copies = inactive.filter { it.dTag() == shelved.dTag() || VariantMatrix.isVariationOf(it.listing(), product) }
         return emit(SellerActions(AmyShopPublisher(ctx, relays)).activate(listOfNotNull(listing) + variations, copies, fromCopies = fromCopy), product.address(), "active")
     }

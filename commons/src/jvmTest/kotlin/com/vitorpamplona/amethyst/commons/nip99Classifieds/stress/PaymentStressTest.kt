@@ -234,6 +234,7 @@ class PaymentStressTest {
                 override suspend fun checkInvoice(
                     bolt11: String,
                     payer: String,
+                    mayPay: () -> Boolean,
                 ): InvoiceOutcome? {
                     moment()
                     return when {

@@ -27,10 +27,10 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.MarketCategory
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.MarketMoney
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ShippingCatalog
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.copiesAside
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.hasShownImage
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.isInCatalog
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.isListable
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.productGroups
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.shownImages
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.compareToValue
@@ -91,6 +91,7 @@ class MarketView(
             val currencies = HashMap<String, Int>()
             val categories = HashMap<MarketCategory, Int>()
             val shipping = HashMap<Note, ShippingAnswer>()
+            val choicePrices = HashMap<Note, MarketMoney>()
 
             val matching =
                 groups.mapNotNull { group ->
@@ -103,6 +104,10 @@ class MarketView(
                     if (!filters.showSold && !product.isInCatalog()) return@mapNotNull null
                     val found = matches.filter { filters.matches(it) }
                     if (found.isEmpty()) return@mapNotNull null
+                    // Here for the price of a choice, so that is the price it is ordered by.
+                    if (filters.price != null && product !in found) {
+                        found.mapNotNull { it.comparablePrice() }.bestFor(filters.sort)?.let { choicePrices[group.tile] = it }
+                    }
 
                     val country = filters.shipsTo
                     if (country != null) {
@@ -118,7 +123,7 @@ class MarketView(
                     group.product
                 }
 
-            val tiles = copiesAside(matching, context.isTrusted).map { Row(it.shown, MarketTile(it.shown.note, it.alike, shipping[it.shown.note])) }
+            val tiles = copiesAside(matching, context.isTrusted).map { Row(it.shown, MarketTile(it.shown.note, it.alike, shipping[it.shown.note]), choicePrices[it.shown.note]) }
             return MarketView(
                 filters = filters,
                 tiles = keepingFirst(tiles.sortedAs(filters, context).map { it.tile }, keepFirst),
@@ -156,7 +161,13 @@ class MarketView(
 private class Row(
     val listed: ListedProduct,
     val tile: MarketTile,
+    /** What the choice that fits costs, when the product itself doesn't fit. */
+    val choicePrice: MarketMoney? = null,
 )
+
+private val BY_AMOUNT = Comparator<MarketMoney> { a, b -> a.amount.compareToValue(b.amount) }
+
+private fun List<MarketMoney>.bestFor(sort: MarketSort): MarketMoney? = if (sort == MarketSort.PRICIEST) maxWithOrNull(BY_AMOUNT) else minWithOrNull(BY_AMOUNT)
 
 private fun List<Row>.sortedAs(
     filters: MarketFilters,
@@ -166,13 +177,13 @@ private fun List<Row>.sortedAs(
     return when (filters.sort) {
         MarketSort.NEWEST -> newest
         MarketSort.RECOMMENDED -> newest.recommended(context)
-        MarketSort.CHEAPEST -> newest.byPrice { a, b -> a.amount.compareToValue(b.amount) }
-        MarketSort.PRICIEST -> newest.byPrice { a, b -> b.amount.compareToValue(a.amount) }
+        MarketSort.CHEAPEST -> newest.byPrice(BY_AMOUNT)
+        MarketSort.PRICIEST -> newest.byPrice(BY_AMOUNT.reversed())
     }
 }
 
 private fun List<Row>.byPrice(order: Comparator<MarketMoney>): List<Row> =
-    map { it to it.listed.event.comparablePrice() }
+    map { it to (it.choicePrice ?: it.listed.event.comparablePrice()) }
         .sortedWith { a, b ->
             val first = a.second
             val second = b.second
@@ -202,7 +213,7 @@ private fun List<Row>.recommended(context: MarketContext): List<Row> {
         val count = seen[listing.pubKey] ?: 0
         seen[listing.pubKey] = count + 1
         val trust = if (context.isTrusted(listing.pubKey)) 1 + (context.rankOf(listing.pubKey) ?: 0) / 25 else 0
-        Standing(row, listing.shownImages().any { it.isNotBlank() }, trust, listing.listingKind() == ListingKind.DIGITAL, count / PER_SELLER)
+        Standing(row, listing.hasShownImage(), trust, listing.listingKind() == ListingKind.DIGITAL, count / PER_SELLER)
     }.sortedWith(
         // Stable, so the newest stay first inside each step.
         compareByDescending<Standing> { it.hasPhoto }

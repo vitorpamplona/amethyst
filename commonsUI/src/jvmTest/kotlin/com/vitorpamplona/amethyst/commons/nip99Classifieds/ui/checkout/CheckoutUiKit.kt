@@ -110,6 +110,7 @@ class CheckoutUiKit {
             override suspend fun checkInvoice(
                 bolt11: String,
                 payer: String,
+                mayPay: () -> Boolean,
             ): InvoiceOutcome? = null
 
             override suspend fun invoiceFor(

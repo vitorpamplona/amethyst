@@ -32,6 +32,9 @@ fun ClassifiedsEvent.shownImageMetas() = imageMetas().filter { isPublicPicture(i
 /** The addresses of [shownImageMetas], for a tile that draws only the first. */
 fun ClassifiedsEvent.shownImages(): List<String> = images().filter(::isPublicPicture)
 
+/** Whether [shownImages] has any, without looking at them all. */
+fun ClassifiedsEvent.hasShownImage(): Boolean = images().any { it.isNotBlank() && isPublicPicture(it) }
+
 /**
  * Whether [url] is a picture on the public internet, or one that no address is asked for (inline
  * data, a `blossom:` blob). False for loopback, private, link-local and shared IP ranges, in any

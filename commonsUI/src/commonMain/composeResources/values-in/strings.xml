@@ -13022,8 +13022,6 @@
     <string name="market_shop_offline">Tidak dapat menjangkau relay Anda. Sebagian isi toko mungkin tidak tampil.</string>
     <string name="market_orders">Pesanan</string>
     <string name="market_orders_help">Yang dipesan pembeli dari Anda</string>
-    <string name="market_orders_in_messages">Pembeli mengirim pesanan sebagai pesan pribadi.</string>
-    <string name="market_open_messages">Buka pesan</string>
     <string name="market_shipping_options">Opsi pengiriman</string>
     <string name="market_shipping_options_help">Atur sekali, lalu tambahkan ke produk Anda</string>
     <string name="market_shipping_name">Nama</string>
@@ -13562,6 +13560,7 @@
     <string name="market_pay_unclear_help">Dompet tidak menjawab soal %1$s ini. Lihat riwayatnya sebelum Anda membayar lagi.</string>
     <string name="market_pay_check_again">Periksa lagi</string>
     <string name="market_pay_check_again_one_wallet">Pemeriksaan hanya bertanya ke dompet itu, tentang invoice yang sama, yang hanya bisa dibayar sekali.</string>
+    <string name="market_pay_check_again_may_pay">Jika belum dibayar, dompet mungkin membayarnya sekarang.</string>
     <string name="market_pay_unclear_in_wallet">%1$s tidak menyebutkan apakah %2$s ini sudah dibayar. Lihat riwayatnya sebelum Anda membayar lagi.</string>
     <string name="market_pay_unclear_wallet_gone">Dompet yang mungkin sudah membayar %1$s ini tidak terhubung di sini lagi. Lihat riwayatnya sebelum Anda membayar lagi.</string>
     <string name="market_pay_unclear_elsewhere">Anda juga membuka pembayaran ini di dompet lain. Periksa di sana juga.</string>

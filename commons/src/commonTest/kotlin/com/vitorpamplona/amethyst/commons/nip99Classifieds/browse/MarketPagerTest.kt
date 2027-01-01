@@ -31,6 +31,7 @@ import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -138,6 +139,34 @@ class MarketPagerTest {
             assertTrue(pager.state.value.isExhausted)
             assertFalse(pager.state.value.isLoading)
             assertEquals(2, client.asked.count { it.first == dead })
+        }
+
+    @Test
+    fun aRelayGivenUpOnIsAskedAgainWhenTheShopperComesBackOrAsks() =
+        runTest {
+            val stored = HashMap<NormalizedRelayUrl, List<Event>>()
+            val client = Relays(backgroundScope, stored)
+            val seen = HashSet<Long>()
+            val pager = MarketPager(client) { event, _ -> seen.add(event.createdAt) }
+            val questions = listOf(question(big))
+            while (pager.loadMore(questions)) yield()
+            assertTrue(pager.state.value.isExhausted)
+            assertFalse(pager.state.value.isAtEnd, "a relay that never answered may have more")
+
+            // The network is back.
+            stored[big] = listOf(listing(1), listing(2))
+            assertFalse(pager.loadMore(questions), "scrolling alone does not ask again")
+            pager.turnTo(questions)
+            assertFalse(pager.state.value.isExhausted)
+            while (pager.loadMore(questions)) yield()
+            assertEquals(setOf(1L, 2L), seen)
+            assertTrue(pager.state.value.isAtEnd)
+
+            // What was read to its end stays read.
+            val asked = client.asked.size
+            pager.tryAgain()
+            assertFalse(pager.loadMore(questions))
+            assertEquals(asked, client.asked.size)
         }
 
     @Test

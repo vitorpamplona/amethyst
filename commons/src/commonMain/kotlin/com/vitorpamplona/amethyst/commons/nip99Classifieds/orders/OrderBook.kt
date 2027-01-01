@@ -69,12 +69,40 @@ class OrderBook(
         var lastActivity = 0L
     }
 
+    /** Strangers' conversations that count against one limit: at most [ofOnePerson] of each, [ofAll] together. */
+    private class Crowd(
+        val ofOnePerson: Int,
+        val ofAll: Int,
+    ) {
+        val all = LinkedHashSet<Conversation>()
+        val byPerson = HashMap<HexKey, LinkedHashSet<Conversation>>()
+
+        fun add(conversation: Conversation) {
+            all.add(conversation)
+            byPerson.getOrPut(conversation.counterpart) { LinkedHashSet() }.add(conversation)
+        }
+
+        fun remove(conversation: Conversation): Boolean {
+            if (!all.remove(conversation)) return false
+            val theirs = byPerson[conversation.counterpart] ?: return true
+            theirs.remove(conversation)
+            if (theirs.isEmpty()) byPerson.remove(conversation.counterpart)
+            return true
+        }
+    }
+
     private val lock = KmpLock()
     private val conversations = HashMap<Conversation, Messages>()
 
-    /** The conversations that count against the limits, and the same by person. */
-    private val strangers = LinkedHashSet<Conversation>()
-    private val strangersOf = HashMap<HexKey, LinkedHashSet<Conversation>>()
+    /** The orders strangers sent me. */
+    private val placed = Crowd(MAX_ORDERS_OF_A_STRANGER, MAX_ORDERS_OF_STRANGERS)
+
+    /**
+     * What strangers say about orders that aren't here. They may be mine, still to be loaded: a seller's
+     * answers must wait for them, so they have more room than orders do.
+     */
+    private val unplaced = Crowd(MAX_UNPLACED_OF_A_STRANGER, MAX_ORDERS_OF_STRANGERS)
+
     private val chosen = HashMap<OrderKey, HexKey>()
     private val proofUses = HashMap<String, MutableSet<HexKey>>()
 
@@ -92,10 +120,10 @@ class OrderBook(
     fun orderFlow(key: OrderKey): Flow<MarketOrder?> = mutableOrders.map { it[key] }.distinctUntilChanged()
 
     /** All orders, the most recently active first. */
-    fun newestFirst(): Flow<List<MarketOrder>> = mutableOrders.map { it.values.newestFirst() }
+    fun newestFirst(): Flow<List<MarketOrder>> = mutableOrders.map { it.values.sortedWith(newestOrderFirst(now())) }
 
     /** The orders with [counterpart], the most recently active first. */
-    fun withCounterpart(counterpart: HexKey): Flow<List<MarketOrder>> = mutableOrders.map { all -> all.values.filter { it.counterpart == counterpart }.newestFirst() }.distinctUntilChanged()
+    fun withCounterpart(counterpart: HexKey): Flow<List<MarketOrder>> = mutableOrders.map { all -> all.values.filter { it.counterpart == counterpart }.sortedWith(newestOrderFirst(now())) }.distinctUntilChanged()
 
     /** The order [message] belongs to, whichever side wrote it. */
     fun orderOf(message: OrderMessageEvent): MarketOrder? = message.orderKeys().firstNotNullOfOrNull { this[it] }
@@ -142,7 +170,7 @@ class OrderBook(
                 val held =
                     conversations.getOrPut(conversation) {
                         if (!isKnown(conversation.counterpart)) {
-                            list(conversation)
+                            unplaced.add(conversation)
                             newPeople.add(conversation.counterpart)
                         }
                         Messages()
@@ -154,9 +182,12 @@ class OrderBook(
                 if (message.pubKey == me) {
                     held.hasMine = true
                     unlist(conversation)
+                } else if (message is OrderCreationEvent && unplaced.remove(conversation)) {
+                    placed.add(conversation)
+                    newPeople.add(conversation.counterpart)
                 }
-                // A date in the future counts as when it came, or it would look new for ever.
-                held.lastActivity = maxOf(held.lastActivity, minOf(message.createdAt, limit))
+                // A date in the future says nothing, or it would look new for ever, and again after each restart.
+                if (message.createdAt <= limit + CLOCK_DRIFT) held.lastActivity = maxOf(held.lastActivity, minOf(message.createdAt, limit))
                 added[conversation] = (added[conversation] ?: 0) + 1
             }
             if (added.isNotEmpty()) {
@@ -193,11 +224,13 @@ class OrderBook(
             // Somebody followed or answered since stays for good.
             if (held != null && !isKept(conversation, held)) out.add(conversation)
         }
-        people.forEach { person ->
-            val theirs = strangersOf[person] ?: return@forEach
-            if (theirs.size > MAX_ORDERS_OF_A_STRANGER) quietest(theirs, theirs.size - MAX_ORDERS_OF_A_STRANGER).forEach(::leave)
+        listOf(placed, unplaced).forEach { crowd ->
+            people.forEach { person ->
+                val theirs = crowd.byPerson[person] ?: return@forEach
+                if (theirs.size > crowd.ofOnePerson) quietest(theirs, theirs.size - crowd.ofOnePerson).forEach(::leave)
+            }
+            if (crowd.all.size > crowd.ofAll) quietest(crowd.all, crowd.all.size - crowd.ofAll).forEach(::leave)
         }
-        if (strangers.size > MAX_ORDERS_OF_STRANGERS) quietest(strangers, strangers.size - MAX_ORDERS_OF_STRANGERS).forEach(::leave)
         return out
     }
 
@@ -209,16 +242,8 @@ class OrderBook(
         return if (count == 1) listOf(among.minBy(::activity)) else among.sortedBy(::activity).take(count)
     }
 
-    private fun list(conversation: Conversation) {
-        strangers.add(conversation)
-        strangersOf.getOrPut(conversation.counterpart) { LinkedHashSet() }.add(conversation)
-    }
-
     private fun unlist(conversation: Conversation) {
-        if (!strangers.remove(conversation)) return
-        val theirs = strangersOf[conversation.counterpart] ?: return
-        theirs.remove(conversation)
-        if (theirs.isEmpty()) strangersOf.remove(conversation.counterpart)
+        if (!placed.remove(conversation)) unplaced.remove(conversation)
     }
 
     private fun drop(
@@ -294,8 +319,6 @@ class OrderBook(
         receiptId: HexKey,
     ): Set<HexKey> = lock.withLock { proofUses[identity]?.filterTo(HashSet()) { it != receiptId } ?: emptySet() }
 
-    private fun Collection<MarketOrder>.newestFirst() = sortedWith(NewestOrderFirst)
-
     companion object {
         /** More messages than a real order has: a flood on one order would otherwise be re-read whole each time. */
         private const val MAX_MESSAGES = 500
@@ -303,6 +326,7 @@ class OrderBook(
         /** Of an order I never answered, from somebody I don't know. */
         private const val MAX_STRANGER_MESSAGES = 50
         private const val MAX_ORDERS_OF_A_STRANGER = 10
+        private const val MAX_UNPLACED_OF_A_STRANGER = 50
         private const val MAX_ORDERS_OF_STRANGERS = 300
     }
 }

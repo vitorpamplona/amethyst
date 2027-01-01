@@ -722,7 +722,9 @@ object OrderCommands {
                     if (receiptOnly) {
                         payments.sendReceipt(order.key) ?: return Output.error("not_found", "no payment of this order is waiting for its receipt")
                     } else {
-                        payments.checkAgain(order.key)?.let { return report(order.key, it) }
+                        // An unclear one that isn't what was asked for here is looked up, and never paid.
+                        val isMeant = { record: OrderPaymentRecord -> (requestId == null || record.requestId == requestId) && (amount == null || record.amountInSats == amount) }
+                        payments.checkAgain(order.key, isMeant)?.let { return report(order.key, it) }
                         val request = (if (requestId != null) order.requests.firstOrNull { it.id == requestId } else order.liveRequests().firstOrNull() ?: order.requests.firstOrNull()) ?: return Output.error("not_found", "the seller has not asked for a payment yet")
                         val check = payments.check(order.key, request)
                         if (amount != null && check.amountInSats != amount) return Output.error("amount_differs", "the seller asks for ${check.amountInSats} sats, not $amount", describe(check))
@@ -839,10 +841,11 @@ object OrderCommands {
         override suspend fun checkInvoice(
             bolt11: String,
             payer: String,
+            mayPay: () -> Boolean,
         ): InvoiceOutcome? {
             AmyNwcStore(dataDir).find(payer) ?: return null
             val entry = NwcCommands.entry(dataDir, payer)
-            return service.outcomeOf(entry.uri, bolt11) { pay(entry.uri, bolt11) }
+            return service.outcomeOf(entry.uri, bolt11) { if (mayPay()) pay(entry.uri, bolt11) else null }
         }
 
         override suspend fun invoiceFor(

@@ -13022,8 +13022,6 @@
     <string name="market_shop_offline">無法連上您的中繼。賣場的部分內容可能缺漏。</string>
     <string name="market_orders">訂單</string>
     <string name="market_orders_help">買家向您訂購的內容</string>
-    <string name="market_orders_in_messages">買家會以私訊傳送訂單。</string>
-    <string name="market_open_messages">開啟訊息</string>
     <string name="market_shipping_options">運送方式</string>
     <string name="market_shipping_options_help">設定一次，之後套用到您的商品</string>
     <string name="market_shipping_name">名稱</string>
@@ -13562,6 +13560,7 @@
     <string name="market_pay_unclear_help">錢包未回覆這 %1$s 的狀況。再次付款前，請先查看它的交易紀錄。</string>
     <string name="market_pay_check_again">重新查詢</string>
     <string name="market_pay_check_again_one_wallet">查詢只會向那個錢包詢問同一張發票，而該發票只能支付一次。</string>
+    <string name="market_pay_check_again_may_pay">如果尚未支付，錢包可能會現在支付。</string>
     <string name="market_pay_unclear_in_wallet">%1$s 未說明這 %2$s 是否已支付。再次付款前，請先查看它的交易紀錄。</string>
     <string name="market_pay_unclear_wallet_gone">可能已支付這 %1$s 的錢包已不再連接於此。再次付款前，請先查看它的交易紀錄。</string>
     <string name="market_pay_unclear_elsewhere">您也在另一個錢包開啟過這筆付款。那裡也要查看。</string>

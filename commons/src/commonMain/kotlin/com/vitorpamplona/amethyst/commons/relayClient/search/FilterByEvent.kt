@@ -48,7 +48,7 @@ fun filterByEvent(
             // loads threading that is event-based
             note.replyTo?.forEach { parentNote ->
                 if (parentNote !is AddressableNote && parentNote.event == null) {
-                    (potentialRelaysToFindEvent(cache, parentNote) + default).forEach { relayUrl ->
+                    potentialRelaysToFindEvent(cache, parentNote).ifEmpty { default }.forEach { relayUrl ->
                         add(relayUrl, parentNote.idHex)
                     }
                 }

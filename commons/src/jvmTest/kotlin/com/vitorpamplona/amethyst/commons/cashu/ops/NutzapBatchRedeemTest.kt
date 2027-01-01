@@ -34,6 +34,9 @@ import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpResponse
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpTransport
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.SwapRequestDto
 import com.vitorpamplona.quartz.nip60Cashu.p2pk.P2PK
+import com.vitorpamplona.quartz.nip60Cashu.token.CashuProof
+import com.vitorpamplona.quartz.nip60Cashu.token.CashuTokenEvent
+import com.vitorpamplona.quartz.nip60Cashu.token.TokenContent
 import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
 import com.vitorpamplona.quartz.utils.Secp256k1InstanceKotlin
 import kotlinx.coroutines.runBlocking
@@ -649,4 +652,31 @@ class NutzapBatchRedeemTest {
         assertTrue(zap in result.unredeemable)
         assertEquals(emptyList<String>(), transport.requested)
     }
+
+    /** One wallet entry per amount, of one proof each. */
+    private suspend fun held(vararg amounts: Long) =
+        amounts.map { amount ->
+            val c = Secp256k1InstanceKotlin.compressedPubKeyFor(RandomInstance.bytes(32)).toHexKey()
+            val content = TokenContent(mint = mintA, proofs = listOf(CashuProof(id = keysetId, amount = amount, secret = "s$amount", c = c)))
+            TokenEntry(me.sign(CashuTokenEvent.build(content, me)), content)
+        }
+
+    @Test
+    fun `a token takes one more entry when the fee does not fit in the first`() =
+        runBlocking {
+            val mint = FakeMint(keysetId, feePpk = 100)
+            val sent = walletOps(Mints(mapOf("mint-a.example.com" to mint))).sendAsToken(mintA, 64, held(64, 32, 16))
+            assertEquals(64L, sent.amount)
+            assertEquals("64 and 32, and not the 16", listOf(2), mint.swapInputCounts)
+            assertEquals(31L, requireNotNull(requireNotNull(sent.keepEvent).tokenContent(me)).totalAmount())
+        }
+
+    @Test
+    fun `without a fee a token takes what it always took`() =
+        runBlocking {
+            val mint = FakeMint(keysetId, feePpk = 0)
+            val sent = walletOps(Mints(mapOf("mint-a.example.com" to mint))).sendAsToken(mintA, 64, held(16, 64, 32))
+            assertEquals(listOf(1), mint.swapInputCounts)
+            assertEquals(null, sent.keepEvent)
+        }
 }

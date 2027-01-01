@@ -145,7 +145,12 @@ fun SameProductElsewhere(
 ) {
     var copies by remember(event) { mutableStateOf<List<Note>>(emptyList()) }
     LaunchedEffect(event) {
-        copies = withContext(Dispatchers.Default) { copiesOf(note, LocalCache.addressables.filterIntoSet(ClassifiedsEvent.KIND) { _, other -> other.event is ClassifiedsEvent }) }
+        copies =
+            withContext(Dispatchers.Default) {
+                val hidden = accountViewModel.account.hiddenUsers.flow.value
+                val shown = LocalCache.addressables.filterIntoSet(ClassifiedsEvent.KIND) { address, other -> other.event is ClassifiedsEvent && !hidden.isUserHidden(address.pubKeyHex) }
+                copiesOf(note, shown)
+            }
     }
     OtherSellers(note, copies, accountViewModel, nav)
 }

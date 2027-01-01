@@ -29,15 +29,21 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.normalized
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagedFetchResult
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllPagesFromPool
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.InactiveClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.ShippingOptionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.tags.StatusTag
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** One product of a shop, with the variations it sells. */
 @Immutable
@@ -142,8 +148,12 @@ object ShopCatalog {
     }
 
     /** The account's profile as its relays have it now; null when none answered, or it has none. */
-    suspend fun loadProfile(account: Account): MetadataEvent? = load(account, Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(account.signer.pubKey))) { account.userMetadata.getUserMetadataEvent() }
+    suspend fun loadProfile(account: Account): MetadataEvent? = load(account, Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(account.signer.pubKey), limit = 1)) { account.userMetadata.getUserMetadataEvent() }
 
+    /**
+     * Page by page: one answer of a relay stops at its own limit, and the oldest variations of a large
+     * shop would be missing from it. A relay counts as having answered once it gave everything.
+     */
     private suspend fun <T> load(
         account: Account,
         filter: Filter,
@@ -151,10 +161,18 @@ object ShopCatalog {
     ): T? {
         val relays = account.outboxRelays.flow.value
         if (relays.isEmpty()) return null
-        val found = account.client.fetchAllWithHooks(relays.associateWith { listOf(filter) }, idleTimeoutMs = 8_000) { _, _ -> true }
-        val notes = found.events.mapNotNull { (_, event) -> (event as? AddressableEvent)?.let { LocalCache.getOrCreateAddressableNote(it.address()) } }
-        found.events.forEach { (relay, event) -> LocalCache.justConsume(event, relay, false) }
-        if (!found.anyRelayServed) return null
+        val found = ArrayList<Pair<NormalizedRelayUrl, Event>>()
+        val adding = Mutex()
+        val isServed = MutableStateFlow(false)
+        account.client.fetchAllPagesFromPool(
+            filters = relays.associateWith { listOf(filter) },
+            idleTimeoutMs = 8_000,
+            maxConcurrentRelays = relays.size,
+            onRelayResult = { _, result -> if (result.drained || result.end == PagedFetchResult.End.LIMIT_REACHED) isServed.value = true },
+        ) { event, relay -> adding.withLock { found.add(relay to event) } }
+        val notes = found.mapNotNull { (_, event) -> (event as? AddressableEvent)?.let { LocalCache.getOrCreateAddressableNote(it.address()) } }
+        found.forEach { (relay, event) -> LocalCache.justConsume(event, relay, false) }
+        if (!isServed.value) return null
         return read(notes)
     }
 }

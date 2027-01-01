@@ -15752,8 +15752,6 @@
     <string name="market_shop_offline">تعذّر الوصول إلى مرحّلاتك. قد يكون جزء من متجرك غير ظاهر.</string>
     <string name="market_orders">الطلبات</string>
     <string name="market_orders_help">ما طلبه المشترون منك</string>
-    <string name="market_orders_in_messages">يرسل المشترون طلباتهم كرسائل خاصة.</string>
-    <string name="market_open_messages">فتح الرسائل</string>
     <string name="market_shipping_options">خيارات الشحن</string>
     <string name="market_shipping_options_help">أعدّها مرة واحدة، ثم أضفها إلى منتجاتك</string>
     <string name="market_shipping_name">الاسم</string>
@@ -16382,6 +16380,7 @@
     <string name="market_pay_unclear_help">لم ترد المحفظة بشأن مبلغ %1$s هذا. راجع سجلها قبل الدفع مجددًا.</string>
     <string name="market_pay_check_again">تحقق مجددًا</string>
     <string name="market_pay_check_again_one_wallet">التحقق يسأل تلك المحفظة فقط، عن الفاتورة نفسها، التي لا يمكن دفعها إلا مرة واحدة.</string>
+    <string name="market_pay_check_again_may_pay">إن لم تكن مدفوعة بعد، فقد تدفعها المحفظة الآن.</string>
     <string name="market_pay_unclear_in_wallet">لم توضح %1$s إن كان مبلغ %2$s قد دُفع. راجع سجلها قبل الدفع مجددًا.</string>
     <string name="market_pay_unclear_wallet_gone">المحفظة التي ربما دفعت مبلغ %1$s لم تعد متصلة هنا. راجع سجلها قبل الدفع مجددًا.</string>
     <string name="market_pay_unclear_elsewhere">فتحت هذه الدفعة أيضًا في محفظة أخرى. تحقق منها كذلك.</string>

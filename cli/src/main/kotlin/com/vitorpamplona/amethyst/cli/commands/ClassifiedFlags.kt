@@ -42,6 +42,7 @@ import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEve
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.ShippingOptionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.tags.ConditionTag
 import com.vitorpamplona.quartz.nip99Classifieds.tags.ProductFormat
+import com.vitorpamplona.quartz.nip99Classifieds.tags.SpecTag
 import com.vitorpamplona.quartz.nip99Classifieds.tags.VisibilityTag
 
 /** `"200 g"` as an amount and its unit. */
@@ -134,6 +135,9 @@ internal class ClassifiedFlags(
             ?.map { raw -> pair(raw, "spec").let { SpecRow(it.first, it.second) } }
     private val shipping = args.flagAll("shipping").takeIf { args.given("shipping") }?.filter { it.isNotBlank() }
     private val collections = args.listFlagOrNull("collection")
+
+    /** `--collection` was given: the collections are brought in line even when the listing says so already. */
+    val givesCollections = collections != null
     private val options =
         args.flagAll("option").takeIf { args.given("option") }?.filter { it.isNotBlank() }?.map { raw ->
             val (name, values) = pair(raw, "option")
@@ -180,7 +184,7 @@ internal class ClassifiedFlags(
         val sides = size?.sides()
         val known = form.variants
         val newOptions = options ?: form.options
-        var rows = if (options == null) known else requireNotNull(VariantMatrix.change(form.options, options, known)?.rows) { "the options make more than ${VariantMatrix.MAX_ROWS} variations" }
+        var rows = if (options == null) known else requireNotNull(rowsOf(options, form)) { "the options make more than ${VariantMatrix.MAX_ROWS} variations" }
         variants.forEach { flag ->
             val index = rows.indexOfFirst { it.label().replace(" / ", "/").equals(flag.label, ignoreCase = true) || it.dTag == flag.label }
             require(index >= 0) { "--variant '${flag.label}' is not one of: ${rows.joinToString { it.label().replace(" / ", "/") }}" }
@@ -214,6 +218,23 @@ internal class ClassifiedFlags(
             options = newOptions,
             variants = rows,
         )
+    }
+
+    /**
+     * The rows of [form] under [options], and every combination that has none: the command line names
+     * all of them, where the app's form knows which ones the seller took out. So an edit with the
+     * options of a publish that came back incomplete sends what is missing. Null for too many.
+     */
+    private fun rowsOf(
+        options: List<VariantOption>,
+        form: ListingForm,
+    ): List<VariantRow>? {
+        val (named, loose) = (VariantMatrix.change(form.options, options, form.variants)?.rows ?: return null).partition { it.choices.isNotEmpty() }
+
+        fun values(choices: List<SpecTag>) = choices.map { it.value.trim().lowercase() }
+        val held = named.associateBy { values(it.choices) }
+        val rows = loose + VariantMatrix.combinations(options).map { held[values(it)] ?: VariantRow(it) }
+        return rows.takeUnless { it.size > VariantMatrix.MAX_ROWS && it.size > form.variants.size }
     }
 
     private fun VariantFlag.applyTo(row: VariantRow) =

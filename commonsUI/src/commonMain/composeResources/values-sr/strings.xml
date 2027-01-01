@@ -14114,8 +14114,6 @@
     <string name="market_shop_offline">Vaši relay-i nisu dostupni. Deo prodavnice možda nedostaje.</string>
     <string name="market_orders">Narudžbine</string>
     <string name="market_orders_help">Šta su kupci naručili od vas</string>
-    <string name="market_orders_in_messages">Kupci šalju narudžbine kao privatne poruke.</string>
-    <string name="market_open_messages">Otvori poruke</string>
     <string name="market_shipping_options">Opcije dostave</string>
     <string name="market_shipping_options_help">Podesite ih jednom, pa ih dodajte proizvodima</string>
     <string name="market_shipping_name">Naziv</string>
@@ -14690,6 +14688,7 @@
     <string name="market_pay_unclear_help">Novčanik nije odgovorio za ovih %1$s. Pogledajte njegovu istoriju pre nego što ponovo platite.</string>
     <string name="market_pay_check_again">Proveri ponovo</string>
     <string name="market_pay_check_again_one_wallet">Provera pita samo taj novčanik, za istu fakturu, koja može da se plati samo jednom.</string>
+    <string name="market_pay_check_again_may_pay">Ako još nije plaćena, novčanik može da je plati sada.</string>
     <string name="market_pay_unclear_in_wallet">%1$s nije javio da li je plaćeno ovih %2$s. Pogledajte njegovu istoriju pre nego što ponovo platite.</string>
     <string name="market_pay_unclear_wallet_gone">Novčanik koji je možda platio ovih %1$s više nije povezan ovde. Pogledajte njegovu istoriju pre nego što ponovo platite.</string>
     <string name="market_pay_unclear_elsewhere">Ovo plaćanje ste otvorili i u drugom novčaniku. Pogledajte i tamo.</string>

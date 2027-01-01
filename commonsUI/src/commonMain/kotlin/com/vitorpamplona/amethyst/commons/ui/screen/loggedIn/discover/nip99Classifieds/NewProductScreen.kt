@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -100,16 +99,8 @@ fun NewProductScreen(
 
     LaunchedEffect(postViewModel, accountViewModel) {
         postViewModel.reloadRelaySet()
-        draftId?.let { LocalCache.getNoteIfExists(it) }?.let {
-            postViewModel.editFromDraft(it)
-        }
-        quoteId?.let { LocalCache.getNoteIfExists(it) }?.let {
-            postViewModel.quote(it)
-        }
-        message?.ifBlank { null }?.let {
-            postViewModel.message.setTextAndPlaceCursorAtEnd(it)
-            postViewModel.onMessageChanged()
-        }
+        val isFirst = postViewModel.start(draftId?.let { LocalCache.getNoteIfExists(it) }, quoteId?.let { LocalCache.getNoteIfExists(it) }, message)
+        if (!isFirst) return@LaunchedEffect
         mediaResolver.resolve(attachment)?.let {
             postViewModel.selectImage(persistentListOf(it))
         }

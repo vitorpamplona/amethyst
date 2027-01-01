@@ -13568,8 +13568,6 @@
     <string name="market_shop_offline">Relaylaringizga ulanib bo'lmadi. Do'koningizning bir qismi ko'rinmasligi mumkin.</string>
     <string name="market_orders">Buyurtmalar</string>
     <string name="market_orders_help">Xaridorlar sizdan buyurtma qilganlari</string>
-    <string name="market_orders_in_messages">Xaridorlar buyurtmalarini shaxsiy xabar sifatida yuboradi.</string>
-    <string name="market_open_messages">Xabarlarni ochish</string>
     <string name="market_shipping_options">Yetkazib berish usullari</string>
     <string name="market_shipping_options_help">Bir marta sozlang, keyin mahsulotlaringizga qo'shing</string>
     <string name="market_shipping_name">Nomi</string>
@@ -14126,6 +14124,7 @@
     <string name="market_pay_unclear_help">Hamyon bu %1$s haqida javob bermadi. Qayta to'lashdan oldin uning tarixini ko'ring.</string>
     <string name="market_pay_check_again">Qayta tekshirish</string>
     <string name="market_pay_check_again_one_wallet">Tekshirish faqat o'sha hamyondan, faqat bir marta to'lash mumkin bo'lgan o'sha hisob-faktura haqida so'raydi.</string>
+    <string name="market_pay_check_again_may_pay">Agar u hali to'lanmagan bo'lsa, hamyon uni hozir to'lashi mumkin.</string>
     <string name="market_pay_unclear_in_wallet">%1$s bu %2$s to'langan-to'lanmaganini aytmadi. Qayta to'lashdan oldin uning tarixini ko'ring.</string>
     <string name="market_pay_unclear_wallet_gone">Bu %1$s ni to'lagan bo'lishi mumkin bo'lgan hamyon bu yerda endi ulanmagan. Qayta to'lashdan oldin uning tarixini ko'ring.</string>
     <string name="market_pay_unclear_elsewhere">Siz bu to'lovni boshqa hamyonda ham ochgansiz. U yerni ham tekshiring.</string>

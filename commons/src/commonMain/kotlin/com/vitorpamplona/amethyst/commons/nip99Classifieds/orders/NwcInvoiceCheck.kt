@@ -30,12 +30,12 @@ import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcTransactionState
 /**
  * What [wallet] says became of [bolt11], by `lookup_invoice`; null when it doesn't know. A wallet without
  * that method is asked to pay the same invoice again ([payAgain], that wallet alone), which it refuses
- * when it already did, so its refusal says nothing.
+ * when it already did, so its refusal says nothing. [payAgain] answers null when that must not be asked.
  */
 suspend fun NwcWalletService.outcomeOf(
     wallet: Nip47WalletConnect.Nip47URINorm,
     bolt11: String,
-    payAgain: suspend () -> InvoiceOutcome,
+    payAgain: suspend () -> InvoiceOutcome?,
 ): InvoiceOutcome? {
     val answer = lookup(wallet, bolt11)
     return when {

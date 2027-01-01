@@ -399,7 +399,7 @@ class CheckoutUiTest {
     fun theDraftShowsItsProductUntilItIsTakenOut() {
         val address = noteOf(kit.mug).address
         var draft by mutableStateOf("nostr:" + NAddress.create(address.kind, address.pubKeyHex, address.dTag, emptyList()) + "\n\nIs it blue?")
-        show { DraftListingCard(draft, it, { text -> draft = text }) }
+        show { DraftListingCard({ draft }, it, { text -> draft = text }) }
         compose.onNodeWithText("Stoneware mug, hand thrown").assertIsDisplayed()
         compose.onNodeWithContentDescription("Remove the product from the message").performClick()
         compose.onNodeWithText("Stoneware mug, hand thrown").assertDoesNotExist()

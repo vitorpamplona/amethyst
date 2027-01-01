@@ -288,7 +288,7 @@ class AccountCacheState(
      * [loadAccount]). Call only on permanent account deletion — [removeAccount] just
      * drops the in-memory copy and leaves these files behind.
      *
-     * Also drops the account's DM index from [cache]: nothing else removes it, so the logged-out
+     * Also drops the account's DM index and its orders from [cache]: nothing else removes it, so the logged-out
      * account's conversations (decrypted NIP-17 messages included) stayed in memory until the
      * process died.
      */
@@ -303,6 +303,7 @@ class AccountCacheState(
 
     override fun deleteAccountFiles(pubkey: HexKey) {
         cache.chatroomList.remove(pubkey)
+        cache.orderBooks.remove(pubkey)
         val dir = accountsRootDir() / pubkey
         try {
             fileSystem.deleteRecursively(dir)

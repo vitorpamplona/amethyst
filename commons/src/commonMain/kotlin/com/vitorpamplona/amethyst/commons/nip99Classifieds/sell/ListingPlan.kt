@@ -35,6 +35,7 @@ import com.vitorpamplona.quartz.nip99Classifieds.tags.PriceTag
 import com.vitorpamplona.quartz.nip99Classifieds.tags.ProductType
 import com.vitorpamplona.quartz.nip99Classifieds.tags.ProductTypeTag
 import com.vitorpamplona.quartz.nip99Classifieds.tags.SpecTag
+import com.vitorpamplona.quartz.nip99Classifieds.tags.StatusTag
 import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
@@ -172,13 +173,15 @@ object ListingPlanner {
             }
 
         val dates = publishedDates(form, published, now)
+        // One added to a product that is off sale is off sale too, and goes back on with it.
+        val status = published?.let { it.latest(it.event).status() }?.let { says -> StatusTag.STATUS.entries.firstOrNull { it.value == says } }
         val children = published?.let { it.variations.map(it::latest) }.orEmpty().associateBy { it.dTag() }
         val variations =
             form.variants.mapIndexedNotNull { index, row ->
                 val child = children[row.dTag]
                 val template =
                     if (child == null) {
-                        newVariation(form, row, address, extras ?: published?.let { ClassifiedTemplates.extrasOf(it.event) }, description, now, dates[index])
+                        newVariation(form, row, address, extras ?: published?.let { ClassifiedTemplates.extrasOf(it.event) }, description, now, dates[index], status)
                     } else {
                         editVariation(form, row, child, published!!, extras, description, now)
                     }
@@ -261,6 +264,7 @@ object ListingPlanner {
         description: DescriptionExtras,
         now: Long,
         publishedAt: Long,
+        status: StatusTag.STATUS?,
     ): EventTemplate<ClassifiedsEvent> {
         val shared = form.toListing(extras ?: ClassifiedTemplates.Extras(), now)
         val price = variationPrice(form, row)
@@ -277,6 +281,7 @@ object ListingPlanner {
                 collections = emptyList(),
                 parent = parent,
                 publishedAt = publishedAt,
+                status = status,
                 emojis = description.emojis,
                 imetas = description.imetas,
             ),

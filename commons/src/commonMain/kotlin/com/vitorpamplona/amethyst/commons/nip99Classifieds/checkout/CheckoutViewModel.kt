@@ -146,8 +146,12 @@ data class CheckoutState(
 
     val canSubmit: Boolean get() = missing.isEmpty() && seller != null && !isShippingPending && step == CheckoutStep.FILLING
 
-    /** The payment that can be made along with the order: only when the whole total is known. */
-    val directPayment: DirectPayment? get() = seller?.directPayment?.takeIf { !quote.isBeforeShipping && (quote.totalInSats ?: 0L) > 0L }
+    /** The payment that can be made along with the order: only when the whole total is known, and the seller has no shipping limit left to confirm. */
+    val directPayment: DirectPayment?
+        get() =
+            seller?.directPayment?.takeIf {
+                !quote.isBeforeShipping && (quote.totalInSats ?: 0L) > 0L && quote.shippingChoice?.unchecked.isNullOrEmpty()
+            }
 }
 
 /**

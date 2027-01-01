@@ -13568,8 +13568,6 @@
     <string name="market_shop_offline">Kunde inte nå dina reläer. Delar av butiken kan saknas.</string>
     <string name="market_orders">Beställningar</string>
     <string name="market_orders_help">Vad köpare har beställt av dig</string>
-    <string name="market_orders_in_messages">Köpare skickar sina beställningar som privata meddelanden.</string>
-    <string name="market_open_messages">Öppna meddelanden</string>
     <string name="market_shipping_options">Fraktalternativ</string>
     <string name="market_shipping_options_help">Ställ in dem en gång och lägg sedan till dem på dina produkter</string>
     <string name="market_shipping_name">Namn</string>
@@ -14126,6 +14124,7 @@
     <string name="market_pay_unclear_help">Plånboken svarade inte om dessa %1$s. Kolla dess historik innan du betalar igen.</string>
     <string name="market_pay_check_again">Kontrollera igen</string>
     <string name="market_pay_check_again_one_wallet">Kontrollen frågar bara den plånboken, om samma faktura, som bara kan betalas en gång.</string>
+    <string name="market_pay_check_again_may_pay">Om den inte har betalats än kan plånboken betala den nu.</string>
     <string name="market_pay_unclear_in_wallet">%1$s sa inte om dessa %2$s betalades. Kolla dess historik innan du betalar igen.</string>
     <string name="market_pay_unclear_wallet_gone">Plånboken som kan ha betalat dessa %1$s är inte längre ansluten här. Kolla dess historik innan du betalar igen.</string>
     <string name="market_pay_unclear_elsewhere">Du har även öppnat den här betalningen i en annan plånbok. Kolla där också.</string>

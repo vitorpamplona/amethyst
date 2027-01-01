@@ -55,7 +55,10 @@ class MarketPager(
         val isExhausted: Boolean = false,
         /** Relays that did not answer, so what is shown may not be everything. */
         val silent: Set<NormalizedRelayUrl> = emptySet(),
-    )
+    ) {
+        /** Every relay was read to its end. With some silent there may be more, and asking again may find it. */
+        val isAtEnd get() = isExhausted && silent.isEmpty()
+    }
 
     private class Cursor(
         /** Null before the first page. */
@@ -66,7 +69,17 @@ class MarketPager(
         var fullest: Int = 0,
         var isDone: Boolean = false,
         var failures: Int = 0,
-    )
+    ) {
+        /** Done without an answer, which says nothing about what the relay has. */
+        val isGivenUp get() = isDone && failures >= MAX_FAILURES
+        val isRead get() = isDone && !isGivenUp
+
+        fun forgive() {
+            if (!isGivenUp) return
+            isDone = false
+            failures = 0
+        }
+    }
 
     private val mutableState = MutableStateFlow(State())
     val state: StateFlow<State> = mutableState.asStateFlow()
@@ -81,24 +94,34 @@ class MarketPager(
     @Volatile
     private var generation = 0
 
+    /** Relays that were given up on are worth asking again. */
+    @Volatile
+    private var forgives = false
+
     /** What [state] is about: a page of anything else says nothing about its end. */
     @Volatile
     private var current: Set<String> = emptySet()
 
     /**
      * From here on [state] is about [questions], of which some may already have been read to the
-     * end. With none, nothing is known until the next page.
+     * end. With none, nothing is known until the next page. Relays given up on are asked again.
      */
     fun turnTo(questions: List<RelayBasedFilter>) {
         val known = cursors
         val asked = questions.associate { it.key() to it.relay }
         current = asked.keys
+        forgives = true
         mutableState.update { state ->
             state.copy(
-                isExhausted = asked.isNotEmpty() && asked.keys.all { known[it]?.isDone == true },
+                isExhausted = asked.isNotEmpty() && asked.keys.all { known[it]?.isRead == true },
                 silent = asked.filterKeys { (known[it]?.failures ?: 0) > 0 }.values.toSet(),
             )
         }
+    }
+
+    /** The next page asks the relays that were given up on too: the network may be back. */
+    fun tryAgain() {
+        forgives = true
     }
 
     /** Starts over: what was loaded is no longer held. */
@@ -120,6 +143,10 @@ class MarketPager(
             val asOf = generation
             val known = cursors + keys.filter { it !in cursors }.associateWith { Cursor() }
             cursors = known
+            if (forgives) {
+                forgives = false
+                keys.forEach { known.getValue(it).forgive() }
+            }
             val pages =
                 asked.mapNotNull { (key, question) ->
                     val cursor = known.getValue(key)
@@ -133,7 +160,7 @@ class MarketPager(
             try {
                 coroutineScope { inLanes(pages).map { lane -> launch { load(lane) } }.joinAll() }
                 if (asOf == generation && current == keys) {
-                    val silent = pages.filter { it.cursor.failures > 0 }.mapTo(HashSet()) { it.relay }
+                    val silent = asked.filterKeys { known.getValue(it).failures > 0 }.values.mapTo(HashSet()) { it.relay }
                     mutableState.update { state -> state.copy(silent = silent, isExhausted = pages.all { it.cursor.isDone }) }
                 }
                 true

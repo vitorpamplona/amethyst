@@ -53,6 +53,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 /** Which pictures an order card asks for: whoever hosts one learns the reader's address. */
 @OptIn(ExperimentalCoroutinesApi::class, DelicateCoilApi::class)
@@ -101,6 +103,15 @@ class OrderCardPictureTest {
         assertEquals(emptySet(), picturesOf(stranger, "https://stranger.example/c.png", RemoteMediaGate.OPEN))
     }
 
+    @Test
+    fun onlyMyOwnListingIsLookedUp() {
+        // Looking an address up starts with its note, which the relays are then asked for.
+        val mine = Address(ClassifiedsEvent.KIND, me, "looked-up")
+        show(orderOf(mine)) { assertNotNull(LocalCache.getAddressableNoteIfExists(mine)) }
+        val theirs = Address(ClassifiedsEvent.KIND, stranger, "looked-up")
+        show(orderOf(theirs)) { assertNull(LocalCache.getAddressableNoteIfExists(theirs)) }
+    }
+
     /** What the card of a stranger's order to me fetches, when it names a listing of [lister]. */
     private fun picturesOf(
         lister: String,
@@ -112,13 +123,27 @@ class OrderCardPictureTest {
         val tags = arrayOf(arrayOf("d", address.dTag), arrayOf("title", "Lamp"), arrayOf("image", image), arrayOf("price", "21000", "SATS"))
         val id = image.hashCode().toUInt().toString(16)
         LocalCache.justConsume(ClassifiedsEvent(id.padStart(64, '0'), lister, TimeUtils.now(), tags, "", "22".repeat(64)), null, true)
+        show(orderOf(address), gate)
+        return asked.filterTo(HashSet()) { it == image }
+    }
+
+    /** A stranger's order to me for the listing at [address]. */
+    private fun orderOf(address: Address): OrderCreationEvent {
         // Quartz writes no order for somebody else's product, but nothing stops a stranger from sending one.
         val honest = OrderTemplates.order(OrderDraft(me, listOf(OrderItemTag(Address(address.kind, me, address.dTag), 1)), 21_000, orderId = "p1"), TimeUtils.now())
-        val forged = honest.tags.map { tag -> tag.map { it.replace(":$me:", ":$lister:") }.toTypedArray() }.toTypedArray()
+        val forged = honest.tags.map { tag -> tag.map { it.replace(":$me:", ":${address.pubKeyHex}:") }.toTypedArray() }.toTypedArray()
         val order = RumorAssembler.assembleRumor<OrderCreationEvent>(stranger, honest.createdAt, honest.kind, forged, honest.content)
 
         assertEquals(address, order.items().single().address)
+        return order
+    }
 
+    /** Draws the card of [order] for a while, then runs [check] while it still shows. */
+    private fun show(
+        order: OrderCreationEvent,
+        gate: RemoteMediaGate = RemoteMediaGate.OPEN,
+        check: () -> Unit = {},
+    ) {
         val nav = mockk<INav>(relaxed = true)
         val scene =
             ImageComposeScene(width = 800, height = 400, density = Density(1f)) {
@@ -131,9 +156,9 @@ class OrderCardPictureTest {
                 scene.render(frame * 60_000_000L)
                 Thread.sleep(60)
             }
+            check()
         } finally {
             scene.close()
         }
-        return asked.filterTo(HashSet()) { it == image }
     }
 }

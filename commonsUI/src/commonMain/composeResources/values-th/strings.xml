@@ -13022,8 +13022,6 @@
     <string name="market_shop_offline">ติดต่อ relay ของคุณไม่ได้ สินค้าในร้านบางส่วนอาจหายไป</string>
     <string name="market_orders">คำสั่งซื้อ</string>
     <string name="market_orders_help">สิ่งที่ผู้ซื้อสั่งจากคุณ</string>
-    <string name="market_orders_in_messages">ผู้ซื้อส่งคำสั่งซื้อเป็นข้อความส่วนตัว</string>
-    <string name="market_open_messages">เปิดข้อความ</string>
     <string name="market_shipping_options">ตัวเลือกการจัดส่ง</string>
     <string name="market_shipping_options_help">ตั้งค่าครั้งเดียว แล้วเพิ่มให้สินค้าของคุณ</string>
     <string name="market_shipping_name">ชื่อ</string>
@@ -13562,6 +13560,7 @@
     <string name="market_pay_unclear_help">กระเป๋าเงินไม่ได้ตอบกลับเรื่อง %1$s นี้ ดูประวัติของกระเป๋าก่อนชำระอีกครั้ง</string>
     <string name="market_pay_check_again">ตรวจอีกครั้ง</string>
     <string name="market_pay_check_again_one_wallet">การตรวจจะถามเฉพาะกระเป๋านั้น เกี่ยวกับใบแจ้งหนี้ใบเดิม ซึ่งชำระได้ครั้งเดียว</string>
+    <string name="market_pay_check_again_may_pay">หากยังไม่ได้ชำระ กระเป๋าเงินอาจชำระตอนนี้</string>
     <string name="market_pay_unclear_in_wallet">%1$s ไม่ได้บอกว่า %2$s นี้ถูกชำระแล้วหรือไม่ ดูประวัติของกระเป๋าก่อนชำระอีกครั้ง</string>
     <string name="market_pay_unclear_wallet_gone">กระเป๋าที่อาจชำระ %1$s นี้ไม่ได้เชื่อมต่อที่นี่แล้ว ดูประวัติของกระเป๋าก่อนชำระอีกครั้ง</string>
     <string name="market_pay_unclear_elsewhere">คุณเปิดการชำระเงินนี้ในกระเป๋าอื่นด้วย ตรวจที่นั่นด้วย</string>

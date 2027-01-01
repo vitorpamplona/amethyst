@@ -80,7 +80,7 @@ fun arrangeCatalog(
  * One group per product, and every one of [items] in exactly one of them. A variation ("Shirt,
  * blue, L") gives way to the product it varies when [parentNote] has it, however many steps up that
  * is. Until the product is loaded, or when it has no title or price to show, the newest of its
- * variations stands for it. Only the seller's own product counts as the parent: the tag is a claim,
+ * variations that is for sale stands for it. Only the seller's own product counts as the parent: the tag is a claim,
  * and one about somebody else's listing is not followed.
  */
 fun productGroups(
@@ -104,7 +104,12 @@ fun productGroups(
     return loaded.map { (tile, variations) -> ProductGroup(parents.listed(tile), variations.toList()) } +
         orphans.map { (product, siblings) ->
             val direct = siblings.filter { it.parentAddress() == product }.ifEmpty { siblings }
-            val newest = direct.maxBy { it.event.createdAt }
+            val newest =
+                direct
+                    .filter { it.event.isInCatalog() }
+                    .ifEmpty { siblings.filter { it.event.isInCatalog() } }
+                    .ifEmpty { direct }
+                    .maxBy { it.event.createdAt }
             ProductGroup(newest, siblings.filter { it !== newest })
         }
 }

@@ -13568,8 +13568,6 @@
     <string name="market_shop_offline">আপনার রিলেগুলোতে পৌঁছানো যায়নি। আপনার দোকানের কিছু অংশ নাও থাকতে পারে।</string>
     <string name="market_orders">অর্ডার</string>
     <string name="market_orders_help">ক্রেতারা আপনার কাছে যা অর্ডার করেছেন</string>
-    <string name="market_orders_in_messages">ক্রেতারা ব্যক্তিগত বার্তা হিসেবে অর্ডার পাঠান।</string>
-    <string name="market_open_messages">বার্তা খুলুন</string>
     <string name="market_shipping_options">শিপিং বিকল্প</string>
     <string name="market_shipping_options_help">একবার সাজিয়ে নিন, তারপর পণ্যে যোগ করুন</string>
     <string name="market_shipping_name">নাম</string>
@@ -14126,6 +14124,7 @@
     <string name="market_pay_unclear_help">ওয়ালেট এই %1$s সম্পর্কে কোনো উত্তর দেয়নি। আবার পরিশোধ করার আগে তার ইতিহাস দেখুন।</string>
     <string name="market_pay_check_again">আবার যাচাই করুন</string>
     <string name="market_pay_check_again_one_wallet">যাচাই করলে শুধু ওই ওয়ালেটকেই একই ইনভয়েস সম্পর্কে জিজ্ঞাসা করা হয়, যা একবারই পরিশোধ করা যায়।</string>
+    <string name="market_pay_check_again_may_pay">এখনও পরিশোধ না হয়ে থাকলে ওয়ালেট এখন সেটি পরিশোধ করতে পারে।</string>
     <string name="market_pay_unclear_in_wallet">এই %2$s পরিশোধ হয়েছে কি না %1$s জানায়নি। আবার পরিশোধ করার আগে তার ইতিহাস দেখুন।</string>
     <string name="market_pay_unclear_wallet_gone">যে ওয়ালেট হয়তো এই %1$s পরিশোধ করেছে সেটি আর এখানে সংযুক্ত নেই। আবার পরিশোধ করার আগে তার ইতিহাস দেখুন।</string>
     <string name="market_pay_unclear_elsewhere">আপনি এই পেমেন্টটি অন্য একটি ওয়ালেটেও খুলেছিলেন। সেখানেও দেখুন।</string>

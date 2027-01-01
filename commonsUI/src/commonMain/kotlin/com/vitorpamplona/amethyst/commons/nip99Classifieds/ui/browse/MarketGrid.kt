@@ -140,7 +140,7 @@ fun MarketGrid(
             when {
                 view.tiles.isNotEmpty() -> EndOfGrid(paging, actions)
                 view.loaded == 0 && !isLooking && !view.filters.isActive -> Box(Modifier.padding(vertical = 48.dp)) { emptyList() }
-                else -> NoMatches(view, isLooking, paging.isExhausted, actions)
+                else -> NoMatches(view, isLooking, paging.isAtEnd, actions)
             }
         }
     }
@@ -237,7 +237,7 @@ private fun EndOfGrid(
                 CircularProgressIndicator(Modifier.size(28.dp))
             }
 
-            paging.isExhausted -> {
+            paging.isAtEnd -> {
                 Text(
                     stringRes(Res.string.market_end_of_list),
                     style = MaterialTheme.typography.bodyMedium,

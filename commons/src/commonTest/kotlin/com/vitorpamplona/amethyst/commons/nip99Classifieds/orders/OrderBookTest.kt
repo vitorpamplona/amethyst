@@ -194,6 +194,47 @@ class OrderBookTest {
     }
 
     @Test
+    fun ordersDatedAheadDoNotPushOutHonestOnesAfterARestart() =
+        runTest {
+            // Everything is read again at once, the honest order first.
+            val book = OrderBook(MERCHANT) { T0 + 5_000 }
+            book.add(order(orderId = "honest", author = STRANGER))
+            (0 until 300).forEach { book.add(order(at = T0 + 100_000_000, orderId = "ahead$it", author = (it / 10 + 100).toString().padStart(64, '0'))) }
+            assertTrue(OrderKey(STRANGER, MERCHANT, "honest") in book.orders.value)
+            assertEquals(300, book.orders.value.size)
+            assertEquals(
+                "honest",
+                book
+                    .newestFirst()
+                    .first()
+                    .first()
+                    .key.orderId,
+            )
+        }
+
+    @Test
+    fun whatASellerSaidWaitsForTheOrdersIPlaced() {
+        // A new device reads the seller's messages before the copies of my own orders.
+        val book = OrderBook(BUYER) { T0 + 5_000 }
+        val ids = (1..12).map { "bought$it" }
+        ids.forEachIndexed { i, id -> book.add(rumor(MERCHANT, OrderTemplates.status(OrderKey(BUYER, MERCHANT, id), MERCHANT, OrderStatus.COMPLETED, "", T0 + 100 + i))) }
+        ids.forEach { book.add(order(orderId = it)) }
+        assertEquals(List(12) { OrderStatus.COMPLETED }, ids.map { book[OrderKey(BUYER, MERCHANT, it)]?.status })
+    }
+
+    @Test
+    fun aStrangerCannotFillTheBookWithoutAnOrderEither() {
+        val book = OrderBook(MERCHANT) { T0 + 5_000 }
+
+        fun claim(i: Int) = rumor(BUYER, OrderTemplates.receipt(OrderKey(BUYER, MERCHANT, "claim$i"), 21_000, listOf(OrderTestKit.proof()), "", T0 + i))
+        (1..200).forEach { book.add(claim(it)) }
+        assertEquals(50, book.orders.value.size)
+        // Once the orders come they count as orders.
+        (151..200).forEach { book.add(order(orderId = "claim$it")) }
+        assertEquals(10, book.orders.value.size)
+    }
+
+    @Test
     fun manyStrangersTogetherAreLimitedToo() {
         val book = OrderBook(MERCHANT) { T0 + 5_000 }
         book.addAll((1..1_000).map { order(at = T0 + it, author = it.toString(16).padStart(64, '0')) })

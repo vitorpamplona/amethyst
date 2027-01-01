@@ -111,6 +111,7 @@ class CheckoutViewModelTest {
                 override suspend fun checkInvoice(
                     bolt11: String,
                     payer: String,
+                    mayPay: () -> Boolean,
                 ): InvoiceOutcome? = null
 
                 override suspend fun invoiceFor(
@@ -335,6 +336,23 @@ class CheckoutViewModelTest {
             setup.shipping = catalog(option("ask", price = null))
             val model = setup.open(this, shipped("mug", by("ask")))
             model.setDelivery(home)
+            assertTrue(model.state.value.canSubmit)
+            assertNull(model.state.value.directPayment)
+            model.submit(payNow = true)
+            assertEquals(CheckoutStep.PLACED, model.state.value.step)
+            assertEquals(0, setup.paid.size)
+        }
+
+    @Test
+    fun noDirectPaymentWhileTheSellerHasToConfirmTheShipping() =
+        runTest {
+            val setup = Setup()
+            setup.seller = SellerInfo(ShopTestKit.SELLER, PaymentPreference.LUD16, true, "shop@example.com")
+            // A name where a code belongs: nobody here can tell whether it is the buyer's country.
+            setup.shipping = catalog(option("post", tag("country", "United Kingdom")))
+            val model = setup.open(this, shipped("mug", by("post")))
+            model.setDelivery(home)
+            assertEquals(15_000, model.state.value.quote.totalInSats)
             assertTrue(model.state.value.canSubmit)
             assertNull(model.state.value.directPayment)
             model.submit(payNow = true)

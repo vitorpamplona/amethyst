@@ -13568,8 +13568,6 @@
     <string name="market_shop_offline">دسترسی به رله\u200Cهای شما ممکن نشد. ممکن است بخشی از فروشگاهتان دیده نشود.</string>
     <string name="market_orders">سفارش\u200Cها</string>
     <string name="market_orders_help">آنچه خریداران از شما سفارش داده\u200Cاند</string>
-    <string name="market_orders_in_messages">خریداران سفارش\u200Cهایشان را به صورت پیام خصوصی می\u200Cفرستند.</string>
-    <string name="market_open_messages">باز کردن پیام\u200Cها</string>
     <string name="market_shipping_options">روش\u200Cهای ارسال</string>
     <string name="market_shipping_options_help">یک بار تنظیمشان کنید و سپس به محصولاتتان اضافه کنید</string>
     <string name="market_shipping_name">نام</string>
@@ -14126,6 +14124,7 @@
     <string name="market_pay_unclear_help">کیف پول دربارهٔ این %1$s پاسخی نداد. پیش از پرداخت دوباره، تاریخچه\u200Cاش را ببینید.</string>
     <string name="market_pay_check_again">بررسی دوباره</string>
     <string name="market_pay_check_again_one_wallet">بررسی فقط از همان کیف پول، دربارهٔ همان صورتحساب می\u200Cپرسد که فقط یک بار قابل پرداخت است.</string>
+    <string name="market_pay_check_again_may_pay">اگر هنوز پرداخت نشده باشد، ممکن است کیف پول اکنون آن را پرداخت کند.</string>
     <string name="market_pay_unclear_in_wallet">%1$s نگفت که آیا این %2$s پرداخت شده است. پیش از پرداخت دوباره، تاریخچه\u200Cاش را ببینید.</string>
     <string name="market_pay_unclear_wallet_gone">کیف پولی که ممکن است این %1$s را پرداخت کرده باشد دیگر اینجا متصل نیست. پیش از پرداخت دوباره، تاریخچه\u200Cاش را ببینید.</string>
     <string name="market_pay_unclear_elsewhere">این پرداخت را در کیف پول دیگری هم باز کرده\u200Cاید. آنجا را هم ببینید.</string>

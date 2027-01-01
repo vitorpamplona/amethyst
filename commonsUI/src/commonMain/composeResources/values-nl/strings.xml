@@ -13568,8 +13568,6 @@
     <string name="market_shop_offline">Kon je relays niet bereiken. Mogelijk ontbreekt een deel van je winkel.</string>
     <string name="market_orders">Bestellingen</string>
     <string name="market_orders_help">Wat kopers bij je hebben besteld</string>
-    <string name="market_orders_in_messages">Kopers sturen hun bestellingen als privéberichten.</string>
-    <string name="market_open_messages">Berichten openen</string>
     <string name="market_shipping_options">Verzendopties</string>
     <string name="market_shipping_options_help">Stel ze één keer in en voeg ze dan toe aan je producten</string>
     <string name="market_shipping_name">Naam</string>
@@ -14126,6 +14124,7 @@
     <string name="market_pay_unclear_help">De wallet gaf geen antwoord over deze %1$s. Kijk in de geschiedenis ervan voordat je opnieuw betaalt.</string>
     <string name="market_pay_check_again">Opnieuw controleren</string>
     <string name="market_pay_check_again_one_wallet">Controleren vraagt alleen die wallet, over dezelfde invoice, die maar één keer betaald kan worden.</string>
+    <string name="market_pay_check_again_may_pay">Als die nog niet betaald was, kan de wallet die nu betalen.</string>
     <string name="market_pay_unclear_in_wallet">%1$s meldde niet of deze %2$s zijn betaald. Kijk in de geschiedenis ervan voordat je opnieuw betaalt.</string>
     <string name="market_pay_unclear_wallet_gone">De wallet die deze %1$s mogelijk heeft betaald, is hier niet meer verbonden. Kijk in de geschiedenis ervan voordat je opnieuw betaalt.</string>
     <string name="market_pay_unclear_elsewhere">Je hebt deze betaling ook in een andere wallet geopend. Kijk daar ook.</string>

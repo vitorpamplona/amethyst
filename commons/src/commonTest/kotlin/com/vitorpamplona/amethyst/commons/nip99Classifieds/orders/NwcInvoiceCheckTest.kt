@@ -46,7 +46,7 @@ class NwcInvoiceCheckTest {
 
     private suspend fun ask(
         reply: NwcReply,
-        again: InvoiceOutcome = InvoiceOutcome.Refused(null),
+        again: InvoiceOutcome? = InvoiceOutcome.Refused(null),
     ): InvoiceOutcome? {
         val transport =
             object : NwcTransport {
@@ -84,6 +84,7 @@ class NwcInvoiceCheckTest {
         runTest {
             assertEquals(InvoiceOutcome.Paid("cd"), ask(error(NwcErrorCode.NOT_IMPLEMENTED), InvoiceOutcome.Paid("cd")))
             assertNull(ask(error(NwcErrorCode.NOT_IMPLEMENTED)), "it refuses what it already paid")
-            assertEquals(2, paidAgain)
+            assertNull(ask(error(NwcErrorCode.NOT_IMPLEMENTED), null), "the order was cancelled")
+            assertEquals(3, paidAgain)
         }
 }

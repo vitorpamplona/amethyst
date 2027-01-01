@@ -667,6 +667,63 @@ class ListingPlannerTest {
     }
 
     @Test
+    fun aDuplicateOfAProductOffSaleIsOnSale() =
+        runTest {
+            val (product, relay) = shop()
+
+            fun read(visibility: VisibilityTag.VISIBILITY?) = SellerActions.duplicate(PublishedListing(relay.listings().single { it.dTag() == product.dTag() })).let { assertEquals(visibility, it.visibility) }
+            read(VisibilityTag.VISIBILITY.PRE_ORDER)
+            SellerActions(relay).deactivate(relay.listings(), relay.copies())
+            read(VisibilityTag.VISIBILITY.ON_SALE)
+            // Hidden by hand is the seller's choice.
+            val hidden = signed(ListingPlanner.plan(shirt.copy(visibility = VisibilityTag.VISIBILITY.HIDDEN), seller).listing!!)
+            assertEquals(VisibilityTag.VISIBILITY.HIDDEN, SellerActions.duplicate(PublishedListing(hidden)).visibility)
+        }
+
+    @Test
+    fun aVariationAddedWhileOffSaleGoesOnSaleWithTheRest() =
+        runTest {
+            val (product, relay) = shop()
+            val actions = SellerActions(relay)
+            actions.deactivate(relay.listings(), relay.copies())
+
+            val parent = relay.listings().single { it.dTag() == product.dTag() }
+            val before = PublishedListing(parent, relay.listings().filter { it.dTag() != product.dTag() })
+            val more = before.form.withOptions(size.copy(values = listOf("S", "M", "XL")))
+            assertTrue(actions.publish(ListingPlanner.plan(more, seller, before), parent).isComplete)
+            assertEquals(4, relay.listings().size)
+            assertTrue(relay.listings().all { it.isOffSale() })
+
+            assertTrue(actions.activate(relay.listings(), relay.copies()).isComplete)
+            val added = relay.listings().single { listing -> listing.specs().any { it.value == "XL" } }
+            assertFalse(added.isHidden())
+            assertEquals("active", added.status())
+        }
+
+    @Test
+    fun aProductWithoutItsOptionsStopsBeingVariable() {
+        // Another app's, which names no format.
+        val product = event(arrayOf(arrayOf("d", "x"), arrayOf("title", "Shirt"), arrayOf("price", "20", "USD"), arrayOf("type", "variable")))
+
+        fun child(size: String) = event(arrayOf(arrayOf("d", size), arrayOf("title", size), arrayOf("price", "20", "USD"), arrayOf("type", "variation"), arrayOf("spec", "Size", size), arrayOf("a", "30402:$seller:x")))
+        val before = PublishedListing(product, listOf(child("S"), child("M")))
+        val plan = ListingPlanner.plan(before.form.copy(options = emptyList(), variants = emptyList()), seller, before)
+        assertEquals(2, plan.removed.size)
+        val now = signed(assertNotNull(plan.listing))
+        assertEquals(ProductType.SIMPLE, now.productType()?.type)
+        assertTrue(now.isPurchasable())
+    }
+
+    @Test
+    fun aDeletionNamesTheCollectionsThatStillListTheProduct() =
+        runTest {
+            val product = signed(ListingPlanner.plan(shirt, seller).listing!!)
+            val lists = listOf("one", "two").map { ProductCollectionEvent(it.padEnd(64, '0'), seller, 100, arrayOf(arrayOf("d", it), arrayOf("a", product.address().toValue())), "", "0".repeat(128)) }
+            val relay = ShopRelay(lists + product).also { it.refused = setOf("two") }
+            assertEquals(listOf("two"), SellerActions(relay).delete(product, emptyList(), lists).map { it.dTag() })
+        }
+
+    @Test
     fun theShopGroupsVariationsUnderTheirProduct() {
         val shop = published(ListingPlanner.plan(withRows(size).let { form -> form.copy(variants = form.variants.map { it.copy(stock = "2") }) }, seller))
         val single = signed(ListingPlanner.plan(ListingForm(title = "Mug", price = "1"), seller).listing!!)
@@ -806,7 +863,6 @@ class ListingPlannerTest {
                 { offline.takeOffSale(product) },
                 { offline.putOnSale(product.address()) },
                 { offline.setStock(product, mapOf(product.dTag() to 1)) },
-                { offline.delete(product) },
             ).forEach { change -> assertEquals(MarketNotice.ShopUnreachable, assertFailsWith<UserNoticeException> { change() }.notice) }
             assertEquals(
                 before,
@@ -814,5 +870,16 @@ class ListingPlannerTest {
                     .map { it.id }
                     .toSet(),
             )
+        }
+
+    @Test
+    fun aProductCanBeDeletedWhileNoRelayAnswers() =
+        runTest {
+            val (product, relay) = shop()
+            val small = relay.listings().first { it.dTag() != product.dTag() }
+            // The cache holds one of its two variations.
+            val offline = OwnProducts(SellerActions(relay), cachedVariations = { listOf(small) }) { null }
+            assertEquals(listOf(product, small), offline.delete(product))
+            assertEquals(1, relay.listings().size)
         }
 }

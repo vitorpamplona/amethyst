@@ -28,6 +28,8 @@ import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderStatusEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.PaymentRequestEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.ShippingUpdateEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.OrderStatus
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.PaymentMedium
@@ -43,6 +45,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -208,6 +211,7 @@ class OrderDesk(
         key: OrderKey,
         move: OrderMove,
     ) {
+        val startedAt = now()
         val before = myMessages(key)
         try {
             move.run()
@@ -217,11 +221,43 @@ class OrderDesk(
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "An order's ${move.action} was not sent", e)
-            val written = move.unsent ?: myMessages(key).lastOrNull { message -> before.none { it.id == message.id } }
-            // A receipt is written down by the payment itself, which sends it again.
-            val unsent = written.takeIf { move.action != OrderAction.MARK_AS_PAID }
-            moves.update { it.putting(key, OrderMove(move.action, e.toNotice(), unsent, move.run)) }
+            // An older message of mine can be loaded meanwhile: it is not what this move wrote.
+            val unsent =
+                move.unsent ?: myMessages(key).lastOrNull { message ->
+                    message.createdAt >= startedAt && move.action.writes(message) && before.none { it.id == message.id }
+                }
+            val failed = OrderMove(move.action, e.toNotice(), unsent, move.run)
+            moves.update { it.putting(key, failed) }
+            if (unsent != null) endOnceTaken(key, failed, unsent)
         }
+    }
+
+    /** What a move that fails may leave behind to be sent again. */
+    private fun OrderAction.writes(message: OrderMessageEvent): Boolean =
+        when (this) {
+            // An order waits in the book, and the payment itself writes its receipt down: both send it again.
+            OrderAction.SEND_AGAIN, OrderAction.PAY, OrderAction.MARK_AS_PAID -> false
+
+            OrderAction.REQUEST_PAYMENT -> message is PaymentRequestEvent
+
+            OrderAction.UPDATE_SHIPPING -> message is ShippingUpdateEvent
+
+            OrderAction.CANCEL,
+            OrderAction.ACKNOWLEDGE,
+            OrderAction.CONFIRM_PAYMENT,
+            OrderAction.START_PROCESSING,
+            OrderAction.COMPLETE,
+            -> message is OrderStatusEvent
+        }
+
+    /** The relay client sends a queued message by itself later: [failed] is over then, unless it was retried before. */
+    private suspend fun endOnceTaken(
+        key: OrderKey,
+        failed: OrderMove,
+        unsent: OrderMessageEvent,
+    ) {
+        combine(actions.acceptance(unsent), moves) { isTaken, all -> isTaken || all[key] !== failed }.first { it }
+        moves.update { if (it[key] === failed) it.removing(key) else it }
     }
 
     private fun myMessages(key: OrderKey): List<OrderMessageEvent> =

@@ -105,6 +105,9 @@ class ProductsFeedFilter(
         oldList: List<Note>,
         newItems: Set<Note>,
     ): List<Note> {
+        // Bundles of every other kind come here too, several times a second.
+        if (newItems.none { it.event is ClassifiedsEvent }) return oldList
+
         fun Note.isKept() = (event as? ClassifiedsEvent)?.isForBrowsing() == true
         val kept = if (oldList.all { it.isKept() }) oldList else oldList.filter { it.isKept() }
         val added = applyFilter(newItems)

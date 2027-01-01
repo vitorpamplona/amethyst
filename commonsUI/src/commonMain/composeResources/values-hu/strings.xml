@@ -13568,8 +13568,6 @@
     <string name="market_shop_offline">Nem sikerült elérni az átjátszóit. A bolt egy része hiányozhat.</string>
     <string name="market_orders">Rendelések</string>
     <string name="market_orders_help">Amit a vevők Öntől rendeltek</string>
-    <string name="market_orders_in_messages">A vevők privát üzenetként küldik a rendeléseiket.</string>
-    <string name="market_open_messages">Üzenetek megnyitása</string>
     <string name="market_shipping_options">Szállítási módok</string>
     <string name="market_shipping_options_help">Állítsa be őket egyszer, majd adja a termékeihez</string>
     <string name="market_shipping_name">Név</string>
@@ -14126,6 +14124,7 @@
     <string name="market_pay_unclear_help">A pénztárca nem válaszolt erről: %1$s. Mielőtt újra fizet, nézze meg az előzményeit.</string>
     <string name="market_pay_check_again">Ellenőrzés újra</string>
     <string name="market_pay_check_again_one_wallet">Az ellenőrzés csak azt a pénztárcát kérdezi meg, ugyanarról a számláról, amely csak egyszer fizethető ki.</string>
+    <string name="market_pay_check_again_may_pay">Ha még nem lett kifizetve, a pénztárca most kifizetheti.</string>
     <string name="market_pay_unclear_in_wallet">A(z) %1$s nem jelezte, hogy ki lett-e fizetve: %2$s. Mielőtt újra fizet, nézze meg az előzményeit.</string>
     <string name="market_pay_unclear_wallet_gone">Az a pénztárca, amely talán kifizette ezt: %1$s, már nincs itt csatlakoztatva. Mielőtt újra fizet, nézze meg az előzményeit.</string>
     <string name="market_pay_unclear_elsewhere">Ezt a fizetést másik pénztárcában is megnyitotta. Ott is nézze meg.</string>

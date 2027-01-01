@@ -13568,8 +13568,6 @@
     <string name="market_shop_offline">आपके पुनःप्रसारकों तक पहुँचना असफल। आपकी दुकान का कुछ भाग अनुपस्थित हो सकता है।</string>
     <string name="market_orders">ऑर्डर</string>
     <string name="market_orders_help">क्रेताओं ने आपसे क्या मँगाया</string>
-    <string name="market_orders_in_messages">क्रेता अपने ऑर्डर निजी सन्देश के रूप में भेजते हैं।</string>
-    <string name="market_open_messages">सन्देश खोलें</string>
     <string name="market_shipping_options">परिवहन विकल्प</string>
     <string name="market_shipping_options_help">एक बार बनाएँ, फिर अपने उत्पादों में जोडें</string>
     <string name="market_shipping_name">नाम</string>
@@ -14126,6 +14124,7 @@
     <string name="market_pay_unclear_help">धनकोष ने इन %1$s के विषय में उत्तर नहीं दिया। पुनः भुगतान करने से पूर्व उसका इतिहास देखें।</string>
     <string name="market_pay_check_again">पुनः जाँचें</string>
     <string name="market_pay_check_again_one_wallet">जाँच केवल उसी धनकोष से, उसी चालान के विषय में पूछती है, जिसका भुगतान केवल एक बार हो सकता है।</string>
+    <string name="market_pay_check_again_may_pay">यदि इसका भुगतान अभी तक नहीं हुआ है, तो धनकोष अब इसका भुगतान कर सकता है।</string>
     <string name="market_pay_unclear_in_wallet">%1$s ने नहीं बताया कि इन %2$s का भुगतान हुआ या नहीं। पुनः भुगतान करने से पूर्व उसका इतिहास देखें।</string>
     <string name="market_pay_unclear_wallet_gone">जिस धनकोष ने सम्भवतः इन %1$s का भुगतान किया हो वह अब यहाँ संयोजित नहीं। पुनः भुगतान करने से पूर्व उसका इतिहास देखें।</string>
     <string name="market_pay_unclear_elsewhere">आपने यह भुगतान किसी अन्य धनकोष में भी खोला था। वहाँ भी देखें।</string>

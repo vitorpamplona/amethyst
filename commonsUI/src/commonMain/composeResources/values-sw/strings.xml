@@ -13568,8 +13568,6 @@
     <string name="market_shop_offline">Haikuweza kufikia relay zako. Huenda sehemu ya duka lako inakosekana.</string>
     <string name="market_orders">Oda</string>
     <string name="market_orders_help">Wanunuzi walichoagiza kwako</string>
-    <string name="market_orders_in_messages">Wanunuzi hutuma oda zao kama ujumbe wa siri.</string>
-    <string name="market_open_messages">Fungua ujumbe</string>
     <string name="market_shipping_options">Njia za usafirishaji</string>
     <string name="market_shipping_options_help">Ziweke mara moja, kisha uziongeze kwenye bidhaa zako</string>
     <string name="market_shipping_name">Jina</string>
@@ -14126,6 +14124,7 @@
     <string name="market_pay_unclear_help">Mkoba haukujibu kuhusu %1$s hizi. Angalia historia yake kabla ya kulipa tena.</string>
     <string name="market_pay_check_again">Angalia tena</string>
     <string name="market_pay_check_again_one_wallet">Ukaguzi unauliza mkoba huo pekee, kuhusu ankara hiyo hiyo, ambayo inaweza kulipwa mara moja tu.</string>
+    <string name="market_pay_check_again_may_pay">Ikiwa bado haijalipwa, mkoba unaweza kuilipa sasa.</string>
     <string name="market_pay_unclear_in_wallet">%1$s haukusema kama %2$s hizi zililipwa. Angalia historia yake kabla ya kulipa tena.</string>
     <string name="market_pay_unclear_wallet_gone">Mkoba ambao huenda ulilipa %1$s hizi haujaunganishwa hapa tena. Angalia historia yake kabla ya kulipa tena.</string>
     <string name="market_pay_unclear_elsewhere">Pia ulifungua malipo haya katika mkoba mwingine. Angalia huko pia.</string>

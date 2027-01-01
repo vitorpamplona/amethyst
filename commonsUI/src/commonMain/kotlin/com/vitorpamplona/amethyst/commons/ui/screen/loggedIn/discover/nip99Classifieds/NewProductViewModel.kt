@@ -306,6 +306,29 @@ open class NewProductViewModel :
         this.emojiSuggestions = EmojiSuggestionState(accountVM.account.emoji)
     }
 
+    private var isStarted = false
+
+    /**
+     * Fills the form with what the screen was opened with. Only once: a screen opened over this one
+     * (a new shipping option) runs its effects again when it closes, over what was typed since.
+     * False when it was filled already.
+     */
+    fun start(
+        draft: Note?,
+        quoted: Note?,
+        text: String?,
+    ): Boolean {
+        if (isStarted) return false
+        isStarted = true
+        draft?.let { editFromDraft(it) }
+        quoted?.let { quote(it) }
+        text?.ifBlank { null }?.let {
+            message.setTextAndPlaceCursorAtEnd(it)
+            onMessageChanged()
+        }
+        return true
+    }
+
     fun editFromDraft(draft: Note) {
         val noteEvent = draft.event
         val noteAuthor = draft.author
@@ -435,7 +458,7 @@ open class NewProductViewModel :
     ) {
         published = found.takeIf { !duplicate }
         editBase = published?.let { EditBase.of(it) }
-        fill(found.event, if (duplicate) SellerActions.duplicate(found.form) else found.form)
+        fill(found.event, if (duplicate) SellerActions.duplicate(found) else found.form)
     }
 
     private var reload: (suspend () -> Unit)? = null

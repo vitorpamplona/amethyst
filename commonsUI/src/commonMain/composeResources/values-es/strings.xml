@@ -13586,8 +13586,6 @@
     <string name="market_shop_offline">No se pudo conectar con tus relés. Puede que falte parte de tu tienda.</string>
     <string name="market_orders">Pedidos</string>
     <string name="market_orders_help">Lo que te han pedido los compradores</string>
-    <string name="market_orders_in_messages">Los compradores envían sus pedidos como mensajes privados.</string>
-    <string name="market_open_messages">Abrir mensajes</string>
     <string name="market_shipping_options">Opciones de envío</string>
     <string name="market_shipping_options_help">Configúralas una vez y luego agrégalas a tus productos</string>
     <string name="market_shipping_name">Nombre</string>
@@ -14144,6 +14142,7 @@
     <string name="market_pay_unclear_help">La billetera no respondió sobre estos %1$s. Revisa su historial antes de volver a pagar.</string>
     <string name="market_pay_check_again">Revisar de nuevo</string>
     <string name="market_pay_check_again_one_wallet">La revisión consulta solo a esa billetera, sobre la misma factura, que solo se puede pagar una vez.</string>
+    <string name="market_pay_check_again_may_pay">Si aún no se había pagado, es posible que la billetera la pague ahora.</string>
     <string name="market_pay_unclear_in_wallet">%1$s no indicó si estos %2$s se pagaron. Revisa su historial antes de volver a pagar.</string>
     <string name="market_pay_unclear_wallet_gone">La billetera que quizá pagó estos %1$s ya no está conectada aquí. Revisa su historial antes de volver a pagar.</string>
     <string name="market_pay_unclear_elsewhere">También abriste este pago en otra billetera. Revisa ahí también.</string>

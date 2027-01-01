@@ -40,6 +40,7 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -167,6 +168,9 @@ class OrderActions(
             }
         }
     }
+
+    /** Whether a relay the other side reads has [message], for as long as it is collected: it may take it late. */
+    fun acceptance(message: OrderMessageEvent): Flow<Boolean> = sender.acceptance(message.id)
 
     /** Either side cancels. After a payment this only says so: it moves no money. */
     suspend fun cancel(
@@ -329,8 +333,4 @@ class OrderActions(
     }
 
     private fun refuse(notice: MarketNotice): Nothing = throw UserNoticeException(notice)
-
-    companion object {
-        private const val CLOCK_DRIFT = 15 * 60L
-    }
 }

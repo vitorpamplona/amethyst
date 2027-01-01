@@ -77,6 +77,16 @@ class MyOrdersTest {
     }
 
     @Test
+    fun aDateInTheFutureDoesNotKeepAnOrderFirst() {
+        val honest = reduce(order(at = T0 + 20), me = MERCHANT)
+        val ahead = reduce(order(at = T0 + 100_000_000), me = MERCHANT)
+        // One more message dated ahead doesn't hide when the rest was written.
+        val mixed = reduce(order(at = T0 + 10), status(OrderStatus.CANCELLED, T0 + 100_000_000, author = BUYER), me = MERCHANT)
+        assertEquals(listOf(honest, mixed, ahead), listOf(ahead, mixed, honest).sortedWith(newestOrderFirst(now)))
+        assertEquals(listOf(honest, ahead), MyOrders.of(listOf(ahead, honest), now).selling.needsMe)
+    }
+
+    @Test
     fun blockedPeopleDoNotCount() =
         runTest {
             val book = OrderBook(MERCHANT)

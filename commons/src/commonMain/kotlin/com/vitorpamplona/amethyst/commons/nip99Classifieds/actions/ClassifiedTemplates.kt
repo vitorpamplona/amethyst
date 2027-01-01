@@ -124,6 +124,8 @@ object ClassifiedTemplates {
         /** Physical or digital; a reader takes a listing that doesn't say as digital. */
         val format: ProductFormat? = null,
         val visibility: VisibilityTag.VISIBILITY? = null,
+        /** Null writes none, which readers take as active. */
+        val status: StatusTag.STATUS? = null,
         val specs: List<SpecTag> = emptyList(),
         val weight: Measure? = null,
         /** `<length>x<width>x<height>`. */
@@ -163,6 +165,7 @@ object ClassifiedTemplates {
 
             if (listing.type != null || listing.format != null) productType(listing.type ?: ProductType.SIMPLE, listing.format)
             listing.visibility?.let { visibility(it) }
+            listing.status?.let { status(it) }
             specs(listing.specs)
             listing.weight?.let { add(it.toTag(WEIGHT)) }
             listing.dimensions?.let { add(it.toTag(DIMENSIONS)) }

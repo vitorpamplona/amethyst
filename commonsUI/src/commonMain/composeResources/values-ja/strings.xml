@@ -13022,8 +13022,6 @@
     <string name="market_shop_offline">リレーに接続できませんでした。ショップの一部が欠けている可能性があります。</string>
     <string name="market_orders">注文</string>
     <string name="market_orders_help">購入者からの注文</string>
-    <string name="market_orders_in_messages">購入者は注文をプライベートメッセージで送ります。</string>
-    <string name="market_open_messages">メッセージを開く</string>
     <string name="market_shipping_options">配送オプション</string>
     <string name="market_shipping_options_help">一度設定して、商品に追加します</string>
     <string name="market_shipping_name">名前</string>
@@ -13562,6 +13560,7 @@
     <string name="market_pay_unclear_help">この%1$sについてウォレットから応答がありません。もう一度支払う前に、ウォレットの履歴を確認してください。</string>
     <string name="market_pay_check_again">再確認</string>
     <string name="market_pay_check_again_one_wallet">確認では、そのウォレットにだけ同じインボイスについて問い合わせます。このインボイスは一度しか支払えません。</string>
+    <string name="market_pay_check_again_may_pay">まだ支払われていない場合、ウォレットが今支払うことがあります。</string>
     <string name="market_pay_unclear_in_wallet">%1$sは、この%2$sが支払われたかどうかを応答していません。もう一度支払う前に、履歴を確認してください。</string>
     <string name="market_pay_unclear_wallet_gone">この%1$sを支払った可能性のあるウォレットは、ここにはもう接続されていません。もう一度支払う前に、そのウォレットの履歴を確認してください。</string>
     <string name="market_pay_unclear_elsewhere">この支払いは別のウォレットでも開いています。そちらも確認してください。</string>

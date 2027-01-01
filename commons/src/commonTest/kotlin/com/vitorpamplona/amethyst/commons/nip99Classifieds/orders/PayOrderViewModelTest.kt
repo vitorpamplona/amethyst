@@ -42,6 +42,7 @@ import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
 import com.vitorpamplona.quartz.nip99Classifieds.orders.PaymentRequestEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.OrderStatus
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -104,6 +105,7 @@ class PayOrderViewModelTest {
                 override suspend fun checkInvoice(
                     bolt11: String,
                     payer: String,
+                    mayPay: () -> Boolean,
                 ): InvoiceOutcome? = answer().also { paid += bolt11 to payer }
 
                 override suspend fun invoiceFor(
@@ -148,6 +150,8 @@ class PayOrderViewModelTest {
             at: Long = T0 + 10,
             seed: Int = 1,
         ): PaymentRequestEvent = RumorAssembler.assembleRumor(merchant.pubKey, OrderTemplates.paymentRequest(key, sats, listOf(lightning(invoice(sats, seed))), null, "", at)).also { book.add(it) }
+
+        fun cancel() = book.add(RumorAssembler.assembleRumor(merchant.pubKey, OrderTemplates.status(key, merchant.pubKey, OrderStatus.CANCELLED, "", T0 + 15)))
 
         fun open(
             scope: TestScope,
@@ -256,6 +260,54 @@ class PayOrderViewModelTest {
             assertNotNull(pay.state.value.notice)
             pay.iPaid(preimage().toHexKey())
             assertIs<PayOrderStage.Paid>(pay.stage())
+        }
+
+    @Test
+    fun aPaymentOpenInAnotherWalletIsNotWantedOnceTheOrderIsCancelled() =
+        runTest {
+            val shop = Shop()
+            shop.request()
+            val pay = shop.open(this)
+            pay.selectWallet(PayWith.AnotherWallet)
+            pay.pay()
+            assertTrue(assertIs<PayOrderStage.Elsewhere>(pay.stage()).check.isWanted)
+            shop.request(25_000, at = T0 + 12, seed = 2)
+            assertTrue(RequestWarning.REQUESTS_DIFFER in assertIs<PayOrderStage.Elsewhere>(pay.stage()).check.warnings)
+
+            shop.cancel()
+            assertEquals(setOf(RequestBlocker.CANCELLED), assertIs<PayOrderStage.Elsewhere>(pay.stage()).check.blockers)
+            assertFalse(assertIs<PayOrderStage.Elsewhere>(shop.open(this).stage()).check.isWanted, "opened anew")
+            // It may have been paid just before.
+            pay.iPaid(preimage().toHexKey())
+            assertIs<PayOrderStage.Paid>(pay.stage())
+        }
+
+    @Test
+    fun aPaymentOpenInAnotherWalletIsNotWantedOnceItsInvoiceEnded() =
+        runTest {
+            val shop = Shop()
+            shop.request()
+            val pay = shop.open(this)
+            pay.selectWallet(PayWith.AnotherWallet)
+            pay.pay()
+            shop.time = T0 + 601
+            pay.refresh()
+            assertTrue(RequestBlocker.EXPIRED in assertIs<PayOrderStage.Elsewhere>(pay.stage()).check.blockers)
+            pay.iDidNotPay()
+            assertIs<PayOrderStage.Blocked>(pay.stage())
+        }
+
+    @Test
+    fun checkingAgainSaysWhetherItMayPay() =
+        runTest {
+            val shop = Shop()
+            shop.request()
+            shop.answer = { InvoiceOutcome.Unclear(PayerFailure.Unexpected("timeout")) }
+            val pay = shop.open(this)
+            pay.pay()
+            assertTrue(assertIs<PayOrderStage.Unclear>(pay.stage()).mayPayNow)
+            shop.cancel()
+            assertFalse(assertIs<PayOrderStage.Unclear>(pay.stage()).mayPayNow)
         }
 
     @Test

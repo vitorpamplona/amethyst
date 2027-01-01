@@ -13579,8 +13579,6 @@
     <string name="market_shop_offline">Não foi possível acessar seus relays. Parte da sua loja pode estar faltando.</string>
     <string name="market_orders">Pedidos</string>
     <string name="market_orders_help">O que os compradores pediram a você</string>
-    <string name="market_orders_in_messages">Os compradores enviam os pedidos como mensagens privadas.</string>
-    <string name="market_open_messages">Abrir mensagens</string>
     <string name="market_shipping_options">Opções de envio</string>
     <string name="market_shipping_options_help">Configure uma vez e depois adicione aos seus produtos</string>
     <string name="market_shipping_name">Nome</string>
@@ -14137,6 +14135,7 @@
     <string name="market_pay_unclear_help">A carteira não respondeu sobre estes %1$s. Veja o histórico dela antes de pagar novamente.</string>
     <string name="market_pay_check_again">Verificar novamente</string>
     <string name="market_pay_check_again_one_wallet">A verificação consulta somente essa carteira, sobre a mesma fatura, que só pode ser paga uma vez.</string>
+    <string name="market_pay_check_again_may_pay">Se ela ainda não foi paga, a carteira pode pagá-la agora.</string>
     <string name="market_pay_unclear_in_wallet">%1$s não informou se estes %2$s foram pagos. Veja o histórico antes de pagar novamente.</string>
     <string name="market_pay_unclear_wallet_gone">A carteira que pode ter pago estes %1$s não está mais conectada aqui. Veja o histórico dela antes de pagar novamente.</string>
     <string name="market_pay_unclear_elsewhere">Você também abriu este pagamento em outra carteira. Olhe lá também.</string>

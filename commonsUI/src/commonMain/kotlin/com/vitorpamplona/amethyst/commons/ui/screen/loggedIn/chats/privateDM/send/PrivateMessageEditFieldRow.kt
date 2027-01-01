@@ -245,7 +245,7 @@ fun PrivateMessageEditFieldRow(
             RecipientMissingRelaysWarning(missingRelays, accountViewModel, nav)
         } else {
             DraftListingCard(
-                text = channelScreenModel.message.text.toString(),
+                text = { channelScreenModel.message.text.toString() },
                 accountViewModel = accountViewModel,
                 onTextChange = {
                     channelScreenModel.message.setTextAndPlaceCursorAtEnd(it)

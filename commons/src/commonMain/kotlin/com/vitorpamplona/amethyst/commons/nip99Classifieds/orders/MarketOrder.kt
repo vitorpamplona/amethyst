@@ -129,9 +129,12 @@ enum class OrderAction {
     UPDATE_SHIPPING,
 }
 
-/** The most recently active first, and always in the same order: two buyers can use one order id in one second. */
-val NewestOrderFirst: Comparator<MarketOrder> =
-    compareByDescending<MarketOrder> { it.lastActivityAt }
+/** How many seconds another clock may run ahead: a message dated later than that has a wrong date. */
+internal const val CLOCK_DRIFT = 15 * 60L
+
+/** The most recently active at [now] first, and always in the same order: two buyers can use one order id in one second. */
+fun newestOrderFirst(now: Long): Comparator<MarketOrder> =
+    compareByDescending<MarketOrder> { it.activityAt(now) }
         .thenBy { it.key.orderId }
         .thenBy { it.key.buyer }
         .thenBy { it.key.merchant }
@@ -233,6 +236,9 @@ data class MarketOrder(
     val createdAt: Long get() = creation?.createdAt ?: timeline.firstOrNull()?.message?.createdAt ?: 0L
 
     val lastActivityAt: Long get() = timeline.lastOrNull()?.message?.createdAt ?: 0L
+
+    /** [lastActivityAt] without what is dated after [now], which would keep an order first for years. 0 when all of it is. */
+    fun activityAt(now: Long): Long = timeline.lastOrNull { it.message.createdAt <= now + CLOCK_DRIFT }?.message?.createdAt ?: 0L
 
     /** The requests with a way to pay at [now] that no receipt answers, newest first. */
     fun liveRequests(now: Long = TimeUtils.now()): List<PaymentRequestEvent> =

@@ -14660,8 +14660,6 @@
     <string name="market_shop_offline">Не вдалося зв'язатися з вашими relay. Частини крамниці може бракувати.</string>
     <string name="market_orders">Замовлення</string>
     <string name="market_orders_help">Що покупці замовили у вас</string>
-    <string name="market_orders_in_messages">Покупці надсилають замовлення приватними повідомленнями.</string>
-    <string name="market_open_messages">Відкрити повідомлення</string>
     <string name="market_shipping_options">Способи доставки</string>
     <string name="market_shipping_options_help">Налаштуйте їх один раз і додавайте до товарів</string>
     <string name="market_shipping_name">Назва</string>
@@ -15254,6 +15252,7 @@
     <string name="market_pay_unclear_help">Гаманець не відповів щодо цих %1$s. Перегляньте його історію, перш ніж платити знову.</string>
     <string name="market_pay_check_again">Перевірити ще раз</string>
     <string name="market_pay_check_again_one_wallet">Перевірка запитує лише цей гаманець, щодо того самого рахунку, який можна сплатити тільки раз.</string>
+    <string name="market_pay_check_again_may_pay">Якщо його ще не сплачено, гаманець може сплатити його зараз.</string>
     <string name="market_pay_unclear_in_wallet">%1$s не повідомив, чи сплачено ці %2$s. Перегляньте його історію, перш ніж платити знову.</string>
     <string name="market_pay_unclear_wallet_gone">Гаманець, який, можливо, сплатив ці %1$s, тут більше не підключено. Перегляньте його історію, перш ніж платити знову.</string>
     <string name="market_pay_unclear_elsewhere">Ви також відкривали цей платіж в іншому гаманці. Перевірте й там.</string>

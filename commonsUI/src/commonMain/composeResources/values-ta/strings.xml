@@ -13568,8 +13568,6 @@
     <string name="market_shop_offline">உங்கள் ரிலேகளை அணுக முடியவில்லை. உங்கள் கடையின் ஒரு பகுதி விடுபட்டிருக்கலாம்.</string>
     <string name="market_orders">ஆர்டர்கள்</string>
     <string name="market_orders_help">வாங்குபவர்கள் உங்களிடம் ஆர்டர் செய்தவை</string>
-    <string name="market_orders_in_messages">வாங்குபவர்கள் ஆர்டர்களைத் தனிப்பட்ட செய்திகளாக அனுப்புகிறார்கள்.</string>
-    <string name="market_open_messages">செய்திகளைத் திற</string>
     <string name="market_shipping_options">அனுப்பும் விருப்பங்கள்</string>
     <string name="market_shipping_options_help">ஒருமுறை அமைத்து, பின் உங்கள் தயாரிப்புகளில் சேர்க்கவும்</string>
     <string name="market_shipping_name">பெயர்</string>
@@ -14126,6 +14124,7 @@
     <string name="market_pay_unclear_help">இந்த %1$s பற்றிப் பணப்பை பதிலளிக்கவில்லை. மீண்டும் செலுத்தும் முன் அதன் வரலாற்றைப் பாருங்கள்.</string>
     <string name="market_pay_check_again">மீண்டும் சரிபார்</string>
     <string name="market_pay_check_again_one_wallet">சரிபார்ப்பு அந்தப் பணப்பையிடம் மட்டுமே, அதே விலைப்பட்டியலைப் பற்றிக் கேட்கும், அதை ஒருமுறை மட்டுமே செலுத்த முடியும்.</string>
+    <string name="market_pay_check_again_may_pay">இன்னும் செலுத்தப்படவில்லை என்றால், பணப்பை அதை இப்போது செலுத்தக்கூடும்.</string>
     <string name="market_pay_unclear_in_wallet">இந்த %2$s செலுத்தப்பட்டதா என்று %1$s சொல்லவில்லை. மீண்டும் செலுத்தும் முன் அதன் வரலாற்றைப் பாருங்கள்.</string>
     <string name="market_pay_unclear_wallet_gone">இந்த %1$s செலுத்தியிருக்கக்கூடிய பணப்பை இனி இங்கே இணைக்கப்பட்டில்லை. மீண்டும் செலுத்தும் முன் அதன் வரலாற்றைப் பாருங்கள்.</string>
     <string name="market_pay_unclear_elsewhere">இந்தப் பணம் செலுத்தலை வேறொரு பணப்பையிலும் திறந்தீர்கள். அங்கும் பாருங்கள்.</string>

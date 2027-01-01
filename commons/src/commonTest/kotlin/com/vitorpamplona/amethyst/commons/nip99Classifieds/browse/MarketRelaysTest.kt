@@ -21,6 +21,8 @@
 package com.vitorpamplona.amethyst.commons.nip99Classifieds.browse
 
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavPerRelayFilterSet
+import com.vitorpamplona.amethyst.commons.model.topNavFeeds.aroundMe.LocationTopNavPerRelayFilter
+import com.vitorpamplona.amethyst.commons.model.topNavFeeds.aroundMe.LocationTopNavPerRelayFilterSet
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.global.GlobalTopNavPerRelayFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.global.GlobalTopNavPerRelayFilterSet
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.hashtag.HashtagTopNavPerRelayFilter
@@ -76,5 +78,22 @@ class MarketRelaysTest {
         assertTrue(history.tags!!["t"]!!.containsAll(listOf("home", "Home", "koti")))
         assertNull(history.since, "listings sell for months")
         assertEquals("mug", filters.single { it.relay == search }.filter.search)
+    }
+
+    @Test
+    fun everyCategoryIsAskedForWhenThereIsNoRoomForAllTheirWords() {
+        val topics =
+            makeMarketHistoryFilters(global, MarketFilters(categories = MarketCategory.entries.toSet()), emptySet(), emptySet())
+                .single()
+                .filter.tags!!
+                .getValue("t")
+        assertEquals(100, topics.size)
+        assertTrue(topics.containsAll(MarketCategory.entries.map { it.tag }))
+    }
+
+    @Test
+    fun whereTheReaderIsOnlyGoesToTheirOwnRelays() {
+        val around = LocationTopNavPerRelayFilterSet(mapOf(mine to LocationTopNavPerRelayFilter(setOf("u33db"))))
+        assertEquals(setOf(mine), asked(around, MarketRelayChoice.ON, MarketFilters(query = "mug")))
     }
 }

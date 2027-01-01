@@ -14660,8 +14660,6 @@
     <string name="market_shop_offline">Nepodařilo se spojit s vašimi relayi. Část vašeho obchodu může chybět.</string>
     <string name="market_orders">Objednávky</string>
     <string name="market_orders_help">Co si u vás kupující objednali</string>
-    <string name="market_orders_in_messages">Kupující posílají objednávky jako soukromé zprávy.</string>
-    <string name="market_open_messages">Otevřít zprávy</string>
     <string name="market_shipping_options">Způsoby dopravy</string>
     <string name="market_shipping_options_help">Nastavte je jednou a pak je přidejte ke svým produktům</string>
     <string name="market_shipping_name">Název</string>
@@ -15254,6 +15252,7 @@
     <string name="market_pay_unclear_help">Peněženka ohledně těchto %1$s neodpověděla. Než zaplatíte znovu, podívejte se do její historie.</string>
     <string name="market_pay_check_again">Zkontrolovat znovu</string>
     <string name="market_pay_check_again_one_wallet">Kontrola se ptá jen této peněženky na stejnou fakturu, kterou lze zaplatit jen jednou.</string>
+    <string name="market_pay_check_again_may_pay">Pokud ještě nebyla zaplacena, peněženka ji teď může zaplatit.</string>
     <string name="market_pay_unclear_in_wallet">%1$s neuvedla, zda bylo těchto %2$s zaplaceno. Než zaplatíte znovu, podívejte se do její historie.</string>
     <string name="market_pay_unclear_wallet_gone">Peněženka, která možná zaplatila těchto %1$s, tu už není připojená. Než zaplatíte znovu, podívejte se do její historie.</string>
     <string name="market_pay_unclear_elsewhere">Tuto platbu jste otevřeli i v jiné peněžence. Podívejte se i tam.</string>

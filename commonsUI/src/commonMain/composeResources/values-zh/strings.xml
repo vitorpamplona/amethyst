@@ -13059,8 +13059,6 @@
     <string name="market_shop_offline">无法连接您的中继。店铺中的部分内容可能缺失。</string>
     <string name="market_orders">订单</string>
     <string name="market_orders_help">买家向您下的订单</string>
-    <string name="market_orders_in_messages">买家以私信发送订单。</string>
-    <string name="market_open_messages">打开消息</string>
     <string name="market_shipping_options">配送方式</string>
     <string name="market_shipping_options_help">设置一次，之后添加到您的商品上</string>
     <string name="market_shipping_name">名称</string>
@@ -13599,6 +13597,7 @@
     <string name="market_pay_unclear_help">钱包没有回复这 %1$s 的情况。再次付款前请先查看其历史记录。</string>
     <string name="market_pay_check_again">再次检查</string>
     <string name="market_pay_check_again_one_wallet">检查只会向那个钱包查询同一张发票，而该发票只能支付一次。</string>
+    <string name="market_pay_check_again_may_pay">如果尚未支付，钱包可能会现在支付。</string>
     <string name="market_pay_unclear_in_wallet">%1$s 没有说明这 %2$s 是否已支付。再次付款前请先查看其历史记录。</string>
     <string name="market_pay_unclear_wallet_gone">可能已支付这 %1$s 的钱包在这里已断开连接。再次付款前请先查看其历史记录。</string>
     <string name="market_pay_unclear_elsewhere">您还在另一个钱包中打开过这笔付款。那里也要查看。</string>

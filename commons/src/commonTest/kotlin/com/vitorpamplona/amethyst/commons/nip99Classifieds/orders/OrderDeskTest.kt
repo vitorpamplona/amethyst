@@ -106,6 +106,7 @@ class OrderDeskTest {
     private class Invoices : InvoiceMaker {
         var made = 0
         var fails = false
+        var onMaking: () -> Unit = {}
 
         override fun sources() = listOf(InvoiceSource.Wallet("w", "Wallet"))
 
@@ -115,6 +116,7 @@ class OrderDeskTest {
             expirySeconds: Long,
         ): String {
             made++
+            onMaking()
             if (fails) throw UserNoticeException(MarketNotice.NoInvoiceFromWallet(NwcFailure.TimedOut))
             return invoice(sats, seed = made)
         }
@@ -132,6 +134,7 @@ class OrderDeskTest {
         override suspend fun checkInvoice(
             bolt11: String,
             payer: String,
+            mayPay: () -> Boolean,
         ): InvoiceOutcome? = error("nothing may be paid here")
 
         override suspend fun invoiceFor(
@@ -376,6 +379,47 @@ class OrderDeskTest {
             runCurrent()
             assertNull(shop.desk.moveOf(shop.key))
             assertEquals(1, shop.order().requests.size)
+        }
+
+    @Test
+    fun anOlderMessageOfMineThatLoadsMeanwhileIsNotTheUnsentOne() =
+        runTest {
+            val shop = Shop(this)
+            val older = RumorAssembler.assembleRumor(shop.merchant.pubKey, OrderTemplates.paymentRequest(shop.key, 21_000, listOf(lightning(invoice(seed = 9))), null, "", T0 + 5))
+            shop.invoices.fails = true
+            shop.invoices.onMaking = { shop.book.add(older) }
+            shop.desk.requestPayment(shop.key, 21_000, InvoiceSource.Wallet("w", "Wallet"), 600)
+            runCurrent()
+            assertEquals(1, shop.order().requests.size, "it came in")
+            val failed = assertNotNull(shop.desk.moveOf(shop.key))
+            assertNull(failed.unsent)
+
+            shop.invoices.fails = false
+            shop.desk.retry(shop.key)
+            runCurrent()
+            assertNull(shop.desk.moveOf(shop.key))
+            assertEquals(2, shop.invoices.made, "trying again asks the wallet again")
+            assertFalse(shop.port.sent.any { it.msg.id == older.id })
+            assertEquals(2, shop.order().requests.size)
+        }
+
+    @Test
+    fun aRelayThatTakesAMessageLateEndsItsMove() =
+        runTest {
+            val shop = Shop(this).also { it.port.takes = false }
+            shop.desk.setStatus(shop.key, OrderStatus.PENDING)
+            runCurrent()
+            assertNotNull(shop.desk.moveOf(shop.key)?.unsent)
+            assertFalse(shop.desk.requestPayment(shop.key, 21_000, InvoiceSource.Wallet("w", "Wallet"), 600))
+
+            shop.port.late.value = true
+            runCurrent()
+            assertNull(shop.desk.moveOf(shop.key), "it went out after all")
+            shop.port.takes = true
+            assertTrue(shop.desk.requestPayment(shop.key, 21_000, InvoiceSource.Wallet("w", "Wallet"), 600))
+            runCurrent()
+            assertEquals(1, shop.order().requests.size)
+            assertEquals(2, shop.port.sent.size, "the first was not sent twice")
         }
 
     @Test

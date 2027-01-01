@@ -14660,8 +14660,6 @@
     <string name="market_shop_offline">Не удалось связаться с вашими relay. Часть магазина может отсутствовать.</string>
     <string name="market_orders">Заказы</string>
     <string name="market_orders_help">Что покупатели заказали у вас</string>
-    <string name="market_orders_in_messages">Покупатели отправляют заказы личными сообщениями.</string>
-    <string name="market_open_messages">Открыть сообщения</string>
     <string name="market_shipping_options">Способы доставки</string>
     <string name="market_shipping_options_help">Настройте их один раз и добавляйте к товарам</string>
     <string name="market_shipping_name">Название</string>
@@ -15254,6 +15252,7 @@
     <string name="market_pay_unclear_help">Кошелёк не ответил насчёт этих %1$s. Посмотрите его историю, прежде чем платить снова.</string>
     <string name="market_pay_check_again">Проверить ещё раз</string>
     <string name="market_pay_check_again_one_wallet">Проверка опрашивает только этот кошелёк, по тому же счёту, который можно оплатить лишь один раз.</string>
+    <string name="market_pay_check_again_may_pay">Если он ещё не оплачен, кошелёк может оплатить его сейчас.</string>
     <string name="market_pay_unclear_in_wallet">%1$s не сообщил, оплачены ли эти %2$s. Посмотрите его историю, прежде чем платить снова.</string>
     <string name="market_pay_unclear_wallet_gone">Кошелёк, который, возможно, заплатил эти %1$s, больше не подключён здесь. Посмотрите его историю, прежде чем платить снова.</string>
     <string name="market_pay_unclear_elsewhere">Вы также открывали этот платёж в другом кошельке. Посмотрите и там.</string>

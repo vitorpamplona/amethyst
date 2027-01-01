@@ -89,6 +89,7 @@ open class DiscoverMarketplaceFeedFilter(
         oldList: List<Note>,
         newItems: Set<Note>,
     ): List<Note> {
+        if (newItems.none { it.event is ClassifiedsEvent }) return oldList
         val forSale = if (oldList.all { it.isCatalogListing() }) oldList else oldList.filter { it.isCatalogListing() }
         return super.updateListWith(forSale, newItems)
     }

@@ -66,6 +66,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.DirectPayment
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.BegunPaymentCheck
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.PayOrderStage
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.PayOrderState
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.PayOrderViewModel
@@ -88,6 +89,7 @@ import com.vitorpamplona.amethyst.commons.resources.copy_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.market_checkout_send_again
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_going_back
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_unclear
+import com.vitorpamplona.amethyst.commons.resources.market_notice_not_possible_now
 import com.vitorpamplona.amethyst.commons.resources.market_notice_payment_not_kept
 import com.vitorpamplona.amethyst.commons.resources.market_notice_payments_lost
 import com.vitorpamplona.amethyst.commons.resources.market_pay_accept
@@ -105,6 +107,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_pay_cancellation
 import com.vitorpamplona.amethyst.commons.resources.market_pay_changed
 import com.vitorpamplona.amethyst.commons.resources.market_pay_changed_unknown
 import com.vitorpamplona.amethyst.commons.resources.market_pay_check_again
+import com.vitorpamplona.amethyst.commons.resources.market_pay_check_again_may_pay
 import com.vitorpamplona.amethyst.commons.resources.market_pay_check_again_one_wallet
 import com.vitorpamplona.amethyst.commons.resources.market_pay_checked_not_paid
 import com.vitorpamplona.amethyst.commons.resources.market_pay_done
@@ -284,7 +287,7 @@ internal fun PayOrderContent(
 
             is PayOrderStage.Elsewhere -> {
                 Recipient(state, accountViewModel, nav)
-                Elsewhere(stage.payment, state, payment, proof, onProofChange = { proof = it }, onDismiss)
+                Elsewhere(stage.payment, stage.check, state, payment, proof, onProofChange = { proof = it }, onDismiss)
             }
 
             is PayOrderStage.Unclear -> {
@@ -313,6 +316,7 @@ internal fun PayOrderContent(
                     if (payer != null && payer !is PaymentSource.Cashu) {
                         MainButton(stringRes(Res.string.market_pay_check_again), onClick = payment::checkAgain)
                         Help(stringRes(Res.string.market_pay_check_again_one_wallet))
+                        if (stage.mayPayNow) Help(stringRes(Res.string.market_pay_check_again_may_pay))
                     }
                 }
                 OtherButton(stringRes(Res.string.market_pay_checked_not_paid), payment::iDidNotPay)
@@ -350,7 +354,7 @@ internal fun PayOrderContent(
 
             is PayOrderStage.Blocked -> {
                 Headline(MaterialSymbols.Warning, stringRes(Res.string.market_pay_blocked), isWarning = true)
-                Help(stringRes(blockerText(stage.check)))
+                Help(stringRes(blockerText(stage.check.blockers)))
                 Notice(state)
                 CloseButton(onDismiss)
             }
@@ -518,6 +522,7 @@ private fun payerText(payer: PaymentSource): String = if (payer is PaymentSource
 @Composable
 private fun ColumnScope.Elsewhere(
     elsewhere: PaymentElsewhere,
+    check: BegunPaymentCheck,
     state: PayOrderState,
     payment: PayOrderViewModel,
     proof: String,
@@ -533,55 +538,63 @@ private fun ColumnScope.Elsewhere(
     val medium = PaymentMedium.of(elsewhere.medium)
     val canOpen = medium == PaymentMedium.LIGHTNING || medium == PaymentMedium.BITCOIN
 
-    Help(stringRes(Res.string.market_pay_elsewhere_help, satsText(elsewhere.amountInSats)))
-    val qr = stringRes(Res.string.market_pay_qr)
-    QrCodeDrawer(
-        contents = elsewhere.uri,
-        modifier =
-            Modifier
-                .align(Alignment.CenterHorizontally)
-                .widthIn(max = 280.dp)
-                .fillMaxWidth()
-                .semantics { contentDescription = qr },
-    )
-    Text(
-        elsewhere.reference,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(
-            onClick = {
-                scope.launch {
-                    clipboard.setText(elsewhere.reference)
-                    copied = true
-                }
-            },
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-        ) { Text(stringRes(if (copied) Res.string.copied_to_clipboard else Res.string.copy_to_clipboard), textAlign = TextAlign.Center) }
-        if (canOpen) {
+    if (check.isWanted) {
+        if (RequestWarning.CANCELLATION_ASKED in check.warnings) MarketNoteCard(stringRes(Res.string.market_pay_cancellation), isWarning = true)
+        if (RequestWarning.REQUESTS_DIFFER in check.warnings) MarketNoteCard(stringRes(Res.string.market_pay_requests_differ), isWarning = true)
+        Help(stringRes(Res.string.market_pay_elsewhere_help, satsText(elsewhere.amountInSats)))
+        val qr = stringRes(Res.string.market_pay_qr)
+        QrCodeDrawer(
+            contents = elsewhere.uri,
+            modifier =
+                Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .widthIn(max = 280.dp)
+                    .fillMaxWidth()
+                    .semantics { contentDescription = qr },
+        )
+        Text(
+            elsewhere.reference,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = {
-                    launcher.pay(elsewhere.uri, noWalletFound) { result ->
-                        when (result) {
-                            // Only a browser's wallet extension answers with the proof.
-                            is WalletAppResult.Paid -> payment.iPaid(result.preimage)
-
-                            is WalletAppResult.Failed -> problem = result.message
-
-                            is WalletAppResult.NotConfirmed -> problem = result.message
-
-                            WalletAppResult.HandedOver, WalletAppResult.Elsewhere -> problem = null
-                        }
+                    scope.launch {
+                        clipboard.setText(elsewhere.reference)
+                        copied = true
                     }
                 },
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-            ) { Text(stringRes(Res.string.market_pay_open_wallet), textAlign = TextAlign.Center) }
+            ) { Text(stringRes(if (copied) Res.string.copied_to_clipboard else Res.string.copy_to_clipboard), textAlign = TextAlign.Center) }
+            if (canOpen) {
+                OutlinedButton(
+                    onClick = {
+                        launcher.pay(elsewhere.uri, noWalletFound) { result ->
+                            when (result) {
+                                // Only a browser's wallet extension answers with the proof.
+                                is WalletAppResult.Paid -> payment.iPaid(result.preimage)
+
+                                is WalletAppResult.Failed -> problem = result.message
+
+                                is WalletAppResult.NotConfirmed -> problem = result.message
+
+                                WalletAppResult.HandedOver, WalletAppResult.Elsewhere -> problem = null
+                            }
+                        }
+                    },
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                ) { Text(stringRes(Res.string.market_pay_open_wallet), textAlign = TextAlign.Center) }
+            }
         }
+        problem?.let { MarketNoteCard(it, isWarning = true) }
+    } else {
+        // It may be paid already, so the questions below stay. Nothing here helps to pay it now.
+        Headline(MaterialSymbols.Warning, stringRes(Res.string.market_pay_blocked), isWarning = true)
+        Help(stringRes(blockerText(check.blockers)))
     }
-    problem?.let { MarketNoteCard(it, isWarning = true) }
     LabeledField(
         Res.string.market_pay_proof,
         helper =
@@ -702,15 +715,14 @@ private fun warningText(
     }
 
 /** The reason that explains the most, when there are several. */
-private fun blockerText(check: PaymentRequestCheck): StringResource {
-    val blockers = check.blockers
-    return when {
+private fun blockerText(blockers: Set<RequestBlocker>): StringResource =
+    when {
         RequestBlocker.NOT_FROM_THE_MERCHANT in blockers -> Res.string.market_pay_blocked_stranger
         RequestBlocker.NOT_THE_BUYER in blockers -> Res.string.market_pay_blocked_not_buyer
         RequestBlocker.CANCELLED in blockers -> Res.string.market_pay_blocked_cancelled
+        RequestBlocker.ALREADY_PAID in blockers -> Res.string.market_notice_not_possible_now
         RequestBlocker.UNKNOWN_ORDER in blockers -> Res.string.market_pay_no_order
         RequestBlocker.EXPIRED in blockers -> Res.string.market_pay_blocked_expired
         RequestBlocker.MALFORMED in blockers -> Res.string.market_pay_blocked_malformed
         else -> Res.string.market_pay_blocked_no_option
     }
-}

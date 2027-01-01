@@ -160,15 +160,30 @@ data class CollectionForm(
     val products: List<Address> = emptyList(),
     val shipping: List<Address> = emptyList(),
 ) {
-    fun toDetails(before: CollectionForm? = null) =
-        CollectionTemplates.Details(
-            title = title,
-            description = description.takeIf { it != before?.description },
-            summary = summary.takeIf { it != before?.summary },
-            image = image.takeIf { it != before?.image },
-            products = products.takeIf { it != before?.products },
-            shipping = shipping.takeIf { it != before?.shipping },
-        )
+    /**
+     * What changed since [before], for an edit that goes over [now]: products and shipping options
+     * another device added or took out meanwhile stay that way.
+     */
+    fun toDetails(
+        before: CollectionForm? = null,
+        now: CollectionForm? = before,
+    ) = CollectionTemplates.Details(
+        title = title,
+        description = description.takeIf { it != before?.description },
+        summary = summary.takeIf { it != before?.summary },
+        image = image.takeIf { it != before?.image },
+        products = products.takeIf { it != before?.products }?.changedOver(before?.products, now?.products),
+        shipping = shipping.takeIf { it != before?.shipping }?.changedOver(before?.shipping, now?.shipping),
+    )
+
+    /** What was added to [before] and taken out of it to make this list, done to [now]. */
+    private fun List<Address>.changedOver(
+        before: List<Address>?,
+        now: List<Address>?,
+    ): List<Address> {
+        if (before == null || now == null || before == now) return this
+        return (now.filter { it !in before || it in this } + filter { it !in before }).distinct()
+    }
 
     companion object {
         fun of(collection: ProductCollectionEvent) =
@@ -195,6 +210,9 @@ class CollectionEditorViewModel(
     var isPublishing by mutableStateOf(false)
         private set
 
+    /** A picture is on its way: saving now would publish the collection without it. */
+    var isUploading by mutableStateOf(false)
+
     private var before: CollectionForm? = null
     private val edited = EditedEvent({ it as? ProductCollectionEvent })
 
@@ -217,14 +235,14 @@ class CollectionEditorViewModel(
         form = form.copy(shipping = if (address in form.shipping) form.shipping - address else form.shipping + address)
     }
 
-    fun canPublish() = !isPublishing && !edited.isMissing && form.title.isNotBlank()
+    fun canPublish() = !isPublishing && !isUploading && !edited.isMissing && form.title.isNotBlank()
 
     suspend fun publish(): ProductCollectionEvent? {
         if (!canPublish()) return null
         isPublishing = true
         try {
             val now = edited.newest()
-            val template = if (now == null) CollectionTemplates.create(form.toDetails()) else CollectionTemplates.edit(now, form.toDetails(before))
+            val template = if (now == null) CollectionTemplates.create(form.toDetails()) else CollectionTemplates.edit(now, form.toDetails(before, CollectionForm.of(now)))
             return runCatchingCancellable { account.signAndComputeBroadcast(template) }.getOrNull()
         } finally {
             isPublishing = false

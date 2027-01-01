@@ -48,7 +48,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_sort_newest
 import com.vitorpamplona.amethyst.commons.resources.market_sort_priciest
 import com.vitorpamplona.amethyst.commons.resources.market_sort_recommended
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.util.availableCountries
+import com.vitorpamplona.amethyst.commons.util.countryDisplayName
 import com.vitorpamplona.quartz.utils.toPlainStringValue
 import org.jetbrains.compose.resources.StringResource
 
@@ -73,7 +73,7 @@ fun ItemCondition.label(): StringResource =
     }
 
 @Composable
-fun countryName(code: String): String = remember(code) { availableCountries().firstOrNull { it.code == code }?.displayName ?: code }
+fun countryName(code: String): String = remember(code) { countryDisplayName(code) }
 
 private fun MarketMoney.text(): String = formatMarketPrice(amount.toPlainStringValue(), currency)
 

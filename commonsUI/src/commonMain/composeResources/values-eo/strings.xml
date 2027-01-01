@@ -13568,8 +13568,6 @@
     <string name="market_shop_offline">Ne eblis atingi viajn relay-ojn. Parto de via butiko eble mankas.</string>
     <string name="market_orders">Mendoj</string>
     <string name="market_orders_help">Kion aĉetantoj mendis de vi</string>
-    <string name="market_orders_in_messages">Aĉetantoj sendas siajn mendojn kiel privatajn mesaĝojn.</string>
-    <string name="market_open_messages">Malfermi mesaĝojn</string>
     <string name="market_shipping_options">Sendmanieroj</string>
     <string name="market_shipping_options_help">Agordu ilin unufoje, poste aldonu ilin al viaj produktoj</string>
     <string name="market_shipping_name">Nomo</string>
@@ -14126,6 +14124,7 @@
     <string name="market_pay_unclear_help">La monujo ne respondis pri ĉi tiuj %1$s. Rigardu ĝian historion antaŭ ol pagi denove.</string>
     <string name="market_pay_check_again">Rekontroli</string>
     <string name="market_pay_check_again_one_wallet">La kontrolo demandas nur tiun monujon, pri la sama fakturo, kiu povas esti pagita nur unufoje.</string>
+    <string name="market_pay_check_again_may_pay">Se ĝi ankoraŭ ne estis pagita, la monujo eble pagos ĝin nun.</string>
     <string name="market_pay_unclear_in_wallet">%1$s ne diris, ĉu ĉi tiuj %2$s estis pagitaj. Rigardu ĝian historion antaŭ ol pagi denove.</string>
     <string name="market_pay_unclear_wallet_gone">La monujo, kiu eble pagis ĉi tiujn %1$s, ne plu estas konektita ĉi tie. Rigardu ĝian historion antaŭ ol pagi denove.</string>
     <string name="market_pay_unclear_elsewhere">Vi ankaŭ malfermis ĉi tiun pagon en alia monujo. Rigardu ankaŭ tie.</string>

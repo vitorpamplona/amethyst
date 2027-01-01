@@ -33,14 +33,18 @@ import com.vitorpamplona.quartz.utils.runCatchingCancellable
  * The one-tap changes to a product of the user's own. Each one asks the relays first and acts on the
  * product and variations they have now: a screen opened by a link holds the product alone, so what
  * it shows would leave the variations on sale. Throws [MarketNotice.ShopUnreachable], having changed
- * nothing, when no relay answers.
+ * nothing, when no relay answers; only [delete] goes on with what the cache holds.
  */
 class OwnProducts(
     private val seller: SellerActions,
+    /** The variations of a product the cache holds, for when no relay answers. */
+    private val cachedVariations: (ClassifiedsEvent) -> List<ClassifiedsEvent> = { emptyList() },
     private val fetch: suspend () -> ShopSnapshot?,
 ) {
     /** The shop now, for a screen that shows it before it is changed. */
     suspend fun shop(): ShopSnapshot = runCatchingCancellable { fetch() }.getOrNull() ?: throw UserNoticeException(MarketNotice.ShopUnreachable)
+
+    private fun ShopSnapshot.newest(shown: ClassifiedsEvent) = listing(shown.address())?.takeIf { it.createdAt >= shown.createdAt } ?: shown
 
     /** The newest version of [shown] and its variations. */
     private suspend fun <T> withNewest(
@@ -48,7 +52,7 @@ class OwnProducts(
         action: suspend ShopSnapshot.(ClassifiedsEvent, List<ClassifiedsEvent>) -> T,
     ): T {
         val shop = shop()
-        val now = shop.listing(shown.address())?.takeIf { it.createdAt >= shown.createdAt } ?: shown
+        val now = shop.newest(shown)
         return shop.action(now, shop.variationsOf(now))
     }
 
@@ -81,14 +85,24 @@ class OwnProducts(
         }
     }
 
-    /** The listings that were deleted. */
-    suspend fun delete(shown: ClassifiedsEvent): List<ClassifiedsEvent> =
-        withNewest(shown) { product, variations ->
-            seller.delete(product, variations, ShopCatalog.holding(collections, product.address().normalized()), copiesOf(product.address()))
-            listOf(product) + variations
-        }
+    /**
+     * The listings that were deleted. A deletion request can't undo anyone's edit, so it goes out
+     * without an answer from the relays too, for [shown] and the variations at hand.
+     */
+    suspend fun delete(shown: ClassifiedsEvent): List<ClassifiedsEvent> {
+        val shop = runCatchingCancellable { fetch() }.getOrNull()
+        val product = shop?.newest(shown) ?: shown
+        val variations = shop?.variationsOf(product) ?: cachedVariations(product)
+        seller.delete(
+            product,
+            variations,
+            shop?.let { ShopCatalog.holding(it.collections, product.address().normalized()) }.orEmpty(),
+            shop?.copiesOf(product.address()).orEmpty(),
+        )
+        return listOf(product) + variations
+    }
 
     companion object {
-        fun of(account: Account) = OwnProducts(SellerActions.of(account)) { ShopCatalog.fetch(account) }
+        fun of(account: Account) = OwnProducts(SellerActions.of(account), ShopCatalog::variationsOf) { ShopCatalog.fetch(account) }
     }
 }

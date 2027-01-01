@@ -13607,8 +13607,6 @@
     <string name="market_shop_offline">Deine Relays waren nicht erreichbar. Teile deines Shops fehlen möglicherweise.</string>
     <string name="market_orders">Bestellungen</string>
     <string name="market_orders_help">Was Käufer bei dir bestellt haben</string>
-    <string name="market_orders_in_messages">Käufer senden ihre Bestellungen als private Nachrichten.</string>
-    <string name="market_open_messages">Nachrichten öffnen</string>
     <string name="market_shipping_options">Versandoptionen</string>
     <string name="market_shipping_options_help">Einmal einrichten, dann zu deinen Produkten hinzufügen</string>
     <string name="market_shipping_name">Name</string>
@@ -14165,6 +14163,7 @@
     <string name="market_pay_unclear_help">Die Wallet hat zu diesen %1$s nicht geantwortet. Sieh in ihrem Verlauf nach, bevor du erneut bezahlst.</string>
     <string name="market_pay_check_again">Erneut prüfen</string>
     <string name="market_pay_check_again_one_wallet">Beim Prüfen wird nur diese Wallet gefragt, zur selben Rechnung, die nur einmal bezahlt werden kann.</string>
+    <string name="market_pay_check_again_may_pay">Falls sie noch nicht bezahlt wurde, bezahlt die Wallet sie vielleicht jetzt.</string>
     <string name="market_pay_unclear_in_wallet">%1$s hat nicht gemeldet, ob diese %2$s bezahlt wurden. Sieh in ihrem Verlauf nach, bevor du erneut bezahlst.</string>
     <string name="market_pay_unclear_wallet_gone">Die Wallet, die diese %1$s möglicherweise bezahlt hat, ist hier nicht mehr verbunden. Sieh in ihrem Verlauf nach, bevor du erneut bezahlst.</string>
     <string name="market_pay_unclear_elsewhere">Du hast diese Zahlung auch in einer anderen Wallet geöffnet. Sieh auch dort nach.</string>

@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.DeletionActions
@@ -67,49 +68,81 @@ internal class AmyShopPublisher(
         relays: Set<NormalizedRelayUrl>,
     ) {
         check(relays.isNotEmpty()) { "no relay to publish to" }
-        val ack = ctx.publish(event, relays)
+        // Stored only once it is out: the next run reads what is published from the store, and would
+        // take a refused event for one that needs nothing more.
+        val ack = ctx.publish(event, relays, store = false)
         val accepted = ack.filterValues { it.accepted }.keys.map { it.url }
         check(accepted.isNotEmpty()) { "no relay accepted event ${event.id}" }
+        ctx.verifyAndStore(event)
         acceptedBy[event.id] = accepted
     }
 }
 
 internal object ClassifiedShop {
-    /** The variations of [product], from its seller's relays. */
+    /**
+     * What this account has under [filter], for a change that must not miss any of it: fails when no
+     * relay answered, and when nothing was found although [isExpected] and some relay didn't answer.
+     */
+    private suspend fun own(
+        ctx: Context,
+        args: Args,
+        filter: Filter,
+        what: String,
+        isExpected: Boolean = false,
+    ): List<Event> {
+        val relays = ctx.outboxRelays() + RawEventSupport.relayFlag(args)
+        val result = ctx.drainResult(relays.associateWith { listOf(filter) })
+        val events = ctx.store.query<Event>(filter)
+        val read = OwnLists.of(events.firstOrNull(), result, ctx.dialable(relays))
+        if (!read.served) throw CliFailure("fetch_failed", "no relay answered for your $what: nothing was changed. Run it again", read.errorFields())
+        if (isExpected && read.unknown) throw CliFailure("fetch_failed", "your $what were not found, and not every relay answered (${read.whoDidNotAnswer()}): nothing was changed. Run it again", read.errorFields())
+        return events
+    }
+
+    private fun variationFilter(product: ClassifiedsEvent) = Filter(kinds = listOf(ClassifiedsEvent.KIND), authors = listOf(product.pubKey), tags = mapOf("a" to listOf(product.address().toValue())))
+
+    /** The variations of this account's [product], all of which a change has to reach. */
+    suspend fun ownVariationsOf(
+        ctx: Context,
+        args: Args,
+        product: ClassifiedsEvent,
+    ): List<ClassifiedsEvent> =
+        own(ctx, args, variationFilter(product), "product's variations", isExpected = product.productType()?.isVariable() == true)
+            .filterIsInstance<ClassifiedsEvent>()
+            .filter { VariantMatrix.isVariationOf(it, product) }
+
+    /** The variations of anybody's [product], from its seller's relays. */
     suspend fun variationsOf(
         ctx: Context,
         args: Args,
         product: ClassifiedsEvent,
     ): List<ClassifiedsEvent> =
         ActionSupport
-            .collectFrom<Event>(ctx, args, product.pubKey, Filter(kinds = listOf(ClassifiedsEvent.KIND), authors = listOf(product.pubKey), tags = mapOf("a" to listOf(product.address().toValue()))))
+            .collectFrom<Event>(ctx, args, product.pubKey, variationFilter(product))
             .filterIsInstance<ClassifiedsEvent>()
             .filter { VariantMatrix.isVariationOf(it, product) }
 
-    /** The seller's inactive copies (kind 30403). */
+    /** This account's inactive copies (kind 30403). */
     suspend fun inactiveOf(
         ctx: Context,
         args: Args,
-        seller: HexKey,
     ): List<InactiveClassifiedsEvent> =
-        ActionSupport
-            .collectFrom<Event>(ctx, args, seller, Filter(kinds = listOf(InactiveClassifiedsEvent.KIND), authors = listOf(seller)))
+        own(ctx, args, Filter(kinds = listOf(InactiveClassifiedsEvent.KIND), authors = listOf(ctx.identity.pubKeyHex)), "inactive listings")
             .filterIsInstance<InactiveClassifiedsEvent>()
 
     suspend fun collectionsOf(
         ctx: Context,
         args: Args,
-        seller: HexKey,
     ): List<ProductCollectionEvent> =
-        ActionSupport
-            .collectFrom<Event>(ctx, args, seller, Filter(kinds = listOf(ProductCollectionEvent.KIND), authors = listOf(seller)))
+        own(ctx, args, Filter(kinds = listOf(ProductCollectionEvent.KIND), authors = listOf(ctx.identity.pubKeyHex)), "collections")
             .filterIsInstance<ProductCollectionEvent>()
 
-    /** What came of publishing a product: `partial` (exit 1) when only some of it went out. */
+    /** What came of publishing a product: `partial` (exit 1) when only some of it went out, and [retry] sends the rest. */
     fun emit(
         result: PublishResult,
         publisher: AmyShopPublisher,
         fields: Map<String, Any?> = emptyMap(),
+        retry: (ClassifiedsEvent) -> String = { "run it again" },
     ): Int {
         val listing = result.listing ?: return Output.error("rejected", "no relay accepted the listing: nothing else was published")
         val report =
@@ -132,6 +165,6 @@ internal object ClassifiedShop {
             Output.emit(report)
             return 0
         }
-        return Output.error("partial", "not all of the listing, its variations, removals and collections went out: run it again", extra = report + mapOf("failed" to result.failed))
+        return Output.error("partial", "not all of the listing, its variations, removals and collections went out: ${retry(listing)}", extra = report + mapOf("failed" to result.failed, "collections_failed" to result.collectionsFailed))
     }
 }

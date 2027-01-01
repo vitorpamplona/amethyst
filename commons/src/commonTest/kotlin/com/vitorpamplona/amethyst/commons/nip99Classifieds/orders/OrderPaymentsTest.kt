@@ -112,6 +112,9 @@ class OrderPaymentsTest {
         val asked = ArrayList<String>()
         var known: () -> InvoiceOutcome? = { null }
 
+        /** A wallet without a lookup: it is asked by paying the same invoice again. */
+        var paysWhenAsked = false
+
         override fun canPayInvoices() = connected
 
         override suspend fun payInvoice(
@@ -134,8 +137,10 @@ class OrderPaymentsTest {
         override suspend fun checkInvoice(
             bolt11: String,
             payer: String,
+            mayPay: () -> Boolean,
         ): InvoiceOutcome? {
             asked += payer
+            if (paysWhenAsked && mayPay()) return InvoiceOutcome.Paid(preimage().toHexKey()).also { paid += bolt11 }
             return known()
         }
 
@@ -209,6 +214,8 @@ class OrderPaymentsTest {
             accepted: Set<RequestWarning> = emptySet(),
             with: OrderPayments = payments,
         ) = with.pay(key, request, request.paymentOptions().first(), accepted)
+
+        fun cancel() = book.add(RumorAssembler.assembleRumor(merchant.pubKey, OrderTemplates.status(key, merchant.pubKey, OrderStatus.CANCELLED, "", T0 + 15)))
 
         fun state() = payments.paymentOf(key)?.state
     }
@@ -802,7 +809,76 @@ class OrderPaymentsTest {
             val shop = shop()
             val address = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4"
             val payment = assertIs<OrderPaymentOutcome.PayElsewhere>(shop.pay(shop.request(option = PaymentOptionTag(PaymentMedium.BITCOIN, address)))).payment
-            assertEquals("bitcoin:$address?amount=0.00021000", payment.uri)
+            assertEquals("bitcoin:$address?amount=0.00021", payment.uri)
+        }
+
+    @Test
+    fun aDestinationWrittenAsAUriIsNotWrappedInAnother() =
+        runTest {
+            val address = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4"
+            for (written in listOf("bitcoin:$address", "BITCOIN:$address?amount=0.00021", "bitcoin:$address?lightning=lnbc1other")) {
+                val shop = shop()
+                val payment = assertIs<OrderPaymentOutcome.PayElsewhere>(shop.pay(shop.request(option = PaymentOptionTag(PaymentMedium.BITCOIN, written)))).payment
+                assertEquals("bitcoin:$address?amount=0.00021", payment.uri)
+            }
+            val shop = shop()
+            assertEquals("lightning:lnurl1abc", PaymentElsewhere(shop.key, null, PaymentMedium.LIGHTNING.code, "lightning:lnurl1abc", 21_000).uri)
+            assertEquals("lightning:lnurl1abc", PaymentElsewhere(shop.key, null, PaymentMedium.LIGHTNING.code, "lnurl1abc", 21_000).uri)
+        }
+
+    @Test
+    fun askingAWalletAgainPaysNothingForACancelledOrder() =
+        runTest {
+            val shop = shop()
+            shop.wallet.answer = { InvoiceOutcome.Unclear(PayerFailure.Unexpected("timeout")) }
+            shop.wallet.paysWhenAsked = true
+            shop.pay(shop.request())
+            shop.cancel()
+            assertIs<OrderPaymentOutcome.Unclear>(shop.payments.checkAgain(shop.key))
+            assertEquals(listOf("first"), shop.wallet.asked, "it is still looked up")
+            assertEquals(1, shop.wallet.paid.size)
+            assertEquals(OrderPaymentState.UNCLEAR, shop.state(), "nothing else pays it either")
+        }
+
+    @Test
+    fun askingAWalletAgainPaysNothingForARequestThatEnded() =
+        runTest {
+            val shop = shop()
+            shop.wallet.answer = { InvoiceOutcome.Unclear(PayerFailure.Unexpected("timeout")) }
+            shop.wallet.paysWhenAsked = true
+            shop.pay(shop.request())
+            val later = OrderPayments(shop.book, shop.actions, MarketDeviceStore(shop.disk), shop.wallet) { T0 + 601 }
+            assertIs<OrderPaymentOutcome.Unclear>(later.checkAgain(shop.key))
+            assertEquals(1, shop.wallet.paid.size)
+        }
+
+    @Test
+    fun askingAWalletAgainMayPayWhatTheSellerStillWaitsFor() =
+        runTest {
+            val shop = shop()
+            shop.wallet.answer = { InvoiceOutcome.Unclear(PayerFailure.Unexpected("timeout")) }
+            shop.wallet.paysWhenAsked = true
+            shop.pay(shop.request())
+            assertIs<OrderPaymentOutcome.Unclear>(shop.payments.checkAgain(shop.key) { it.amountInSats != 21_000L })
+            assertEquals(1, shop.wallet.paid.size)
+            assertIs<OrderPaymentOutcome.Paid>(shop.payments.checkAgain(shop.key))
+            assertEquals(
+                1,
+                shop.wallet.paid
+                    .distinct()
+                    .size,
+                "the same invoice",
+            )
+        }
+
+    @Test
+    fun aDirectPaymentIsWantedUntilTheOrderCloses() =
+        runTest {
+            val shop = shop()
+            val record = OrderPaymentRecord(shop.key.toValue(), null, PaymentMedium.LIGHTNING.code, invoice(), 21_000, OrderPaymentState.UNCLEAR, startedAt = T0)
+            assertTrue(shop.payments.checkBegun(record).isWanted)
+            shop.cancel()
+            assertEquals(setOf(RequestBlocker.CANCELLED), shop.payments.checkBegun(record).blockers)
         }
 
     @Test

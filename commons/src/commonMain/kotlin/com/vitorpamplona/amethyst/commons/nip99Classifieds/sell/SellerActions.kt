@@ -245,18 +245,24 @@ class SellerActions(
             ),
         )
 
-    /** Deletes a product with its variations, and takes it out of the [collections] that list it. */
+    /**
+     * Deletes a product with its variations, and takes it out of the [collections] that list it.
+     * Returns the collections that still list it because their update failed.
+     */
     suspend fun delete(
         product: ClassifiedsEvent,
         variations: List<ClassifiedsEvent>,
         collections: List<ProductCollectionEvent>,
         inactive: List<InactiveClassifiedsEvent> = emptyList(),
         now: Long = TimeUtils.now(),
-    ) {
+    ): List<ProductCollectionEvent> {
         val dTags = (variations + product).mapTo(HashSet()) { it.dTag() }
         publisher.delete(listOf(product) + variations + inactive.filter { it.dTag() in dTags || VariantMatrix.isVariationOf(it.listing(), product) })
         val address = product.address().normalized()
-        collections.mapNotNull { CollectionTemplates.withoutProduct(it, address, now) }.forEach { attempt { publisher.send(it) } }
+        return collections.filter { collection ->
+            val without = CollectionTemplates.withoutProduct(collection, address, now)
+            without != null && attempt { publisher.send(without) } == null
+        }
     }
 
     private suspend fun <T : Any> attempt(action: suspend () -> T): T? =
@@ -274,7 +280,10 @@ class SellerActions(
 
         fun of(account: Account) = SellerActions(AccountShopPublisher(account))
 
-        /** A copy to publish as a new product: the same facts under new `d`s, on sale. */
+        /** A copy of [published] to publish as a new product, on sale even when the original was taken off. */
+        fun duplicate(published: PublishedListing): ListingForm = duplicate(published.form).let { if (published.event.isOffSale()) it.copy(visibility = VisibilityTag.VISIBILITY.ON_SALE) else it }
+
+        /** The same facts under new `d`s. */
         fun duplicate(form: ListingForm): ListingForm =
             form.copy(
                 dTag = ClassifiedTemplates.newId(),

@@ -13475,8 +13475,6 @@
     <string name="market_shop_offline">Không kết nối được với relay của bạn. Cửa hàng có thể thiếu một số mục.</string>
     <string name="market_orders">Đơn hàng</string>
     <string name="market_orders_help">Những gì người mua đã đặt từ bạn</string>
-    <string name="market_orders_in_messages">Người mua gửi đơn hàng dưới dạng tin nhắn riêng tư.</string>
-    <string name="market_open_messages">Mở tin nhắn</string>
     <string name="market_shipping_options">Tùy chọn vận chuyển</string>
     <string name="market_shipping_options_help">Thiết lập một lần rồi thêm vào sản phẩm</string>
     <string name="market_shipping_name">Tên</string>
@@ -14033,6 +14031,7 @@
     <string name="market_pay_unclear_help">Ví không trả lời về %1$s này. Hãy xem lịch sử ví trước khi thanh toán lần nữa.</string>
     <string name="market_pay_check_again">Kiểm tra lại</string>
     <string name="market_pay_check_again_one_wallet">Việc kiểm tra chỉ hỏi ví đó, về cùng một hóa đơn, vốn chỉ trả được một lần.</string>
+    <string name="market_pay_check_again_may_pay">Nếu hóa đơn chưa được trả, ví có thể trả ngay bây giờ.</string>
     <string name="market_pay_unclear_in_wallet">%1$s không cho biết %2$s này đã được trả chưa. Hãy xem lịch sử ví trước khi thanh toán lần nữa.</string>
     <string name="market_pay_unclear_wallet_gone">Ví có thể đã trả %1$s này không còn được kết nối ở đây. Hãy xem lịch sử ví trước khi thanh toán lần nữa.</string>
     <string name="market_pay_unclear_elsewhere">Bạn cũng đã mở khoản này trong ví khác. Hãy xem cả ở đó.</string>

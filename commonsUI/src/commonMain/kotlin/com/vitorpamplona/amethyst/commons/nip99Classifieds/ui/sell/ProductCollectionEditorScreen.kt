@@ -105,7 +105,7 @@ fun ProductCollectionEditorScreen(
         },
         nav = nav,
     ) {
-        CollectionPicture(vm.form.image, accountViewModel) { vm.form = vm.form.copy(image = it) }
+        CollectionPicture(vm, accountViewModel)
         MarketTextField(
             Res.string.classifieds_title,
             vm.form.title,
@@ -137,23 +137,25 @@ fun ProductCollectionEditorScreen(
 
 @Composable
 private fun CollectionPicture(
-    url: String,
+    vm: CollectionEditorViewModel,
     accountViewModel: AccountViewModel,
-    onChange: (String) -> Unit,
 ) {
+    val url = vm.form.image
     var isPicking by remember { mutableStateOf(false) }
-    var isUploading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     if (isPicking) {
         GallerySelectSingle(imagesOnly = true) { picked ->
             isPicking = false
             if (picked != null) {
-                isUploading = true
                 scope.launch {
-                    val uploaded =
+                    vm.isUploading = true
+                    try {
                         uploadToDefaultServer(picked, accountViewModel.account, accountViewModel.mediaUploader, onError = accountViewModel.toastManager::toast)
-                    isUploading = false
-                    uploaded?.let(onChange)
+                            ?.let { vm.form = vm.form.copy(image = it) }
+                    } finally {
+                        // Also when the screen is left: it takes the upload with it.
+                        vm.isUploading = false
+                    }
                 }
             }
         }
@@ -161,12 +163,12 @@ private fun CollectionPicture(
     LabeledField(Res.string.market_picture) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             MarketThumbnail(url.ifBlank { null }, 96.dp)
-            if (isUploading) {
+            if (vm.isUploading) {
                 CircularProgressIndicator(Modifier.size(28.dp))
             } else {
                 ComposerButton(stringRes(Res.string.market_add_picture), onClick = { isPicking = true }, icon = MaterialSymbols.AddPhotoAlternate)
                 if (url.isNotBlank()) {
-                    IconButton(onClick = { onChange("") }) {
+                    IconButton(onClick = { vm.form = vm.form.copy(image = "") }) {
                         Icon(MaterialSymbols.Close, contentDescription = stringRes(Res.string.remove), modifier = Modifier.size(20.dp))
                     }
                 }

@@ -13022,8 +13022,6 @@
     <string name="market_shop_offline">relay에 연결할 수 없었습니다. 상점의 일부가 누락되었을 수 있습니다.</string>
     <string name="market_orders">주문</string>
     <string name="market_orders_help">구매자가 내게 주문한 내역</string>
-    <string name="market_orders_in_messages">구매자는 비공개 메시지로 주문을 보냅니다.</string>
-    <string name="market_open_messages">메시지 열기</string>
     <string name="market_shipping_options">배송 옵션</string>
     <string name="market_shipping_options_help">한 번 설정한 뒤 상품에 추가하세요</string>
     <string name="market_shipping_name">이름</string>
@@ -13562,6 +13560,7 @@
     <string name="market_pay_unclear_help">지갑이 이 %1$s에 대해 응답하지 않았습니다. 다시 결제하기 전에 지갑 내역을 확인하세요.</string>
     <string name="market_pay_check_again">다시 확인</string>
     <string name="market_pay_check_again_one_wallet">확인은 그 지갑에만, 같은 인보이스에 대해 물어봅니다. 이 인보이스는 한 번만 결제될 수 있습니다.</string>
+    <string name="market_pay_check_again_may_pay">아직 결제되지 않았다면 지갑이 지금 결제할 수 있습니다.</string>
     <string name="market_pay_unclear_in_wallet">%1$s에서 이 %2$s의 결제 여부를 알려 주지 않았습니다. 다시 결제하기 전에 지갑 내역을 확인하세요.</string>
     <string name="market_pay_unclear_wallet_gone">이 %1$s를 결제했을 수 있는 지갑이 더 이상 여기에 연결되어 있지 않습니다. 다시 결제하기 전에 지갑 내역을 확인하세요.</string>
     <string name="market_pay_unclear_elsewhere">이 결제를 다른 지갑에서도 열었습니다. 그곳도 확인하세요.</string>

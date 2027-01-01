@@ -274,7 +274,8 @@ data class ListingForm(
             stock = changed { publishedStock() },
             // Saving also trades an old localized category for its stable tag.
             topics = changed { topicList() } ?: topicList().takeIf { before.oldCategoryTag != null },
-            type = changed { productType() },
+            // Without its options and with no format to say, it still has to stop being `variable`: that one can't be bought.
+            type = changed { productType() } ?: ProductTypeTag(ProductType.SIMPLE, null).takeIf { productType() == null && before.productType()?.isVariable() == true },
             visibility = changed { visibility },
             specs = changed { specTags() },
             weight = changed { weightMeasure() },

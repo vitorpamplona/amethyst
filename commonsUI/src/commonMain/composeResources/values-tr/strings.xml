@@ -13568,8 +13568,6 @@
     <string name="market_shop_offline">Relay'lerinize ulaşılamadı. Mağazanızın bir kısmı eksik olabilir.</string>
     <string name="market_orders">Siparişler</string>
     <string name="market_orders_help">Alıcıların sizden sipariş ettikleri</string>
-    <string name="market_orders_in_messages">Alıcılar siparişlerini özel mesaj olarak gönderir.</string>
-    <string name="market_open_messages">Mesajları aç</string>
     <string name="market_shipping_options">Gönderim seçenekleri</string>
     <string name="market_shipping_options_help">Bir kez ayarlayın, sonra ürünlerinize ekleyin</string>
     <string name="market_shipping_name">Ad</string>
@@ -14126,6 +14124,7 @@
     <string name="market_pay_unclear_help">Cüzdan bu %1$s tutarı hakkında yanıt vermedi. Tekrar ödemeden önce geçmişine bakın.</string>
     <string name="market_pay_check_again">Tekrar kontrol et</string>
     <string name="market_pay_check_again_one_wallet">Kontrol yalnızca o cüzdana, aynı faturayı sorar; bu fatura yalnızca bir kez ödenebilir.</string>
+    <string name="market_pay_check_again_may_pay">Henüz ödenmediyse cüzdan şimdi ödeyebilir.</string>
     <string name="market_pay_unclear_in_wallet">%1$s, %2$s tutarının ödenip ödenmediğini bildirmedi. Tekrar ödemeden önce geçmişine bakın.</string>
     <string name="market_pay_unclear_wallet_gone">Bu %1$s ödemesini yapmış olabilecek cüzdan artık burada bağlı değil. Tekrar ödemeden önce geçmişine bakın.</string>
     <string name="market_pay_unclear_elsewhere">Bu ödemeyi başka bir cüzdanda da açtınız. Oraya da bakın.</string>

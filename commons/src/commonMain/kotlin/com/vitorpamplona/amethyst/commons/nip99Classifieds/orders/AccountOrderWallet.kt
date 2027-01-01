@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.nip99Classifieds.orders
 
+import com.vitorpamplona.amethyst.commons.cashu.CashuUnsavedClaims
 import com.vitorpamplona.amethyst.commons.cashu.ops.describeMintError
 import com.vitorpamplona.amethyst.commons.cashu.ops.normalizeMintUrl
 import com.vitorpamplona.amethyst.commons.model.Account
@@ -38,7 +39,6 @@ import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Request
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpException
 import com.vitorpamplona.quartz.nip60Cashu.token.CashuTokenB64Parser
-import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 
@@ -71,9 +71,10 @@ class AccountOrderWallet(
     override suspend fun checkInvoice(
         bolt11: String,
         payer: String,
+        mayPay: () -> Boolean,
     ): InvoiceOutcome? {
         val source = account.invoicePayments.payers().firstOrNull { it.id == payer } ?: return null
-        val again = suspend { account.invoicePayments.pay(bolt11, only = source) }
+        val again = suspend { if (mayPay()) account.invoicePayments.pay(bolt11, only = source) else null }
         return when (source) {
             is PaymentSource.Nwc -> NwcWalletService(nwc).outcomeOf(source.wallet.uri, bolt11, again)
 
@@ -125,23 +126,9 @@ class AccountOrderWallet(
         sats: Long,
         keep: suspend (String) -> Unit,
     ): String =
-        try {
+        account.cashuWalletState.ops.unsaved.takingToken(mint) {
             account.cashuWalletState.sendAsToken(mint, sats, onToken = keep).cashuToken
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            if (mayHaveSpent(mint)) throw e
-            throw UserNoticeException(InvoicePaymentNotice.NotPaid(PayerFailure.Unexpected(describeMintError(e))))
         }
-
-    /** The wallet notes what is at stake right before a mint is asked, and drops the note once nothing was made. */
-    private suspend fun mayHaveSpent(mint: String): Boolean =
-        runCatchingCancellable {
-            account.cashuWalletState.ops.unsaved
-                .all()
-                .values
-                .any { it.kind == "send_token" && normalizeMintUrl(it.mint) == normalizeMintUrl(mint) }
-        }.getOrDefault(true)
 
     override suspend fun returnEcash(token: String) {
         val groups = CashuTokenB64Parser.parse(token).orEmpty()
@@ -168,5 +155,25 @@ class AccountOrderWallet(
     private companion object {
         /** NUT error code: the proofs were used. */
         const val TOKEN_ALREADY_SPENT = 11001
+    }
+}
+
+/**
+ * Runs [send], which takes a token out of the wallet at [mint]. It throws a [UserNoticeException] when nothing
+ * left the wallet, and what [send] threw when this try may have taken something. An older try that never got
+ * its answer says nothing about this one.
+ */
+internal suspend fun CashuUnsavedClaims.takingToken(
+    mint: String,
+    send: suspend () -> String,
+): String {
+    val before = unansweredTokens(mint)
+    return try {
+        send()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        if (unansweredTokens(mint) != before) throw e
+        throw UserNoticeException(InvoicePaymentNotice.NotPaid(PayerFailure.Unexpected(describeMintError(e))))
     }
 }

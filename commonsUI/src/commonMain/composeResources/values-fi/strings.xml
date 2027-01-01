@@ -13568,8 +13568,6 @@
     <string name="market_shop_offline">Relayihisi ei saatu yhteyttä. Osa kaupastasi voi puuttua.</string>
     <string name="market_orders">Tilaukset</string>
     <string name="market_orders_help">Mitä ostajat ovat tilanneet sinulta</string>
-    <string name="market_orders_in_messages">Ostajat lähettävät tilauksensa yksityisviesteinä.</string>
-    <string name="market_open_messages">Avaa viestit</string>
     <string name="market_shipping_options">Toimitustavat</string>
     <string name="market_shipping_options_help">Määritä ne kerran ja lisää ne sitten tuotteisiisi</string>
     <string name="market_shipping_name">Nimi</string>
@@ -14126,6 +14124,7 @@
     <string name="market_pay_unclear_help">Lompakko ei vastannut tästä summasta: %1$s. Katso sen historiaa ennen kuin maksat uudelleen.</string>
     <string name="market_pay_check_again">Tarkista uudelleen</string>
     <string name="market_pay_check_again_one_wallet">Tarkistus kysyy vain tuolta lompakolta samasta laskusta, jonka voi maksaa vain kerran.</string>
+    <string name="market_pay_check_again_may_pay">Jos laskua ei ole vielä maksettu, lompakko saattaa maksaa sen nyt.</string>
     <string name="market_pay_unclear_in_wallet">%1$s ei kertonut, maksettiinko tämä summa: %2$s. Katso sen historiaa ennen kuin maksat uudelleen.</string>
     <string name="market_pay_unclear_wallet_gone">Lompakko, joka on voinut maksaa tämän summan (%1$s), ei ole enää yhdistettynä tänne. Katso sen historiaa ennen kuin maksat uudelleen.</string>
     <string name="market_pay_unclear_elsewhere">Avasit tämän maksun myös toisessa lompakossa. Katso sieltäkin.</string>

@@ -14111,8 +14111,6 @@
     <string name="market_shop_offline">Neizdevās sasniegt jūsu relay. Daļa veikala var trūkt.</string>
     <string name="market_orders">Pasūtījumi</string>
     <string name="market_orders_help">Ko pircēji pasūtījuši no jums</string>
-    <string name="market_orders_in_messages">Pircēji sūta pasūtījumus kā privātus ziņojumus.</string>
-    <string name="market_open_messages">Atvērt ziņojumus</string>
     <string name="market_shipping_options">Piegādes opcijas</string>
     <string name="market_shipping_options_help">Iestatiet tās vienreiz un pievienojiet precēm</string>
     <string name="market_shipping_name">Nosaukums</string>
@@ -14687,6 +14685,7 @@
     <string name="market_pay_unclear_help">Maks neatbildēja par šiem %1$s. Pirms maksājat vēlreiz, apskatiet tā vēsturi.</string>
     <string name="market_pay_check_again">Pārbaudīt vēlreiz</string>
     <string name="market_pay_check_again_one_wallet">Pārbaude jautā tikai šim makam par to pašu rēķinu, ko var apmaksāt tikai vienreiz.</string>
+    <string name="market_pay_check_again_may_pay">Ja tas vēl nav apmaksāts, maks to var apmaksāt tagad.</string>
     <string name="market_pay_unclear_in_wallet">%1$s nepateica, vai šie %2$s tika samaksāti. Pirms maksājat vēlreiz, apskatiet tā vēsturi.</string>
     <string name="market_pay_unclear_wallet_gone">Maks, kas, iespējams, samaksāja šos %1$s, šeit vairs nav savienots. Pirms maksājat vēlreiz, apskatiet tā vēsturi.</string>
     <string name="market_pay_unclear_elsewhere">Šo maksājumu atvērāt arī citā makā. Apskatiet arī tur.</string>

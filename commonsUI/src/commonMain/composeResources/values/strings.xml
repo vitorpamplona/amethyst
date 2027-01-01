@@ -13713,8 +13713,6 @@
     <string name="market_shop_offline">Could not reach your relays. Some of your shop may be missing.</string>
     <string name="market_orders">Orders</string>
     <string name="market_orders_help">What buyers ordered from you</string>
-    <string name="market_orders_in_messages">Buyers send their orders as private messages.</string>
-    <string name="market_open_messages">Open messages</string>
     <string name="market_shipping_options">Shipping options</string>
     <string name="market_shipping_options_help">Set them up once, then add them to your products</string>
     <string name="market_shipping_name">Name</string>
@@ -14282,6 +14280,7 @@
     <string name="market_pay_unclear_help">The wallet didn't answer about these %1$s. Look at its history before you pay again.</string>
     <string name="market_pay_check_again">Check again</string>
     <string name="market_pay_check_again_one_wallet">Checking asks only that wallet, about the same invoice, which can be paid only once.</string>
+    <string name="market_pay_check_again_may_pay">If it wasn't paid yet, the wallet may pay it now.</string>
     <string name="market_pay_unclear_in_wallet">%1$s didn't say if these %2$s were paid. Look at its history before you pay again.</string>
     <string name="market_pay_unclear_wallet_gone">The wallet that may have paid these %1$s isn't connected here any more. Look at its history before you pay again.</string>
     <string name="market_pay_unclear_elsewhere">You also opened this payment in another wallet. Look there too.</string>

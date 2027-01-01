@@ -14660,8 +14660,6 @@
     <string name="market_shop_offline">Nie udało się połączyć z Twoimi transmiterami. Części sklepu może brakować.</string>
     <string name="market_orders">Zamówienia</string>
     <string name="market_orders_help">Co kupujący u Ciebie zamówili</string>
-    <string name="market_orders_in_messages">Kupujący wysyłają zamówienia jako wiadomości prywatne.</string>
-    <string name="market_open_messages">Otwórz wiadomości</string>
     <string name="market_shipping_options">Opcje wysyłki</string>
     <string name="market_shipping_options_help">Ustaw je raz, a potem dodawaj do produktów</string>
     <string name="market_shipping_name">Nazwa</string>
@@ -15254,6 +15252,7 @@
     <string name="market_pay_unclear_help">Portfel nie odpowiedział w sprawie tych %1$s. Sprawdź jego historię, zanim zapłacisz ponownie.</string>
     <string name="market_pay_check_again">Sprawdź ponownie</string>
     <string name="market_pay_check_again_one_wallet">Sprawdzanie pyta tylko ten portfel o tę samą fakturę, którą można opłacić tylko raz.</string>
+    <string name="market_pay_check_again_may_pay">Jeśli nie została jeszcze opłacona, portfel może opłacić ją teraz.</string>
     <string name="market_pay_unclear_in_wallet">%1$s nie podaje, czy te %2$s zostały zapłacone. Sprawdź historię, zanim zapłacisz ponownie.</string>
     <string name="market_pay_unclear_wallet_gone">Portfel, który mógł zapłacić te %1$s, nie jest już tu połączony. Sprawdź jego historię, zanim zapłacisz ponownie.</string>
     <string name="market_pay_unclear_elsewhere">Ta płatność została też otwarta w innym portfelu. Sprawdź również tam.</string>

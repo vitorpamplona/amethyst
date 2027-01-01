@@ -66,6 +66,7 @@ import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlin.concurrent.Volatile
 
 /** Who the reader trusts, for [MarketContext]. */
@@ -148,11 +149,12 @@ class MarketBrowser(
     val view: StateFlow<MarketView> =
         combine(source.listings, mutableFilters, source.trust, shipping, versions) { items, filters, trust, catalog, _ ->
             Input(items, filters, trust, catalog)
-        }.map { input ->
-            val before = lastView
-            val keep = if (before.filters == input.filters) before.tiles.take(scrolledPast).map { it.note } else emptyList()
-            MarketView.of(input.items, input.filters, MarketContext(source::parentNote, input.trust.rankOf, input.trust.isTrusted, input.shipping), keep).also { lastView = it }
-        }.flowOn(worker)
+        }.conflate()
+            .map { input ->
+                val before = lastView
+                val keep = if (before.filters == input.filters) before.tiles.take(scrolledPast).map { it.note } else emptyList()
+                MarketView.of(input.items, input.filters, MarketContext(source::parentNote, input.trust.rankOf, input.trust.isTrusted, input.shipping), keep).also { lastView = it }
+            }.flowOn(worker)
             .stateIn(scope, SharingStarted.WhileSubscribed(5_000), MarketView.EMPTY)
 
     private class Input(
@@ -190,27 +192,35 @@ class MarketBrowser(
      * narrow filter doesn't pass for an empty market. It stops after [MAX_ROUNDS] pages and leaves
      * the rest to [lookFurther], since a rare thing could mean reading every relay to its end.
      */
-    suspend fun keepFilled() {
-        combine(mutableFilters, source.relays) { filters, _ -> filters }.debounce(SETTLE_MS).collectLatest { now ->
-            if (filledFor != now && source.tookOldOnesAway()) pager.reset()
-            filledFor = now
-            pager.turnTo(source.history(now))
-            fill(now, ENOUGH)
+    suspend fun keepFilled() =
+        // The screen calls this, and every event a page brings is verified where it is collected.
+        withContext(worker) {
+            combine(mutableFilters, source.relays) { filters, _ -> filters }.debounce(SETTLE_MS).collectLatest { now ->
+                if (filledFor != now && source.tookOldOnesAway()) pager.reset()
+                filledFor = now
+                pager.turnTo(source.history(now))
+                fill(now, ENOUGH)
+            }
         }
-    }
 
     /** While the screen is open: finds the shipping the listings point at, when a country is asked for. */
-    suspend fun keepShippingKnown() {
-        combine(mutableFilters.map { it.shipsTo != null }, source.listings) { wanted, items -> if (wanted) items else null }
-            .debounce(SETTLE_MS)
-            // Not collectLatest: listings that keep arriving would cut every search off.
-            .conflate()
-            .collect { items ->
-                if (items == null) return@collect
-                val products = items.mapNotNull { it.event as? ClassifiedsEvent }.filter { it.shippingOptions().isNotEmpty() }
-                if (products.isNotEmpty()) shipping.value = source.shipping(products, shipping.value)
-            }
-    }
+    suspend fun keepShippingKnown() =
+        withContext(worker) {
+            combine(mutableFilters.map { it.shipsTo != null }, source.listings) { wanted, items -> if (wanted) items else null }
+                .debounce(SETTLE_MS)
+                // Not collectLatest: listings that keep arriving would cut every search off.
+                .conflate()
+                .collect { items ->
+                    if (items == null) return@collect
+                    val products = items.mapNotNull { it.event as? ClassifiedsEvent }.filter { it.shippingOptions().isNotEmpty() }
+                    if (products.isEmpty()) return@collect
+                    // One search finds only so many, so it goes on for as long as it finds more.
+                    do {
+                        val before = shipping.value.count
+                        shipping.value = source.shipping(products, shipping.value)
+                    } while (shipping.value.count > before)
+                }
+        }
 
     /**
      * Whether [listing] is among what the shopper is looking for, so it is kept however old it is.
@@ -227,6 +237,8 @@ class MarketBrowser(
         }
     }
 
+    private val ShippingCatalog.count get() = options.size + collections.size
+
     private val furtherLock = Mutex()
 
     /** The next pages, for a shopper near the end of the grid or who asked to look further. */
@@ -235,6 +247,7 @@ class MarketBrowser(
             // Asked again at every frame of a scroll: one at a time is plenty.
             if (!furtherLock.tryLock()) return@launch
             try {
+                if (pager.state.value.isExhausted) pager.tryAgain()
                 fill(mutableFilters.value, lastView.tiles.size + MORE)
             } finally {
                 furtherLock.unlock()
