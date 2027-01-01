@@ -33,6 +33,8 @@ NOSTR_REMOTE=$(git remote -v | awk '/nostr:\/\//     {print $1; exit}')  # may b
 
 **Default to GitHub** unless the task is specifically about a nostr proposal (a gitworkshop link, a `pr/feat/*` branch, "the PRs on the nostr remote"). One remote decides it for you. Revise/merge a PR on **the same path it was created**.
 
+**In an Amethyst workstream** (the desktop's coding agents), neither command set applies: the app's `open_pull_request` tool opens the GitHub PR, or with `via: "nostr"` signs and sends the nostr proposal with the user's Amethyst account, and `merge_pull_request` merges either. `ngit send`, `ngit push` and `amy git pr`/`send` are refused there, since they sign with keys of their own.
+
 ## The build gate (both paths, every create, revise and merge)
 
 `main` has no branch protection, and the JVM/Android builds accept APIs that break the shared code: `HashMap.putIfAbsent`, `Dispatchers.IO` without commons' `util.IO` import, the stdlib `use` on skia or okio types. Four PRs merged in one day broke `main` this way (#4529, #4536, #4540, #4541), each merged while its CI was red or still running. So, before **every** push, `ngit send` or merge:

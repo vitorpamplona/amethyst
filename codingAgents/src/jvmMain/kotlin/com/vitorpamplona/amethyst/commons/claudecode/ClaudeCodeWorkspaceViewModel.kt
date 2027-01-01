@@ -227,7 +227,17 @@ class ClaudeCodeWorkspaceViewModel(
         nostr: String?,
     ): WorkspaceRepoRow {
         val gitHub = GitHubPullRequests.gitHubRepo(status.repo.url)
-        val pr = GitHubPullRequests.state(dir, status.repo.branch, upstream = gitHub, knownUrl = ws.pullRequests[status.repo.name]?.url)
+        val saved = ws.pullRequests[status.repo.name]
+        val pr =
+            if (saved != null && NostrProposalPublisher.isNostr(saved.url)) {
+                // A Nostr proposal: its status from its repository's relays, else as last seen.
+                (if (saved.isOpen) service.nostrProposals.state(saved.url) else null) ?: PullRequestInfo(saved.url, saved.state, saved.isDraft, saved.checkedAt)
+            } else if (gitHub == null && nostr != null) {
+                // Only on Nostr: gh has nothing to find.
+                null
+            } else {
+                GitHubPullRequests.state(dir, status.repo.branch, upstream = gitHub, knownUrl = saved?.url)
+            }
         // The session list shows it from the saved record, without asking GitHub.
         if (pr != null) service.recordPullRequest(ws.id, status.repo.name, pr)
         // The agent's request, until a pull request is open: then it was answered, here or elsewhere.
@@ -305,7 +315,7 @@ class ClaudeCodeWorkspaceViewModel(
                 // The same path the agent's publish takes ([PublishToolServer.OPEN]): the repository's
                 // agent hooks, the checks, the push and gh, one at a time per clone, recorded.
                 val request = PublishRequest(title.trim(), body.trim(), draft, System.currentTimeMillis())
-                when (val outcome = service.openPullRequest(service.workspaceAt(ws.dir) ?: ws, row.status.repo, request)) {
+                when (val outcome = service.openPullRequest(service.workspaceAt(ws.dir) ?: ws, row.status.repo, request, via = PublishPlace.GITHUB)) {
                     is PublishOutcome.Blocked -> {
                         _errors.update { it + (repo to PullRequestError(outcome.reason, outcome.pushed)) }
                         // gh may have failed because the pull request already exists: it shows.

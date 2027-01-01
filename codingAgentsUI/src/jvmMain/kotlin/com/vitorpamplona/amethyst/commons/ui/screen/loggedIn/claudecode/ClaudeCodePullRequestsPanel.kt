@@ -64,7 +64,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.claudecode.ChatItem
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeWorkspaceViewModel
+import com.vitorpamplona.amethyst.commons.claudecode.NostrProposalPublisher
 import com.vitorpamplona.amethyst.commons.claudecode.NostrWorkspaces
+import com.vitorpamplona.amethyst.commons.claudecode.PullRequestInfo
 import com.vitorpamplona.amethyst.commons.claudecode.RepoPickerModel
 import com.vitorpamplona.amethyst.commons.claudecode.WorkspaceRepoRow
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -90,6 +92,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_state_open
 import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_view
 import com.vitorpamplona.amethyst.commons.resources.claude_code_published_section
 import com.vitorpamplona.amethyst.commons.resources.claude_code_session_panel
+import com.vitorpamplona.amethyst.commons.resources.claude_code_view_proposal
 import com.vitorpamplona.amethyst.commons.resources.refresh
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
@@ -184,6 +187,7 @@ internal fun PullRequestsPanel(
                     onChanges = { nav.nav(Route.ClaudeCodeChanges(key, row.name)) },
                     onOpenPullRequest = { nav.nav(Route.ClaudeCodePullRequests(key)) },
                     onPropose = { nav.nav(Route.ClaudeCodePropose(key, row.name)) },
+                    onOpenProposal = { id -> nav.nav(Route.Note(id)) },
                     onAskToCommit = { viewModel.askToCommit(row.name) },
                 )
             }
@@ -309,8 +313,12 @@ internal fun PanelRow(
     onOpenPullRequest: () -> Unit,
     onPropose: () -> Unit,
     onAskToCommit: () -> Unit,
+    /** Opens a Nostr proposal, by its event id, in the app. */
+    onOpenProposal: (String) -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
+    // A Nostr proposal opens in the app; a GitHub pull request in the browser.
+    val openPr: (PullRequestInfo) -> Unit = { pr -> NostrProposalPublisher.eventIdOf(pr.url)?.let(onOpenProposal) ?: uriHandler.openUri(pr.url) }
     val status = row.status
     val pr = row.pullRequest
     val hasChanges = status.ahead > 0 || status.uncommitted > 0
@@ -327,7 +335,7 @@ internal fun PanelRow(
                 close()
                 action()
             }
-        if (pr != null) MenuRow(stringRes(Res.string.claude_code_pr_view), onClick = pick { uriHandler.openUri(pr.url) })
+        if (pr != null) MenuRow(stringRes(if (NostrProposalPublisher.isNostr(pr.url)) Res.string.claude_code_view_proposal else Res.string.claude_code_pr_view), onClick = pick { openPr(pr) })
         if (row.nostr != null && status.ahead > 0) MenuRow(stringRes(Res.string.claude_code_pr_send_proposal), onClick = pick(onPropose))
         if (hasChanges) MenuRow(stringRes(Res.string.claude_code_changes), onClick = pick(onChanges))
         if (status.uncommitted > 0) MenuRow(stringRes(Res.string.claude_code_pr_ask_commit), onClick = pick(onAskToCommit))
@@ -342,7 +350,7 @@ internal fun PanelRow(
                 pr.isOpen -> stringRes(Res.string.claude_code_pr_state_open) to AddedColor
                 else -> stringRes(Res.string.claude_code_pr_state_closed) to MaterialTheme.colorScheme.error
             }
-        RowFrame(onClick = { uriHandler.openUri(pr.url) }, twoLines = true) {
+        RowFrame(onClick = { openPr(pr) }, twoLines = true) {
             Icon(if (pr.isMerged) MaterialSymbols.CallMerge else MaterialSymbols.AltRoute, contentDescription = stateLabel, tint = stateColor, modifier = Modifier.padding(top = 2.dp).size(18.dp))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {

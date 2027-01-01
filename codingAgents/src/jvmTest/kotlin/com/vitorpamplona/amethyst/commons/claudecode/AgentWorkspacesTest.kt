@@ -732,6 +732,23 @@ class AgentWorkspacesTest {
         }
 
     @Test
+    fun theBriefSaysWhereEachRepositorysProposalsGo() {
+        val nostr = NostrRepoRef("a".repeat(64), "app", 30617).toConfig()
+
+        fun brief(vararg repos: WorkspaceRepo) = AgentWorkspace("w", "W", "/w", repos.toList(), 0).brief
+        val gitHub = brief(WorkspaceRepo("https://github.com/o/app.git", "app", "main", "agent/w"))
+        assertFalse(gitHub.contains("Nostr"), gitHub)
+        val both = brief(WorkspaceRepo("https://github.com/o/app.git", "app", "main", "agent/w", nostr))
+        assertTrue(both.contains("on GitHub and also the Nostr repository app"), both)
+        assertTrue(both.contains("via \"nostr\""), both)
+        val onlyNostr = brief(WorkspaceRepo("https://relay.ngit.dev/npub1x/app.git", "app", "main", "agent/w", nostr))
+        assertTrue(onlyNostr.contains("the Nostr repository app (NIP-34), not on GitHub"), onlyNostr)
+        assertTrue(onlyNostr.contains("Never send one with ngit, amy or gh"), onlyNostr)
+        val open = AgentWorkspace("w", "W", "/w", listOf(WorkspaceRepo("https://relay.ngit.dev/npub1x/app.git", "app", "main", "agent/w", nostr)), 0, pullRequests = mapOf("app" to SavedPullRequest("nostr:nevent1abc", "OPEN"))).brief
+        assertTrue(open.contains("its Nostr proposal open: nostr:nevent1abc"), open)
+    }
+
+    @Test
     fun aRemovedWorkstreamsNameIsNotGivenOutAgain() =
         runBlocking {
             // Its conversations stay, filed under its folder: a new workstream there would show them.

@@ -331,6 +331,7 @@ object SessionCommandGuard : CommandGuard {
         val sub = words.getOrNull(1)
         return when {
             command == "merge" || (command == "pr" && sub == "merge") -> USE_MERGE_TOOL
+            command in NGIT_PROPOSING || (command == "pr" && sub in NGIT_PR_PROPOSING) -> USE_PUBLISH_TOOL
             command == "init" -> askFirst("ngit init", RepositoryToolServer.ANNOUNCE)
             command in setOf("sync", "release", "nsite", "container", "oci") -> "ngit $command publishes for the repository; that is the user's to do."
             command == "repo" && sub != null && sub != "help" -> askFirst("ngit repo $sub", RepositoryToolServer.ANNOUNCE)
@@ -345,6 +346,8 @@ object SessionCommandGuard : CommandGuard {
         if (words.getOrNull(0) != "git") return null
         return when (val sub = words.getOrNull(1)) {
             "merge" -> USE_MERGE_TOOL
+
+            in AMY_GIT_PROPOSING -> USE_PUBLISH_TOOL
 
             in AMY_GIT_TOOLS -> askFirst("amy git $sub", AMY_GIT_TOOLS.getValue(sub.orEmpty()))
 
@@ -375,6 +378,18 @@ object SessionCommandGuard : CommandGuard {
         what: String,
         tool: String,
     ) = "$what is not allowed by command here. If the user asked for it, call the $tool tool, which asks them and does it; without that tool, leave it to them."
+
+    /** ngit's commands that send a proposal or its new version, signed with ngit's own key. */
+    private val NGIT_PROPOSING = setOf("send", "push")
+    private val NGIT_PR_PROPOSING = setOf("send", "create", "push", "update")
+
+    /** amy's verbs that sign and send a proposal (a pull request, its update, patches, an edit) with amy's own account. */
+    private val AMY_GIT_PROPOSING = setOf("pr", "pr-update", "patch", "send", "edit")
+
+    private const val USE_PUBLISH_TOOL =
+        "Proposals are not sent by command here: ngit and amy sign with keys of their own, not the user's account in Amethyst. " +
+            "If the user asked you to open or update a pull request or Nostr proposal, commit and call the ${PublishToolServer.OPEN} tool, " +
+            "which signs with their account and sends it; without that tool, leave it to them (the Propose screen)."
 
     private const val USE_MERGE_TOOL =
         "Merging by command is not allowed here. If the user asked you to merge, call the ${MergeToolServer.MERGE} tool, which asks them and merges; without that tool, leave it to them."

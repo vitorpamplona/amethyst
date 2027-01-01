@@ -58,7 +58,18 @@ data class WorkspaceRepo(
     /** What a pull request merges into (the repository's default branch). */
     val baseBranch: String,
     val branch: String,
-)
+    /**
+     * The NIP-34 repository it is, as its branch's git setting holds it ([NostrRepoRef.toConfig]);
+     * null for one that isn't, or a record made before this was kept (its branch's setting says).
+     */
+    val nostrRepo: String? = null,
+) {
+    /** Where its pull requests can go: GitHub (`owner/name`), Nostr, or both. */
+    val onGitHub: Boolean get() = GitHubPullRequests.gitHubRepo(url) != null
+
+    /** [nostrRepo] read. */
+    val nostr: NostrRepoRef? get() = NostrRepoRef.fromConfig(nostrRepo)
+}
 
 /**
  * A session's own copy of a group of repositories: a folder with a fresh clone of each, made
@@ -118,8 +129,18 @@ data class AgentWorkspace(
                 appendLine("This folder is a workstream with one clone per repository; it is not a git repository itself. Run git inside the clones:")
                 repos.forEach { repo ->
                     append("- ${repo.name}/: ${repo.url}, on branch ${repo.branch} (from ${repo.baseBranch})")
-                    pullRequests[repo.name]?.takeIf { it.isOpen }?.let { append(", its pull request open: ${it.url}") }
+                    pullRequests[repo.name]?.takeIf { it.isOpen }?.let {
+                        append(if (NostrProposalPublisher.isNostr(it.url)) ", its Nostr proposal open: ${it.url}" else ", its pull request open: ${it.url}")
+                    }
+                    placeOf(repo)?.let { append("; ").append(it) }
                     appendLine()
+                }
+                if (repos.any { it.nostr != null }) {
+                    appendLine(
+                        "A Nostr repository's proposals are NIP-34 events signed with the user's account in Amethyst: ${PublishToolServer.OPEN} sends them " +
+                            "(a pull request, or patches, as ngit would), and ${MergeToolServer.MERGE} and the repository tools take their nostr:nevent links. " +
+                            "Never send one with ngit, amy or gh: they don't hold the user's key, and gh only reaches GitHub.",
+                    )
                 }
                 appendLine(
                     "Commit your work on those branches. Open a pull request only when the user asks; but a branch whose pull request " +
@@ -155,6 +176,16 @@ data class AgentWorkspace(
     }
 
     companion object {
+        /** Where [repo]'s pull requests go, for the brief; null for a plain GitHub repository, which needs no words. */
+        internal fun placeOf(repo: WorkspaceRepo): String? {
+            val nostr = repo.nostr ?: return if (repo.onGitHub) null else "not on GitHub nor a Nostr repository Amethyst knows, so ${PublishToolServer.OPEN} can't publish it: leave that to the user"
+            return if (repo.onGitHub) {
+                "on GitHub and also the Nostr repository ${nostr.identifier}: ${PublishToolServer.OPEN} opens a GitHub pull request, or with via \"nostr\" a Nostr proposal; pick the one the user asks for"
+            } else {
+                "the Nostr repository ${nostr.identifier} (NIP-34), not on GitHub: ${PublishToolServer.OPEN} sends your work as a Nostr proposal"
+            }
+        }
+
         /** How the agent checks its work before it calls it done: as each repository says, the app included. */
         const val VERIFY =
             "Before you call a change done, or publish it, verify it the way that repository's instructions say: build it, run its tests, " +
@@ -613,7 +644,7 @@ class AgentWorkspaces(
                 proposalId = item?.id?.takeIf { !item.isIssue && (item.role == GitAgentRole.WORK || item.canUpdate) },
             )
         }
-        return WorkspaceRepo(url, name, base, repoBranch)
+        return WorkspaceRepo(url, name, base, repoBranch, nostrRepo?.toConfig())
     }
 
     /**

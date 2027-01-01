@@ -468,6 +468,14 @@ class ClaudeCodeProposeViewModel(
             // The agent's request is answered: its card leaves the Pull requests screen.
             val ws = workspace
             if (ws != null && repo != null && request != null) service.recordPublishRequest(ws.id, repo, null)
+            // The workstream's pull request now: the brief names it, the agent's next version goes to it, the list shows its state.
+            if (ws != null && repo != null) {
+                val saved = service.workspaceAt(ws.dir)?.pullRequests?.get(repo)
+                val same = saved != null && saved.isOpen && NostrProposalPublisher.eventIdOf(saved.url) == proposalId
+                if (!same && _info.value?.proposalId.let { it == null || it == proposalId }) {
+                    service.recordPullRequest(ws.id, repo, PullRequestInfo(NostrProposalPublisher.urlOf(proposalId), "OPEN", false, System.currentTimeMillis()))
+                }
+            }
             chat?.refreshGit()
         }
     }

@@ -209,6 +209,24 @@ class SessionCommandGuardTest {
         )
 
     @Test
+    fun sendingAProposalByCommandPointsAtThePublishTool() {
+        // ngit and amy sign with keys of their own: the app's tool signs with the user's account.
+        listOf(
+            "ngit send --title x",
+            "ngit push",
+            "ngit --json pr send",
+            "ngit pr create --title x",
+            "amy git pr app --title x --source https://x --branch b",
+            "amy git --json pr-update abc --local",
+            "amy git send",
+            "amy git patch app",
+            "amy git edit app --path a --text b --message c",
+        ).forEach {
+            assertTrue(PublishToolServer.OPEN in SessionCommandGuard.refusal(it).orEmpty(), it)
+        }
+    }
+
+    @Test
     fun aRefusedMergePointsAtTheAppsTool() {
         listOf("gh pr merge 1", "ngit pr merge abc", "ngit merge abc", "amy git merge abc --yes").forEach {
             assertTrue(MergeToolServer.MERGE in SessionCommandGuard.refusal(it).orEmpty(), it)
@@ -247,7 +265,6 @@ class SessionCommandGuardTest {
     fun amyReadsAndProposalsGo() =
         allowed(
             "amy git prs naddr1x",
-            "amy git pr app --title x",
             "amy git comment abc hi",
             "amy --account merge git thread abc",
             "amy git clone npub1x/app",
@@ -259,9 +276,8 @@ class SessionCommandGuardTest {
         )
 
     @Test
-    fun ngitProposalsGo() =
+    fun ngitReadsAndCommentsGo() =
         allowed(
-            "ngit send --title x",
             "ngit pr list --json",
             "ngit pr view abc --comments",
             "ngit pr comment abc --body hi",

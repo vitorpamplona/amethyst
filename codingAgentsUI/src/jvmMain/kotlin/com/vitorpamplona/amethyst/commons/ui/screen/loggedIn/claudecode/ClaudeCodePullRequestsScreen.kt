@@ -61,6 +61,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.AgentWorkspaces
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeWorkspaceViewModel
 import com.vitorpamplona.amethyst.commons.claudecode.GateState
+import com.vitorpamplona.amethyst.commons.claudecode.NostrProposalPublisher
 import com.vitorpamplona.amethyst.commons.claudecode.NostrRepoRef
 import com.vitorpamplona.amethyst.commons.claudecode.PullRequestError
 import com.vitorpamplona.amethyst.commons.claudecode.PullRequestInfo
@@ -100,6 +101,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_uncommitted
 import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_via_fork
 import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_view
 import com.vitorpamplona.amethyst.commons.resources.claude_code_pull_requests
+import com.vitorpamplona.amethyst.commons.resources.claude_code_view_proposal
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_delete
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_none
 import com.vitorpamplona.amethyst.commons.resources.refresh
@@ -199,6 +201,7 @@ fun ClaudeCodePullRequestsScreen(
                         onChanges = { viewModel.withClones { nav.nav(Route.ClaudeCodeChanges(key, row.name)) } },
                         onPropose = { viewModel.withClones { nav.nav(Route.ClaudeCodePropose(key, row.name)) } },
                         onOpenNostr = { repo -> nav.nav(Route.GitRepository(repo.kind, repo.pubKeyHex, repo.identifier)) },
+                        onOpenProposal = { id -> nav.nav(Route.Note(id)) },
                         onAskToCommit = {
                             viewModel.askToCommit(row.name)
                             nav.popBack()
@@ -242,6 +245,7 @@ private fun RepoCard(
     onChanges: () -> Unit,
     onPropose: () -> Unit,
     onOpenNostr: (NostrRepoRef) -> Unit,
+    onOpenProposal: (String) -> Unit,
     onAskToCommit: () -> Unit,
 ) {
     val status = row.status
@@ -314,7 +318,7 @@ private fun RepoCard(
             val pr = row.pullRequest
             // A GitHub pull request, unless the repository is only on Nostr.
             val offersPullRequest = row.gitHub != null || row.nostr == null
-            if (pr != null) PullRequestLine(pr)
+            if (pr != null) PullRequestLine(pr, onOpenProposal)
             // A new pull request: none yet, or the agent asks for one after the last was merged or closed.
             val canAskForNew = pr == null || (!pr.isOpen && row.request != null)
             if (canAskForNew && status.ahead > 0 && offersPullRequest) {
@@ -342,7 +346,11 @@ private fun RepoCard(
 }
 
 @Composable
-private fun PullRequestLine(pr: PullRequestInfo) {
+private fun PullRequestLine(
+    pr: PullRequestInfo,
+    /** Opens a Nostr proposal, by its event id, in the app. */
+    onOpenProposal: (String) -> Unit,
+) {
     val uriHandler = LocalUriHandler.current
     val (label, color) =
         when {
@@ -354,7 +362,9 @@ private fun PullRequestLine(pr: PullRequestInfo) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PartGap)) {
         Text(label, color = color, style = MaterialTheme.typography.labelLarge)
         HoverTooltip(pr.url) {
-            TextButton(onClick = { uriHandler.openUri(pr.url) }) { Text(stringRes(Res.string.claude_code_pr_view)) }
+            TextButton(onClick = { NostrProposalPublisher.eventIdOf(pr.url)?.let(onOpenProposal) ?: uriHandler.openUri(pr.url) }) {
+                Text(stringRes(if (NostrProposalPublisher.isNostr(pr.url)) Res.string.claude_code_view_proposal else Res.string.claude_code_pr_view))
+            }
         }
     }
 }
