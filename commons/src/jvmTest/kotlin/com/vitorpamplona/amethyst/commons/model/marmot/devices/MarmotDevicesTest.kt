@@ -1130,8 +1130,9 @@ class MarmotDevicesTest {
             existing.ownEventsAccepted = false
             assertTrue(existing.devices.removeDevice(slot))
             assertTrue("nothing accepted yet", existing.ownEvents.isEmpty())
-            // The next pass sends it again; once accepted it is not sent any more.
+            // The next pass after the retry backoff sends it again; once accepted it is not sent any more.
             existing.ownEventsAccepted = true
+            clock += MarmotDeviceGroupManager.SLOT_DELETION_RETRY_MIN_SECS
             existing.devices.tick()
             val deletion = existing.ownEvents.single { it.kind == DeletionRequestEvent.KIND }
             assertTrue(slot in deletedSlots(listOf(deletion)))
