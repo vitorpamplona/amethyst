@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.cache
 
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.LogCapture
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectEvent
@@ -107,6 +108,23 @@ class EventCacheUnknownKindTest {
         assertFalse(cache.justConsume(receipt, null, true))
         assertNull(cache.getNoteIfExists(creation.id)?.event)
         assertNull(cache.getNoteIfExists(receipt.id)?.event)
+    }
+
+    /** A sealed rumor's text is private, whatever its kind: the "not supported" line must not quote it. */
+    @Test
+    fun anUnsupportedPrivateRumorIsNotQuotedInTheLog() {
+        val cache = EventCache()
+
+        fun shopstrCart(sig: String): Event = EventFactory.create("9".repeat(64), alice, 1_000, 30_405, arrayOf(arrayOf("d", "cart")), "SECRET", sig)
+
+        fun logged(block: () -> Unit) = LogCapture().apply { capture(block) }.lines.map { it.toString() }
+
+        val private = logged { assertFalse(cache.justConsume(shopstrCart(sig = ""), null, true)) }
+        assertFalse(private.any { "SECRET" in it }, private.toString())
+        assertTrue(private.any { "30405" in it }, "the kind is still reported")
+
+        val public = logged { assertFalse(cache.justConsume(shopstrCart(sig = "0".repeat(128)), null, true)) }
+        assertTrue(public.any { "SECRET" in it }, "a public event is still quoted")
     }
 
     @Test

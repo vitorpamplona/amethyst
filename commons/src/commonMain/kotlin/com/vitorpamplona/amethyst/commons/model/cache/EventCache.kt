@@ -524,7 +524,6 @@ import com.vitorpamplona.quartz.nip96FileStorage.config.FileServersEvent
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.InactiveClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
-import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import com.vitorpamplona.quartz.nip99Classifieds.review.ProductReviewEvent
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.ShippingOptionEvent
 import com.vitorpamplona.quartz.nipA0VoiceMessages.VoiceEvent
@@ -4374,6 +4373,12 @@ open class EventCache :
         }
     }
 
+    /**
+     * What the log may say of an event: all of a public one, only the kind of an unsigned one. That
+     * is a rumor out of a gift wrap (a message, an Open Markets order with its address and phone).
+     */
+    private fun Event.forLog() = if (sig.isEmpty()) "a private rumor of kind $kind" else toJson()
+
     @Suppress("DEPRECATION")
     private fun justConsumeInnerInner(
         event: Event,
@@ -5268,12 +5273,6 @@ open class EventCache :
                     consumeRegularEvent(event, relay, wasVerified)
                 }
 
-                // Open Markets orders and receipts, private rumors no screen shows yet. They carry
-                // addresses, phone numbers and payment proofs, so nothing of them may reach the log.
-                is OrderMessageEvent -> {
-                    Log.d("EventCache") { "Order message of kind ${event.kind} not stored" }.let { false }
-                }
-
                 else -> {
                     if (isStorableUnknownKind(event)) {
                         // A kind quartz has no class for, kept so a quote, a notification or a link
@@ -5294,13 +5293,13 @@ open class EventCache :
                         // news, so no warning.
                         Log.d("EventCache") { "Kind ${event.kind} is handled outside the cache; not stored" }.let { false }
                     } else {
-                        Log.w("Event Not Supported") { "From ${relay?.url}: ${event.toJson()}" }.let { false }
+                        Log.w("Event Not Supported") { "From ${relay?.url}: ${event.forLog()}" }.let { false }
                     }
                 }
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            Log.w("LocalCache", "Cannot consume ${event.toJson()} from ${relay?.url}", e)
+            Log.w("LocalCache", "Cannot consume ${event.forLog()} from ${relay?.url}", e)
             false
         }
 
