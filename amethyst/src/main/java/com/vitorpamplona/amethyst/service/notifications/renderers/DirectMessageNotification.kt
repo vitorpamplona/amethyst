@@ -26,6 +26,9 @@ import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.privateChats.Chatroom
 import com.vitorpamplona.amethyst.commons.model.privateChats.isSubjectOnlyChatMessage
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderMessageSummary
+import com.vitorpamplona.amethyst.commons.notices.ui.loadText
+import com.vitorpamplona.amethyst.commons.notices.ui.txt
 import com.vitorpamplona.amethyst.commons.notifications.NotificationContent
 import com.vitorpamplona.amethyst.commons.notifications.NotificationRoutes
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -45,6 +48,7 @@ import com.vitorpamplona.quartz.nip14Subject.subject
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
 import com.vitorpamplona.quartz.nip17Dm.files.ChatMessageEncryptedFileHeaderEvent
 import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 
 /**
  * Direct-message notifications — NIP-17 chat (kind 14), NIP-17 encrypted files
@@ -68,6 +72,12 @@ object DirectMessageNotification {
         context: Context,
         account: Account,
         event: ChatMessageEncryptedFileHeaderEvent,
+    ) = notifyRoom(context, account, event.id, event.createdAt, event.chatroomKey(account.signer.pubKey), decrypt = false)
+
+    suspend fun notify(
+        context: Context,
+        account: Account,
+        event: OrderMessageEvent,
     ) = notifyRoom(context, account, event.id, event.createdAt, event.chatroomKey(account.signer.pubKey), decrypt = false)
 
     suspend fun notify(
@@ -105,7 +115,9 @@ object DirectMessageNotification {
             } else {
                 val event = chatNote.event ?: return
                 // A rename with no text would post an empty notification; say what it did instead.
-                if (event.isSubjectOnlyChatMessage()) {
+                if (event is OrderMessageEvent) {
+                    OrderMessageSummary.of(event).txt().loadText()
+                } else if (event.isSubjectOnlyChatMessage()) {
                     loadStringRes(Res.string.chat_notification_renamed_conversation_to, event.subject() ?: "")
                 } else {
                     event.content
@@ -113,10 +125,11 @@ object DirectMessageNotification {
             }
 
         val accountNpub = NotificationRoutes.accountNpub(account)
-        // The room, not the message: a rumor's nevent cites the gift wrap that delivered it,
+        // The room (or the order), not the message: a rumor's nevent cites the gift wrap that delivered it,
         // which is gone from LocalCache as soon as the process dies and is unfetchable from
         // any relay. See [NotificationRoutes.chatroomUri].
-        val uri = NotificationRoutes.chatroomUri(chatRoom, accountNpub)
+        val order = (chatNote.event as? OrderMessageEvent)?.let { account.orderBook.keyOf(it) }
+        val uri = if (order != null) NotificationRoutes.orderUri(order, accountNpub) else NotificationRoutes.chatroomUri(chatRoom, accountNpub)
 
         // Names the chat for the shade's Conversations section. Withheld when the account has
         // turned message content off, because publishing it puts the counterparty's name and

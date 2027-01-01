@@ -56,6 +56,8 @@ import com.vitorpamplona.quartz.nip5dNapplets.root.RootNappletEvent
 import com.vitorpamplona.quartz.nip64Chess.jester.JesterProtocol
 import com.vitorpamplona.quartz.nip84Highlights.HighlightEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
+import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
+import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nipA0VoiceMessages.VoiceEvent
 import com.vitorpamplona.quartz.nipA0VoiceMessages.VoiceReplyEvent
 import com.vitorpamplona.quartz.nipA4PublicMessages.PublicMessageEvent
@@ -104,6 +106,9 @@ val UserProfileAppKinds =
         NamedNappletEvent.KIND,
         GitRepositoryEvent.KIND,
     )
+
+// What the user sells and their collections of it, for the profile's Shop tab.
+val UserProfileShopKinds = listOf(ClassifiedsEvent.KIND, ProductCollectionEvent.KIND)
 
 // The user's Jester chess events (kind 30), for the games they ended. Relays cannot filter on
 // the content, so this takes their latest moves and the profile keeps only the endings. Never
@@ -172,6 +177,17 @@ fun filterUserProfilePosts(
                         kinds = UserProfileAppKinds,
                         authors = listOf(user.pubkeyHex),
                         limit = 50,
+                        since = since?.get(relay)?.time,
+                    ),
+            ),
+            RelayBasedFilter(
+                relay = relay,
+                filter =
+                    ExplainedFilter(
+                        purpose = SubPurpose.USER_PROFILE,
+                        kinds = UserProfileShopKinds,
+                        authors = listOf(user.pubkeyHex),
+                        limit = 200,
                         since = since?.get(relay)?.time,
                     ),
             ),

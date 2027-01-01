@@ -29,17 +29,27 @@ import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.WeakReference
 import com.vitorpamplona.amethyst.commons.util.withLock
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.paging.RelayLoadingCursors
 import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
 import com.vitorpamplona.quartz.nip14Subject.subject
 import com.vitorpamplona.quartz.nip17Dm.base.BaseDMGroupEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+
+/**
+ * The name a message gives its room. An order message's subject ("order-info") is a label the spec
+ * puts on every one of them, not a name for the conversation.
+ */
+fun Event.roomSubject(): String? = takeIf { it !is OrderMessageEvent }?.subject()
+
+private fun Note.roomSubject(): String? = event?.roomSubject()
 
 @Stable
 class Chatroom : NotesGatherer {
@@ -102,7 +112,7 @@ class Chatroom : NotesGatherer {
                     newestMessage = msg
                 }
 
-                val newSubject = msg.event?.subject()
+                val newSubject = msg.roomSubject()
 
                 if (newSubject != null && (msg.createdAt() ?: 0L) > (subjectCreatedAt ?: 0)) {
                     subject.tryEmit(newSubject)
@@ -131,7 +141,7 @@ class Chatroom : NotesGatherer {
                 msg.addGatherer(this)
                 msg.author?.let { if (it !in activeSenders) activeSenders = activeSenders + it }
                 if ((msg.createdAt() ?: 0L) > (newestMessage?.createdAt() ?: 0L)) newestMessage = msg
-                val newSubject = msg.event?.subject()
+                val newSubject = msg.roomSubject()
                 if (newSubject != null && (msg.createdAt() ?: 0L) > (subjectCreatedAt ?: 0)) {
                     subject.tryEmit(newSubject)
                     subjectCreatedAt = msg.createdAt()
@@ -156,17 +166,16 @@ class Chatroom : NotesGatherer {
                 // hidden-user pruning, and a sender whose messages merely aged out still makes the room
                 // Known. Only a whole protocol unload (removeMessagesIf) rebuilds it.
 
-                if (msg.event?.subject() == subject.value) {
+                if (msg.roomSubject() == subject.value) {
                     messages
                         .maxByOrNull {
-                            val noteEvent = it.event
-                            if (noteEvent?.subject() != null) {
-                                noteEvent.createdAt
+                            if (it.roomSubject() != null) {
+                                it.createdAt() ?: 0L
                             } else {
-                                0
+                                0L
                             }
                         }?.let {
-                            subject.tryEmit(it.event?.subject())
+                            subject.tryEmit(it.roomSubject())
                             subjectCreatedAt = it.createdAt()
                         }
                 }
@@ -197,9 +206,9 @@ class Chatroom : NotesGatherer {
             newestMessage = messages.maxByOrNull { it.createdAt() ?: 0L }
             activeSenders = messages.mapNotNullTo(HashSet()) { it.author }
 
-            if (toRemove.any { it.event?.subject() == subject.value }) {
-                val newestWithSubject = messages.filter { it.event?.subject() != null }.maxByOrNull { it.createdAt() ?: 0L }
-                subject.tryEmit(newestWithSubject?.event?.subject())
+            if (toRemove.any { it.roomSubject() == subject.value }) {
+                val newestWithSubject = messages.filter { it.roomSubject() != null }.maxByOrNull { it.createdAt() ?: 0L }
+                subject.tryEmit(newestWithSubject?.roomSubject())
                 subjectCreatedAt = newestWithSubject?.createdAt()
             }
 

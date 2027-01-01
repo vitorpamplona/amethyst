@@ -37,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.notices.EmojiListNotice
 import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
 import com.vitorpamplona.amethyst.commons.notices.InvoicePaymentNotice
 import com.vitorpamplona.amethyst.commons.notices.LnurlFailureDetail
+import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.notices.MarmotNotice
 import com.vitorpamplona.amethyst.commons.notices.MuteSetSubscriptionNotice
 import com.vitorpamplona.amethyst.commons.notices.NoWalletFound
@@ -623,6 +624,10 @@ fun UserNotice.text(): NoticeText =
 
         NoWalletFound -> {
             text(Res.string.error_dialog_zap_error, Res.string.no_wallet_found)
+        }
+
+        is MarketNotice -> {
+            marketText()
         }
 
         is InvoicePaymentNotice.NotPaid -> {

@@ -113,6 +113,24 @@ class MediaAndContentVerbsTest {
             listOf("classified", "publish", "--title", "T", "--price", "1", "--condition", "broken"),
             listOf("classified", "edit", "x"),
             listOf("classified", "status", "x", "gone"),
+            listOf("classified", "publish", "--title", "T", "--price", "1e3"),
+            listOf("classified", "publish", "--title", "T", "--price", "1.5"),
+            listOf("classified", "publish", "--title", "T", "--price", "1", "--currency", "dollars"),
+            listOf("classified", "publish", "--title", "T", "--price", "1", "--type", "ghost"),
+            listOf("classified", "publish", "--title", "T", "--price", "1", "--weight", "heavy"),
+            listOf("classified", "publish", "--title", "T", "--price", "1", "--dim", "3x4 cm"),
+            listOf("classified", "publish", "--title", "T", "--price", "1", "--option", "Size"),
+            listOf("classified", "delete"),
+            listOf("classified", "collection", "create"),
+            listOf("classified", "collection", "edit", "x"),
+            listOf("classified", "shipping", "create", "--title", "T", "--price", "1"),
+            listOf("classified", "shipping", "create", "--title", "T", "--price", "-1", "--country", "PT"),
+            listOf("classified", "shipping", "create", "--title", "T", "--price", "1", "--country", "Portugal"),
+            listOf("classified", "shipping", "edit", "x"),
+            listOf("classified", "payment", "cash"),
+            listOf("review", "write"),
+            listOf("review", "write", "p:x", "--recommend", "maybe"),
+            listOf("review", "write", "p:x", "--recommend", "yes", "--quality", "6"),
             listOf("workout", "log", "--exercise", "running", "--duration", "60", "--calories", "abc"),
             listOf("workout", "log", "--exercise", "napping", "--duration", "60"),
             listOf("workout", "log", "--exercise", "running", "--duration", "60", "--start", "99999999999"),
@@ -135,7 +153,7 @@ class MediaAndContentVerbsTest {
 
     @Test
     fun everyGroupHasHelp() {
-        for (group in listOf("blossom", "media", "voice", "gallery", "nsite", "napplet", "podcast", "podcast20", "music", "classified", "workout", "webbookmark", "market", "p2p", "llamagarden")) {
+        for (group in listOf("blossom", "media", "voice", "gallery", "nsite", "napplet", "podcast", "podcast20", "music", "classified", "review", "workout", "webbookmark", "market", "p2p", "llamagarden")) {
             val r = amy(group, "--help")
             assertEquals(0, r.exit, "$group: ${r.stderr}")
             assertTrue(r.stdout.contains("$group "), r.stdout)

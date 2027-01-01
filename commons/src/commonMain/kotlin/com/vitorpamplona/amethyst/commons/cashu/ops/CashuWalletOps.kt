@@ -1015,33 +1015,48 @@ class CashuWalletOps(
      * Mint a token of [amountSats] using a swap of [available] proofs, encode
      * the resulting "send" proofs as a `cashuB` string, and roll over any
      * change into a new kind:7375.
+     *
+     * [onToken] gets the token before any event lets go of the proofs it replaced: a caller that must
+     * not lose it writes it down there. Between the mint's answer and that call only the wallet's seed
+     * gets it back, which [unsaved] notes. When [onToken] throws, the wallet keeps all of it, the token's
+     * ecash too, and this throws the same.
      */
     suspend fun sendAsToken(
         mintUrl: String,
         amountSats: Long,
         available: List<TokenEntry>,
         memo: String? = null,
-    ): SendTokenCompleted = unsaved.track { mintToken(mintUrl, amountSats, available, memo) }
+        onToken: suspend (String) -> Unit = {},
+    ): SendTokenCompleted = unsaved.track { mintToken(mintUrl, amountSats, available, memo, onToken) }
 
     private suspend fun mintToken(
         mintUrl: String,
         amountSats: Long,
         available: List<TokenEntry>,
         memo: String?,
+        onToken: suspend (String) -> Unit,
     ): SendTokenCompleted {
         if (amountSats <= 0) throw IllegalArgumentException("Amount must be positive")
         // First op of a session can be this one: the seed has to be warm
         // before the swap blinds, or the token is minted with random secrets.
         seedWarmer()
-        val (selected, totalSelected) = selectProofsCovering(available, amountSats)
+        val (selected, totalSelected) = selectProofsForSwap(mintUrl, available, amountSats)
         if (totalSelected < amountSats) throw IllegalStateException("Insufficient balance for $mintUrl")
 
         val inputs = selected.flatMap { it.content.proofs }
         // All of it: the token too is lost with this call, unless it returns.
-        unsaved.stake(claimId(inputs), CashuUnsavedClaim(normalizeMintUrl(mintUrl), totalSelected, "send_token"))
+        unsaved.stake(claimId(inputs), CashuUnsavedClaim(normalizeMintUrl(mintUrl), totalSelected, CashuUnsavedClaims.SEND_TOKEN))
         val swap = withFreshOutputs(mintUrl) { it.swap(inputs, targetSplit = amountSats) }
 
         val tokenString = V4Encoder.encode(mintUrl, swap.send, memo = memo)
+        try {
+            onToken(tokenString)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            keepWhole(mintUrl, selected, swap.send + swap.keep)
+            throw e
+        }
 
         val newKeepEvent =
             if (swap.keep.isNotEmpty()) {
@@ -1080,6 +1095,21 @@ class CashuWalletOps(
             keepEvent = newKeepEvent,
             historyEvent = historyEvent,
         )
+    }
+
+    /** Puts [proofs], swapped for a token nobody got, in the place of [spent]. When that fails the claim stays noted for the seed. */
+    private suspend fun keepWhole(
+        mintUrl: String,
+        spent: List<TokenEntry>,
+        proofs: List<CashuProof>,
+    ) = try {
+        publish(signToken(TokenContent(mint = mintUrl, proofs = proofs, del = spent.map { it.event.id })))
+        unsaved.leaves(0L)
+        publish(signer.sign(DeletionRequestEvent.build(spent.map { it.event })))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w("CashuWalletOps", "Could not put back the ecash of a token nobody got", e)
     }
 
     /**
@@ -1199,7 +1229,7 @@ class CashuWalletOps(
     ): NutzapSent {
         if (amountSats <= 0) throw IllegalArgumentException("Amount must be positive")
         seedWarmer()
-        val (selected, totalSelected) = selectProofsCovering(available, amountSats)
+        val (selected, totalSelected) = selectProofsForSwap(mintUrl, available, amountSats)
         if (totalSelected < amountSats) throw IllegalStateException("Insufficient balance for $mintUrl")
 
         val inputs = selected.flatMap { it.content.proofs }
@@ -1685,6 +1715,25 @@ class CashuWalletOps(
             running += entry.content.totalAmount()
         }
         return picked to running
+    }
+
+    /**
+     * [selectProofsCovering] for a swap that hands out all of [target]: the mint's input fee (NUT-02) comes out of
+     * the same entries, so more are taken while it doesn't fit. When everything is taken and it still doesn't,
+     * the swap refuses before it asks the mint.
+     */
+    private suspend fun selectProofsForSwap(
+        mintUrl: String,
+        available: List<TokenEntry>,
+        target: Long,
+    ): Pair<List<TokenEntry>, Long> {
+        var selection = selectProofsCovering(available, target)
+        while (selection.first.size < available.size) {
+            val needed = target + ops(mintUrl).inputFeeFor(selection.first.flatMap { it.content.proofs })
+            if (selection.second >= needed) break
+            selection = selectProofsCovering(available, needed)
+        }
+        return selection
     }
 
     /**

@@ -20,12 +20,46 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.products
 
-import com.vitorpamplona.amethyst.commons.relayClient.discover.nip99Classifieds.makeClassifiedsFilter
-import com.vitorpamplona.amethyst.commons.relayClient.topNavFeeds.SingleTopNavFeedSubAssembler
+import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.browse.makeMarketFilters
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.browse.relays
 import com.vitorpamplona.amethyst.commons.relayClient.topNavFeeds.TopNavFeedFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.topNavFeeds.TopNavFeedQueryState
+import com.vitorpamplona.amethyst.commons.relayClient.topNavFeeds.TopNavFeedSubAssembler
+import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 class ProductsFilterAssembler(
     client: INostrClient,
-) : TopNavFeedFilterAssembler<TopNavFeedQueryState>({ keys -> listOf(SingleTopNavFeedSubAssembler(client, keys, ::makeClassifiedsFilter)) })
+) : TopNavFeedFilterAssembler<TopNavFeedQueryState>({ keys -> listOf(ProductsSubAssembler(client, keys)) })
+
+/** The marketplace's newest listings, from the list's relays and the market relays the reader allowed. */
+private class ProductsSubAssembler(
+    client: INostrClient,
+    allKeys: () -> Set<TopNavFeedQueryState>,
+) : TopNavFeedSubAssembler<TopNavFeedQueryState>(client, allKeys) {
+    private fun marketStore(key: TopNavFeedQueryState) = (key.account as? Account)?.marketStore
+
+    override fun updateFilter(
+        key: TopNavFeedQueryState,
+        since: SincePerRelayMap?,
+    ): List<RelayBasedFilter> =
+        makeMarketFilters(
+            selection = key.followsPerRelay.value,
+            since = since,
+            defaultSince = key.feeds.firstOrNull()?.lastNoteCreatedAtIfFilled(),
+            extra =
+                marketStore(key)
+                    ?.flow
+                    ?.value
+                    ?.relays
+                    ?.relays()
+                    .orEmpty(),
+        )
+
+    override fun extraInvalidators(key: TopNavFeedQueryState): List<Flow<*>> = listOfNotNull(marketStore(key)?.flow?.map { it.relays }?.distinctUntilChanged())
+}

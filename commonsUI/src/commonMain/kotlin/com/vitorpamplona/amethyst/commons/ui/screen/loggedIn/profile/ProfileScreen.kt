@@ -83,6 +83,9 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.browse.ProfileShop
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.browse.ProfileShopViewModel
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.browse.TabShop
 import com.vitorpamplona.amethyst.commons.profile.conversations.dal.UserProfileConversationsFeedViewModel
 import com.vitorpamplona.amethyst.commons.profile.followers.dal.UserProfileFollowersUserFeedViewModel
 import com.vitorpamplona.amethyst.commons.profile.follows.dal.UserProfileFollowsUserFeedViewModel
@@ -98,6 +101,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserAssertions
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserAssertionsZapAmount
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.followers
+import com.vitorpamplona.amethyst.commons.resources.market_shop_tab
 import com.vitorpamplona.amethyst.commons.resources.mutual
 import com.vitorpamplona.amethyst.commons.resources.notes
 import com.vitorpamplona.amethyst.commons.resources.number_followers
@@ -137,6 +141,7 @@ import com.vitorpamplona.amethyst.commons.util.showAmountInteger
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.UserExternalIdentitiesViewModel
 import com.vitorpamplona.quartz.utils.BigDecimal
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
@@ -302,6 +307,7 @@ private class ProfileFeeds(
     val pinnedNotes: UserProfilePinnedNotesFeedViewModel,
     val gitRepos: UserProfileGitReposFeedViewModel,
     val lists: UserProfileListsFeedViewModel,
+    val shop: StateFlow<ProfileShop>,
 )
 
 /**
@@ -369,6 +375,8 @@ fun ProfileScreen(
         followersHeldBy = followersFeedViewModel,
     )
 
+    val shopViewModel: ProfileShopViewModel = rememberViewModel(key = baseUser.pubkeyHex + "ProfileShopViewModel") { ProfileShopViewModel(baseUser.pubkeyHex) }
+
     val feeds =
         remember(baseUser) {
             ProfileFeeds(
@@ -382,6 +390,7 @@ fun ProfileScreen(
                 pinnedNotesFeedViewModel,
                 gitReposFeedViewModel,
                 listsFeedViewModel,
+                shopViewModel.shop,
             )
         }
 
@@ -428,9 +437,19 @@ private fun rememberProfileTabs(
     val loadedLists = (listsFeedState as? FeedState.Loaded)?.feed?.collectAsStateWithLifecycle()?.value
     val showListsTab = !loadedLists?.list.isNullOrEmpty()
 
-    return remember(showFollowersTab, showZapsTab, showGitReposTab, showListsTab) {
+    // And a shop: most people sell nothing. What they sell came with their notes, so it is a tab.
+    val shop by feeds.shop.collectAsStateWithLifecycle()
+    val showShopTab = !shop.isEmpty
+
+    return remember(showFollowersTab, showZapsTab, showGitReposTab, showListsTab, showShopTab) {
         ProfileTabs(
-            all = listOf(ProfileTab.Notes, ProfileTab.Replies, ProfileTab.Mutual),
+            all =
+                buildList {
+                    add(ProfileTab.Notes)
+                    add(ProfileTab.Replies)
+                    add(ProfileTab.Mutual)
+                    if (showShopTab) add(ProfileTab.Shop)
+                },
             // Following and Followers open from the counts in the header too.
             sections =
                 buildList {
@@ -802,6 +821,7 @@ private enum class ProfileTab(
     Notes(Res.string.notes),
     Replies(Res.string.replies),
     Mutual(Res.string.mutual),
+    Shop(Res.string.market_shop_tab),
 }
 
 @Composable
@@ -840,6 +860,11 @@ private fun CreateAndRenderPage(
 
         ProfileTab.Mutual -> {
             TabMutualConversations(feeds.mutual, accountViewModel, nav)
+        }
+
+        ProfileTab.Shop -> {
+            val shop by feeds.shop.collectAsStateWithLifecycle()
+            if (isHidden) HiddenUserFeed(baseUser, accountViewModel, nav) else TabShop(shop, accountViewModel, nav)
         }
     }
 }

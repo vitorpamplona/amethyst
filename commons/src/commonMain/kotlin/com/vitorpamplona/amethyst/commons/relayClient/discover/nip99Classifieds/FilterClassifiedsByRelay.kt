@@ -29,9 +29,7 @@ import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 
 /**
  * The same classifieds filters [filterClassifiedsGlobal] sends each relay, sent only to the one
- * relay picked in the top bar. It starts from that relay's own cursor or [defaultSince] with no
- * recent-window fallback: a relay picked on its own may have nothing in Global's recent window, so
- * a quiet relay's feed would come up empty. The REQ's limit bounds it instead.
+ * relay picked in the top bar.
  */
 fun filterClassifiedsByRelay(
     relayFilter: RelayTopNavPerRelayFilterSet,
@@ -48,7 +46,7 @@ fun filterClassifiedsByRelay(
                 ExplainedFilter(
                     purpose = SubPurpose.DISCOVER_FEED,
                     kinds = listOf(ClassifiedsEvent.KIND),
-                    limit = 30,
+                    limit = CLASSIFIEDS_LIMIT,
                     since = since,
                 ),
         ),

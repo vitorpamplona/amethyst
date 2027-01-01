@@ -63,6 +63,7 @@ import com.vitorpamplona.amethyst.commons.resources.live_streams
 import com.vitorpamplona.amethyst.commons.resources.location_channels
 import com.vitorpamplona.amethyst.commons.resources.longs
 import com.vitorpamplona.amethyst.commons.resources.manage_emoji_packs
+import com.vitorpamplona.amethyst.commons.resources.market_my_orders
 import com.vitorpamplona.amethyst.commons.resources.marmot_groups_title
 import com.vitorpamplona.amethyst.commons.resources.my_blossom_data
 import com.vitorpamplona.amethyst.commons.resources.my_fitness
@@ -278,6 +279,13 @@ val NavBarCatalog: Map<NavBarItem, NavBarItemDef> =
                 icon = MaterialSymbols.AccountBalanceWallet,
                 resolveRoute = { Route.Wallet },
                 imageVector = WalletIcon,
+            ),
+        NavBarItem.MY_ORDERS to
+            NavBarItemDef(
+                id = NavBarItem.MY_ORDERS,
+                label = { Res.string.market_my_orders },
+                icon = MaterialSymbols.MoveToInbox,
+                resolveRoute = { Route.MyOrders },
             ),
         NavBarItem.NOSTR_SIGNER to
             NavBarItemDef(
@@ -649,6 +657,7 @@ val BottomBarCategories: List<NavBarCategory> by lazy {
                 NavBarItem.BLOSSOM_DATA,
                 NavBarItem.EMOJI_PACKS,
                 NavBarItem.WALLET,
+                NavBarItem.MY_ORDERS,
                 NavBarItem.NOSTR_SIGNER,
                 NavBarItem.ASSISTANT,
                 NavBarItem.CLAUDE_CODE,

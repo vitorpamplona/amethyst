@@ -22,6 +22,11 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.checkout.LocalProductPage
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.checkout.ProductBottomBar
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.checkout.rememberProductPage
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.event.EventFinderFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.thread_title
@@ -29,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.LoadNote
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
+import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.dal.ThreadFeedViewModel
@@ -60,6 +66,10 @@ fun ThreadScreen(
         }
     }
 
+    val product = rememberProductPage(noteId, accountViewModel)
+    // On a wide window the button stands beside the pictures instead.
+    val hasProductBar = product != null && !LocalScreenLayout.current.isLargeScreen
+
     DisappearingScaffold(
         isInvertedLayout = false,
         topBar = {
@@ -68,8 +78,27 @@ fun ThreadScreen(
                 nav = nav,
             )
         },
+        bottomBar =
+            if (product != null && hasProductBar) {
+                {
+                    val listing =
+                        remember(noteId) {
+                            accountViewModel.getOrCreateAddressableNote(
+                                product.state.value.listing
+                                    .address(),
+                            )
+                        }
+                    ProductBottomBar(product, listing, accountViewModel, nav)
+                }
+            } else {
+                null
+            },
         accountViewModel = accountViewModel,
+        // The way to buy stays on the screen while the page scrolls.
+        allowBarHide = !hasProductBar,
     ) {
-        ThreadFeedView(noteId, feedViewModel, accountViewModel, nav)
+        CompositionLocalProvider(LocalProductPage provides product) {
+            ThreadFeedView(noteId, feedViewModel, accountViewModel, nav)
+        }
     }
 }

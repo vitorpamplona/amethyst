@@ -26,8 +26,11 @@ import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
-import com.vitorpamplona.quartz.utils.TimeUtils
 
+/** Listings one REQ asks a relay for: a listing stays for sale for months, so few would starve the grid. */
+internal const val CLASSIFIEDS_LIMIT = 100
+
+/** No recent window: half of what is for sale was last changed over three months ago. The limit bounds it. */
 fun filterClassifiedsGlobal(
     relays: GlobalTopNavPerRelayFilterSet,
     since: SincePerRelayMap?,
@@ -36,7 +39,7 @@ fun filterClassifiedsGlobal(
     if (relays.set.isEmpty()) return emptyList()
 
     return relays.set.flatMap {
-        val since = since?.get(it.key)?.time ?: defaultSince ?: TimeUtils.oneMonthAgo()
+        val since = since?.get(it.key)?.time ?: defaultSince
         listOf(
             RelayBasedFilter(
                 relay = it.key,
@@ -44,7 +47,7 @@ fun filterClassifiedsGlobal(
                     ExplainedFilter(
                         purpose = SubPurpose.DISCOVER_FEED,
                         kinds = listOf(ClassifiedsEvent.KIND),
-                        limit = 30,
+                        limit = CLASSIFIEDS_LIMIT,
                         since = since,
                     ),
             ),

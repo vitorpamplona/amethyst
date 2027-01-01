@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -57,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.model.navigation.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.ShowEmojiSuggestionList
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.DraftListingCard
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.chat_composer_hint
@@ -242,6 +244,15 @@ fun PrivateMessageEditFieldRow(
         if (missingRelays.isNotEmpty()) {
             RecipientMissingRelaysWarning(missingRelays, accountViewModel, nav)
         } else {
+            DraftListingCard(
+                text = { channelScreenModel.message.text.toString() },
+                accountViewModel = accountViewModel,
+                onTextChange = {
+                    channelScreenModel.message.setTextAndPlaceCursorAtEnd(it)
+                    channelScreenModel.onMessageChanged()
+                },
+                modifier = Modifier.padding(bottom = 6.dp),
+            )
             EditField(
                 channelScreenModel = channelScreenModel,
                 onSend = send,

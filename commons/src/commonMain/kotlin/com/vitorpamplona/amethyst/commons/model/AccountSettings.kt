@@ -62,6 +62,7 @@ import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.amethyst.commons.model.payments.StoredPaymentOrder
 import com.vitorpamplona.amethyst.commons.model.preferences.FollowListSlot
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MarketDeviceState
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
 import com.vitorpamplona.amethyst.commons.service.pow.PoWCategory
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEvent
@@ -117,6 +118,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.serialization.Serializable
+import kotlin.concurrent.Volatile
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -208,7 +210,7 @@ class AccountSettings(
     val defaultGitRepositoriesFollowList: MutableStateFlow<TopFilter> = MutableStateFlow(TopFilter.Global),
     val defaultHighlightsFollowList: MutableStateFlow<TopFilter> = MutableStateFlow(TopFilter.Global),
     val defaultCalendarsFollowList: MutableStateFlow<TopFilter> = MutableStateFlow(TopFilter.Global),
-    val defaultProductsFollowList: MutableStateFlow<TopFilter> = MutableStateFlow(TopFilter.AroundMe),
+    val defaultProductsFollowList: MutableStateFlow<TopFilter> = MutableStateFlow(TopFilter.Global),
     val defaultGeocachesFollowList: MutableStateFlow<TopFilter> = MutableStateFlow(TopFilter.AroundMe),
     val defaultBountiesFollowList: MutableStateFlow<TopFilter> = MutableStateFlow(TopFilter.Global),
     val defaultShortsFollowList: MutableStateFlow<TopFilter> = MutableStateFlow(TopFilter.Global),
@@ -238,6 +240,8 @@ class AccountSettings(
     // The payment order ([PaymentOrder]); null until the user edits it, which reads as the
     // order [defaultPaymentSourceId] implies.
     val paymentOrder: MutableStateFlow<StoredPaymentOrder?> = MutableStateFlow(null),
+    // The marketplace's own: delivery details the buyer kept and order payments. Encrypted, on this device only.
+    val marketState: MutableStateFlow<MarketDeviceState> = MutableStateFlow(MarketDeviceState()),
     // Local-only: synced to a device without the wallets, it could overwrite the good backup.
     val backupNwcWallets: MutableStateFlow<Boolean> = MutableStateFlow(false),
     val backupNwcCardDismissed: MutableStateFlow<Boolean> = MutableStateFlow(false),
@@ -375,6 +379,10 @@ class AccountSettings(
     PublicChatListRepository,
     SubscribedMuteSetsRepository,
     OwnedMuteSetsRepository {
+    /** The last save could not write the encrypted part. A payment must not start then. */
+    @Volatile
+    var secretsNotSaved: Boolean = false
+
     /**
      * Whether a cashu wallet is configured: what [defaultPaymentSource] and every picker of a
      * payment source read, as a flow so the Wallet tab's default marker recomputes when the
@@ -991,7 +999,7 @@ class AccountSettings(
             defaultGitRepositoriesFollowList to TopFilter.Global,
             defaultHighlightsFollowList to TopFilter.Global,
             defaultCalendarsFollowList to TopFilter.Global,
-            defaultProductsFollowList to TopFilter.AroundMe,
+            defaultProductsFollowList to TopFilter.Global,
             defaultGeocachesFollowList to TopFilter.AroundMe,
             defaultBountiesFollowList to TopFilter.Global,
             defaultShortsFollowList to TopFilter.Global,

@@ -49,10 +49,12 @@ class AccountSecretsStoreFallbackTest {
         runTest {
             val stores = mockk<AccountSecretsEncryptedStores>(relaxed = true)
             coEvery { stores.loadSecrets(npub) } throws IOException("Keystore busy")
+            coEvery { stores.loadMarketState(npub) } returns "?"
             val store = AccountSecretsStore(stores)
 
-            assertEquals(legacy, store.read(npub, legacy))
-            store.mirror(npub, legacy)
+            // Payments that are there and can't be read are not "none".
+            assertEquals(legacy.copy(marketState = "?"), store.read(npub, legacy))
+            assertEquals(false, store.mirror(npub, legacy))
 
             coVerify(exactly = 0) { stores.saveSecrets(any(), any()) }
         }

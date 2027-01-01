@@ -116,6 +116,9 @@ internal class IosAppPlatform(
     // IN_APP_WALLETS). NWC and external wallets are unaffected.
     override val offersInAppWallets: Boolean get() = IosBuildInfo.IN_APP_WALLETS
 
+    // App Store guideline 3.1.1: digital products are asked about, not bought.
+    override val sellsDigitalGoods: Boolean get() = false
+
     // NIP-46 remote signers: a bunker:// address in the key field, or a nostrconnect:// code a
     // signer scans. iOS has no NIP-55 signer apps, so this is how a key can stay out of the app,
     // as on the desktop. The session, its relays (by the signer-relay Tor setting) and its

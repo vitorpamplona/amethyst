@@ -82,6 +82,12 @@ class CashuUnsavedClaims(
     private val underWay = HashSet<String>()
     private var keyChanges = 0
 
+    /** By mint, the tokens asked for in this process that ended without saying what became of their ecash. */
+    private val unansweredTokens = HashMap<String, Int>()
+
+    /** How often a token was asked of [mint] and may have been made without reaching the wallet. It only grows, and starts at 0 with the app. */
+    suspend fun unansweredTokens(mint: String): Int = gate.withLock { unansweredTokens[normalizeMintUrl(mint)] ?: 0 }
+
     suspend fun all(): Map<String, CashuUnsavedClaim> = store.unsavedClaims()
 
     suspend fun drop(ids: Collection<String>) {
@@ -177,6 +183,13 @@ class CashuUnsavedClaims(
             withContext(NonCancellable) {
                 gate.withLock {
                     underWay -= claims.keys
+                    val isUnanswered = error != null && left != 0L && (left != null || !error.saysNothingWasMade())
+                    if (isUnanswered) {
+                        claims.values.filter { it.kind == SEND_TOKEN }.forEach {
+                            val mint = normalizeMintUrl(it.mint)
+                            unansweredTokens[mint] = (unansweredTokens[mint] ?: 0) + 1
+                        }
+                    }
                     runCatchingCancellable {
                         val left = left
                         when {
@@ -191,6 +204,9 @@ class CashuUnsavedClaims(
     }
 
     companion object {
+        /** The [CashuUnsavedClaim.kind] of ecash taken out as a token. */
+        const val SEND_TOKEN = "send_token"
+
         private val SIGNING_PATHS = listOf("/v1/swap", "/v1/mint/bolt11", "/v1/melt/bolt11")
     }
 

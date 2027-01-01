@@ -109,6 +109,7 @@ import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefiniti
 import com.vitorpamplona.quartz.nip84Highlights.HighlightEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import com.vitorpamplona.quartz.nipA0VoiceMessages.VoiceEvent
 import com.vitorpamplona.quartz.nipA0VoiceMessages.VoiceReplyEvent
 import com.vitorpamplona.quartz.nipA4PublicMessages.PublicMessageEvent
@@ -246,6 +247,12 @@ class NotificationFeedFilter(
                 // unanswered; a self-join, a dismissal or an accept drops it.
                 MemberAddedNotificationEvent.KIND,
             ) + ADDRESSABLE_KINDS
+
+        /**
+         * Whether the tab can show an event like [event]. Kind 17 is not in the list: a signed one is a
+         * reaction to a web page, and only the unsigned order receipt, a direct message, is for the user.
+         */
+        fun isNotificationKind(event: Event): Boolean = event.kind in NOTIFICATION_KINDS || event is OrderMessageEvent
 
         // How deep to walk a public chat reply chain looking for one of the
         // user's own messages. Bounds the cost on very long threads; the
@@ -443,7 +450,7 @@ class NotificationFeedFilter(
             // Letting every one through kept other people's job results in the candidate set.
             if (event is JobResultEvent) return event.requester() == me
             if (event is JobErrorEvent) return event.requester() == me
-            if (event.kind !in NOTIFICATION_KINDS) return false
+            if (!isNotificationKind(event)) return false
             // Buzz's ["audience","agents"]: a message for agents only earns nobody's attention, even
             // one that tags me or answers my message. Buzz's relay and apps keep it quiet too.
             if (!event.earnsAttention()) return false
@@ -745,6 +752,7 @@ class NotificationFeedFilter(
             (
                 noteEvent is ChatMessageEvent ||
                     noteEvent is ChatMessageEncryptedFileHeaderEvent ||
+                    noteEvent is OrderMessageEvent ||
                     noteEvent is EncryptedDmEvent
             )
         ) {
@@ -838,13 +846,14 @@ class NotificationFeedFilter(
         // is ordered first within the OR. In Global mode this is the only
         // relevance check (tagsAnEventByUser is skipped below); it still scopes
         // to genuine replies, so unrelated channel chatter never leaks through.
-        return noteEvent?.kind in NOTIFICATION_KINDS &&
+        return noteEvent != null &&
+            isNotificationKind(noteEvent) &&
             // An event dated ahead would sit on top until that date and carry the tab's last-read
             // marker with it, keeping the badge off and marking every real notification read. The
             // allowance is minutes of clock skew, wider than the minute other feeds give: a reply
             // filtered here is not checked again until the tab rebuilds, so a friend's clock a few
             // minutes fast would hide it.
-            noteEvent != null && noteEvent.createdAt <= TimeUtils.now() + MAX_CLOCK_SKEW_SECS &&
+            noteEvent.createdAt <= TimeUtils.now() + MAX_CLOCK_SKEW_SECS &&
             (noteEvent is ZapReceiptEvent || noteEvent is Bolt12ZapEvent || notifAuthor != loggedInUserHex) &&
             (isChessEvent || isMyAssistantPaper || isConcord || isReactionToMe || isThreadReplyToMe || filterParams.isGlobal() || notifAuthor == null || filterParams.isAuthorInFollows(notifAuthor)) &&
             (noteEvent.isTaggedUser(loggedInUserHex) || isNotifiablePublicChatReply(it, loggedInUserHex) || isReactionToMe || isThreadReplyToMe) &&

@@ -407,6 +407,27 @@ class CashuSecretCounterReuseTest {
             assertEquals(listOf("Duplicate outputs"), mint.refused)
         }
 
+    /** Whoever asked for the token could not write it down: all of it stays in the wallet, and can be spent. */
+    @Test
+    fun aTokenNobodyCouldKeepStaysInTheWallet() =
+        runBlocking {
+            val mint = FakeMint()
+            val install = Install()
+            val held = install.holds(mintWith(install, mint, 64))
+            try {
+                install.ops(mint).sendAsToken(mintUrl, 21, held, onToken = { throw IllegalStateException("disk full") })
+                fail("the caller has to hear it")
+            } catch (e: IllegalStateException) {
+                assertEquals("disk full", e.message)
+            }
+            val event = install.published.filterIsInstance<CashuTokenEvent>().single()
+            val content = requireNotNull(event.tokenContent(install.signer))
+            assertEquals(64L, content.totalAmount())
+            assertEquals(held.map { it.event.id }, content.del)
+            val again = install.ops(mint).sendAsToken(mintUrl, 64, listOf(TokenEntry(event, content)))
+            assertEquals(64L, again.amount)
+        }
+
     @Test
     fun anAlreadySignedAnswerIsRecoveredTheSameWay() =
         runBlocking {

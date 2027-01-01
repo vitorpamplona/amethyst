@@ -98,6 +98,7 @@ private val DrawerYouItems: List<NavBarItem> =
         NavBarItem.BLOSSOM_DATA,
         NavBarItem.EMOJI_PACKS,
         NavBarItem.WALLET,
+        NavBarItem.MY_ORDERS,
         NavBarItem.NOSTR_SIGNER,
         // Runs on Claude Code or Codex where installed, else on the user's AI key.
         NavBarItem.ASSISTANT,

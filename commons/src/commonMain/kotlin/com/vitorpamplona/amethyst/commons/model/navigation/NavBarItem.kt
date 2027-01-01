@@ -84,6 +84,7 @@ enum class NavBarItem {
     BOUNTIES,
     BADGES,
     PRODUCTS,
+    MY_ORDERS,
     EMOJI_SETS,
     SETTINGS,
     FAVORITE_ALGO_FEEDS,

@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.privateChats.isSubjectOnlyChatMessage
+import com.vitorpamplona.amethyst.commons.model.privateChats.roomSubject
 import com.vitorpamplona.amethyst.commons.ui.theme.ChatBubbleShapeMe
 import com.vitorpamplona.amethyst.commons.ui.theme.ChatBubbleShapeMeBottom
 import com.vitorpamplona.amethyst.commons.ui.theme.ChatBubbleShapeMeMiddle
@@ -36,7 +37,6 @@ import com.vitorpamplona.amethyst.commons.ui.theme.ChatBubbleShapeThemBottom
 import com.vitorpamplona.amethyst.commons.ui.theme.ChatBubbleShapeThemMiddle
 import com.vitorpamplona.amethyst.commons.ui.theme.ChatBubbleShapeThemTop
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip14Subject.subject
 import com.vitorpamplona.quartz.nip28PublicChat.admin.ChannelCreateEvent
 import com.vitorpamplona.quartz.nip28PublicChat.admin.ChannelMetadataEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.clip.LiveActivitiesClipEvent
@@ -125,7 +125,7 @@ private fun groupsWith(
     if (abs(newerEvent.createdAt - olderEvent.createdAt) > CHAT_GROUP_WINDOW_SECONDS) return false
 
     // A subject header renders as a divisor above the newer message.
-    if (newerEvent.subject() != null) return false
+    if (newerEvent.roomSubject() != null) return false
 
     // The same calendar day the day divisor compares.
     return chatDayKey(newerEvent.createdAt) == chatDayKey(olderEvent.createdAt)

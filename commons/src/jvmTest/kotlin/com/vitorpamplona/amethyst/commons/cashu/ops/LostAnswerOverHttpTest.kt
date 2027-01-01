@@ -134,6 +134,21 @@ class LostAnswerOverHttpTest {
         }
 
     @Test
+    fun aTokenIsHandedOverBeforeTheWalletLetsGoOfItsProofs() =
+        runBlocking {
+            val published = CopyOnWriteArrayList<Event>()
+            val ops = CashuWalletOps(signer = me, publish = { published += it }, mintTransport = SendOnceMintTransport { http }, unsaved = CashuUnsavedClaims(store))
+            var kept: String? = null
+            val sent =
+                ops.sendAsToken(url, 3L, held(8L)) {
+                    assertTrue(published.isEmpty())
+                    kept = it
+                }
+            assertEquals(sent.cashuToken, kept)
+            assertTrue(published.isNotEmpty())
+        }
+
+    @Test
     fun aMeltThatMayStillPayKeepsItsFeeReserveNoted() =
         runBlocking {
             dropAnswerOf = "/v1/melt/bolt11"

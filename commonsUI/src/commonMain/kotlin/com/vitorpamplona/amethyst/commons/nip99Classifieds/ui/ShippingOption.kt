@@ -97,7 +97,7 @@ private class ShippingOptionCardState(
             return ShippingOptionCardState(
                 title = title,
                 price = if (amount != null && currency != null && amount > 0) formatMarketPrice(amount, currency) else null,
-                isFree = amount == 0.0 && currency != null,
+                isFree = amount == 0.0,
                 service = event.service(),
                 isPickup = event.isPickup(),
                 carrier = event.carrier()?.trim()?.ifEmpty { null },

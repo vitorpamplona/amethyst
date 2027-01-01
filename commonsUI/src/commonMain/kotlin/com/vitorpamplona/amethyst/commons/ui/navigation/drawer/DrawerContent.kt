@@ -952,7 +952,7 @@ fun LazyListScope.drawerSectionItems(
                 val opensAsTab =
                     section.id == DrawerSectionId.NAVIGATE && LocalScreenLayout.current.navigationStyle == NavigationStyle.PERMANENT_DRAWER
                 val tint = if (def.id == NavBarItem.PROFILE) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
-                val badge = LocalDrawerBadges.current[def.id]
+                val badge = if (def.id == NavBarItem.MY_ORDERS) accountViewModel.ordersNeedingMe else LocalDrawerBadges.current[def.id]
                 Box(Modifier.animateItem()) {
                     if (def.id == NavBarItem.SCHEDULED_POSTS) {
                         ScheduledPostsNavigationRow(def, tint, accountViewModel, nav)

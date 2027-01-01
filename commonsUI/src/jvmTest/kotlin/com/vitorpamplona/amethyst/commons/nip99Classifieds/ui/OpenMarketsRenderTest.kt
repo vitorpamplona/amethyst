@@ -20,7 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.nip99Classifieds.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -35,6 +38,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderClassifieds
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.nip99Classifieds.RenderClassifiedsThumb
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonRow
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
@@ -64,7 +68,9 @@ import kotlin.test.assertTrue
  * - Plebeian's "Feng Shui Objects" collection with two shipping options;
  * - a shipping option with ten countries, and a product review whose product is sold;
  * - a listing with a stock count, specs and a shipping reference that adds an extra cost, as its
- *   card and as the Open Markets part of its page, and a hidden listing's card ("Unlisted").
+ *   card and as the Open Markets part of its page, and a hidden listing's card ("Unlisted");
+ * - the marketplace grid's tiles, with a made-up listing without a picture among them, and the top
+ *   of that listing's page.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class OpenMarketsRenderTest {
@@ -73,11 +79,14 @@ class OpenMarketsRenderTest {
     /** LocalCache holds notes weakly: the fixtures are kept here so they outlive a collection. */
     private val held = ArrayList<Note>()
 
-    private fun consume(event: Event) {
+    private fun consume(
+        event: Event,
+        verified: Boolean = false,
+    ) {
         val note = if (event is AddressableEvent) LocalCache.getOrCreateAddressableNote(event.address()) else LocalCache.getOrCreateNote(event.id)
         held += note
         // False for an event an earlier test already put there: what counts is that the note has it.
-        LocalCache.justConsume(event, null, false)
+        LocalCache.justConsume(event, null, verified)
         assertTrue(note.event != null, "the cache refused ${event.kind}:${event.id}")
     }
 
@@ -141,6 +150,42 @@ class OpenMarketsRenderTest {
                 .tags
                 .first { it[0] == "a" && it[1].startsWith("30402:") }[1]
         render("listing-unlisted-card", Address.parse(hidden)!!, heightDp = 520) { note, avm, nav -> RenderClassifieds(note.event as ClassifiedsEvent, note, avm, nav) }
+    }
+
+    /** A rental with no picture, a repeated summary, a package size, and its location taken from a collection. */
+    private fun bareListing(): Address {
+        val address = Address(30402, author, "render-test-no-picture")
+        val tags =
+            arrayOf(
+                arrayOf("d", address.dTag),
+                arrayOf("title", "Market stall with a very long name that needs all of its second line, and then some more"),
+                arrayOf("summary", "A stall for the weekend market."),
+                arrayOf("price", "149999", "SATS", "monthly"),
+                arrayOf("location", chicago.toValue()),
+                arrayOf("visibility", "pre-order"),
+                arrayOf("condition", "New"),
+                arrayOf("weight", "12", "kg"),
+                arrayOf("dim", "200x100x90", "cm"),
+                arrayOf("shipping_option", "30406:$author:never-loaded"),
+            )
+        consume(ClassifiedsEvent("0f".repeat(32), author, 1_792_000_000L, tags, "A stall for the weekend market. Bring a friend to carry it.", "22".repeat(64)), verified = true)
+        return address
+    }
+
+    @Test
+    fun marketplaceTiles() {
+        val bare = LocalCache.getOrCreateAddressableNote(bareListing())
+        val sold = held.first { (it.event as? ClassifiedsEvent)?.title()?.startsWith("[TEST") == true }
+        render("listing-tiles", handbook, heightDp = 360) { note, avm, _ ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(note, bare, sold).forEach { Box(Modifier.weight(1f)) { RenderClassifiedsThumb(it, avm, mockk(relaxed = true)) } }
+            }
+        }
+    }
+
+    @Test
+    fun listingPage() {
+        render("listing-page-no-picture", bareListing(), heightDp = 700) { note, avm, nav -> ListingPageHeader(note.event as ClassifiedsEvent, note, avm, nav) }
     }
 
     private fun render(

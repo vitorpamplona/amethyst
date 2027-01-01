@@ -47,7 +47,7 @@ import kotlinx.coroutines.flow.transformLatest
  *
  * The gate is not an optimisation of last resort: `Account` builds 30
  * `SharingStarted.Eagerly` top-nav filter states on the account scope, and
- * `AccountSettings.defaultProductsFollowList` ships as `TopFilter.AroundMe`, so
+ * `AccountSettings.defaultGeocachesFollowList` ships as `TopFilter.AroundMe`, so
  * without it every user with location permission holds a registration for the
  * life of the process. See `amethyst/plans/2026-07-29-location-foreground-gate.md`.
  *

@@ -60,6 +60,7 @@ import com.vitorpamplona.amethyst.commons.model.navigation.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
 import com.vitorpamplona.amethyst.commons.model.privateChats.ChatPreviewText
 import com.vitorpamplona.amethyst.commons.model.privateChats.isSubjectOnlyChatMessage
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.OrderMessageCard
 import com.vitorpamplona.amethyst.commons.notifications.NotificationContent
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.chat_message_collapsed_timeout
@@ -125,6 +126,7 @@ import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.splits.hasZapSplitSetup
 import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiserAmount
 import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 
 @Composable
 fun ChatroomMessageCompose(
@@ -317,7 +319,7 @@ fun NormalChatNote(
         remember(note.event?.id) {
             val noteEvent = note.event
             val content =
-                if (noteEvent is DraftWrapEvent) {
+                if (noteEvent is DraftWrapEvent || noteEvent is OrderMessageEvent) {
                     null
                 } else {
                     accountViewModel.cachedDecrypt(note) ?: noteEvent?.content
@@ -325,7 +327,7 @@ fun NormalChatNote(
             mutableStateOf(content != null && jumboEmojiCount(content) > 0)
         }
 
-    if (note.event !is DraftWrapEvent) {
+    if (note.event !is DraftWrapEvent && note.event !is OrderMessageEvent) {
         LaunchedEffect(note.event?.id) {
             accountViewModel.decrypt(note) { content ->
                 val jumbo = jumboEmojiCount(content) > 0
@@ -688,7 +690,7 @@ private fun RenderReply(
             // public chats / marmot groups (not a DM event here) on the default blank.
             val replyBlank: (@Composable () -> Unit)? =
                 when (note.event) {
-                    is ChatMessageEvent, is ChatMessageEncryptedFileHeaderEvent -> {
+                    is ChatMessageEvent, is ChatMessageEncryptedFileHeaderEvent, is OrderMessageEvent -> {
                         { LoadingReplyNote(DmReplyProtocol.NIP17, accountViewModel) }
                     }
 
@@ -736,6 +738,11 @@ fun NoteRow(
 
             note.event is ChatMessageEncryptedFileHeaderEvent -> {
                 RenderEncryptedFile(note, bgColor, accountViewModel, nav)
+            }
+
+            // Not the raw text: that is only the buyer's or the seller's remark on it.
+            note.event is OrderMessageEvent -> {
+                (note.event as? OrderMessageEvent)?.let { OrderMessageCard(it, innerQuote, accountViewModel, nav) }
             }
 
             // White Noise's sticker: no text, an image named by its pack.

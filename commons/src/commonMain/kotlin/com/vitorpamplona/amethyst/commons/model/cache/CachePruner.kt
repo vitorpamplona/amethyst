@@ -50,6 +50,7 @@ import com.vitorpamplona.quartz.nip56Reports.ReportEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip85TrustedAssertions.users.UserAssertionEvent
 import com.vitorpamplona.quartz.nip88Polls.response.PollResponseEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 
@@ -559,7 +560,8 @@ class CachePruner(
 
     fun pruneExpiredEvents() {
         val now = TimeUtils.now()
-        val versionsToBeRemoved = cache.notes.filter { _, it -> it.event?.isExpirationBefore(now) == true }
+        // A payment request's expiration ends the offer to pay it, not the message.
+        val versionsToBeRemoved = cache.notes.filter { _, it -> it.event?.let { event -> event !is OrderMessageEvent && event.isExpirationBefore(now) } == true }
         val addressesToBeRemoved = cache.addressables.filter { _, it -> it.event?.isExpirationBefore(now) == true }
 
         val childrenToBeRemoved = mutableListOf<Note>()
