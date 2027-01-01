@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.ui.navigation.shell
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import com.vitorpamplona.amethyst.commons.model.navigation.NavArrangement
 import com.vitorpamplona.amethyst.commons.ui.app.AppRoot
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
@@ -45,6 +46,13 @@ class LayoutChrome(
         val None = LayoutChrome()
     }
 }
+
+/**
+ * Whether the screen is drawn under the tab strip, whose tab already names it: a screen whose bar
+ * would only repeat that name (a section's title) leaves it out. False on a phone, in the stack
+ * layout and in a window of its own, where nothing else names the screen.
+ */
+val LocalScreenNamedByTab = staticCompositionLocalOf { false }
 
 /**
  * The chrome of [nav]'s layout. The tab strip and the windows follow what [nav] holds, which

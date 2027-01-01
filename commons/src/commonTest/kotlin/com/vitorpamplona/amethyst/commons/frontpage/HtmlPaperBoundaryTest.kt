@@ -29,7 +29,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Mirrors Brainstorm's validate.test.ts: the cases an injected or careless page tries. */
-class JsoupPaperBoundaryTest {
+class HtmlPaperBoundaryTest {
     private val note = event(1, content = "The relay answered in three seconds flat. Then it went quiet for an hour.")
     private val other = event(2, content = "Bring a jacket to the river meetup.", pubkey = BOB)
     private val picture = event(3, 20, content = "Sunset", tags = arrayOf(arrayOf("imeta", "url https://img.example/sun.jpg", "m image/jpeg")))
@@ -39,7 +39,7 @@ class JsoupPaperBoundaryTest {
 
     private fun page(body: String) = "<!doctype html><html><head><title>t</title></head><body>$body</body></html>"
 
-    private fun run(body: String) = JsoupPaperBoundary.resolveAndCheck(page(body), corpus)
+    private fun run(body: String) = HtmlPaperBoundary.resolveAndCheck(page(body), corpus)
 
     private fun kinds(body: String) = run(body).violations.map { it.kind }
 
@@ -102,8 +102,8 @@ class JsoupPaperBoundaryTest {
 
     @Test
     fun anOlderPapersIdOnlyCitationStillChecks() {
-        val doc = JsoupPaperBoundary.parsePage(page("<a href=\"https://jumble.social/notes/${toNevent(id(1))}\">Source</a>"))
-        assertEquals(emptyList(), JsoupPaperBoundary.check(doc, corpus).violations.map { it.kind })
+        val doc = HtmlPaperBoundary.parsePage(page("<a href=\"https://jumble.social/notes/${toNevent(id(1))}\">Source</a>"))
+        assertEquals(emptyList(), HtmlPaperBoundary.check(doc, corpus).violations.map { it.kind })
     }
 
     @Test
@@ -113,8 +113,8 @@ class JsoupPaperBoundaryTest {
         assertEquals(2, Regex("https://jumble\\.social/notes/naddr1").findAll(checked.html).count())
         assertEquals(2, checked.changes.count { it.kind == ResolveChange.Kind.ADDRESS })
         // An nevent for a replaceable event would freeze one revision: the check alone refuses it.
-        val doc = JsoupPaperBoundary.parsePage(page("<a href=\"https://jumble.social/notes/${toNevent(id(4))}\">x</a>"))
-        assertEquals(listOf(Violation.Kind.LINK), JsoupPaperBoundary.check(doc, corpus).violations.map { it.kind })
+        val doc = HtmlPaperBoundary.parsePage(page("<a href=\"https://jumble.social/notes/${toNevent(id(4))}\">x</a>"))
+        assertEquals(listOf(Violation.Kind.LINK), HtmlPaperBoundary.check(doc, corpus).violations.map { it.kind })
     }
 
     @Test
@@ -122,7 +122,7 @@ class JsoupPaperBoundaryTest {
         val brainstorm = PaperLinkSet("https://brainstorm.world/e/", "https://brainstorm.world/p/")
         val theirs = assemble(Fixtures.OBSERVER, "wss://search.brainstorm.world/", DEFAULT_TRUST_FLOOR, 1_794_182_400L, 1_794_268_800L, corpus.desks, emptyList(), corpus.profiles, brainstorm)
         val checked =
-            JsoupPaperBoundary.resolveAndCheck(
+            HtmlPaperBoundary.resolveAndCheck(
                 page(
                     "<a href=\"https://brainstorm.world/e/${id(1)}\">Source</a> <a href=\"https://brainstorm.world/e/${id(4)}\">Watch</a> " +
                         "<a href=\"https://brainstorm.world/p/${id(2)}\">Bob</a> <a href=\"https://jumble.social/notes/${id(1)}\">elsewhere</a>",
@@ -135,8 +135,8 @@ class JsoupPaperBoundaryTest {
         assertTrue(checked.html.contains("https://brainstorm.world/p/${npubOf(BOB)}"))
         // Another app's host is the open web here: unwrapped, and refused by the check alone.
         assertFalse(checked.html.contains("jumble.social"))
-        val doc = JsoupPaperBoundary.parsePage(page("<a href=\"https://jumble.social/notes/${toNevent(id(1))}\">x</a>"))
-        assertEquals(listOf(Violation.Kind.LINK), JsoupPaperBoundary.check(doc, theirs).violations.map { it.kind })
+        val doc = HtmlPaperBoundary.parsePage(page("<a href=\"https://jumble.social/notes/${toNevent(id(1))}\">x</a>"))
+        assertEquals(listOf(Violation.Kind.LINK), HtmlPaperBoundary.check(doc, theirs).violations.map { it.kind })
         assertEquals("nostr:${toNevent(id(1))}", brainstorm.toNostrUri("https://brainstorm.world/e/${toNevent(id(1))}"))
     }
 
@@ -158,15 +158,15 @@ class JsoupPaperBoundaryTest {
         assertFalse(checked.html.contains("jumble.social/users/"))
         assertEquals(2, checked.changes.count { it.kind == ResolveChange.Kind.UNWRAPPED })
         // And the check alone refuses one, should resolve ever let it through.
-        val doc = JsoupPaperBoundary.parsePage(page("<a href=\"https://jumble.social/users/${npubOf(stranger)}\">x</a>"))
-        assertEquals(listOf(Violation.Kind.LINK), JsoupPaperBoundary.check(doc, corpus).violations.map { it.kind })
+        val doc = HtmlPaperBoundary.parsePage(page("<a href=\"https://jumble.social/users/${npubOf(stranger)}\">x</a>"))
+        assertEquals(listOf(Violation.Kind.LINK), HtmlPaperBoundary.check(doc, corpus).violations.map { it.kind })
     }
 
     @Test
     fun theCheckAloneRefusesALinkResolveWouldHaveUnwrapped() {
         // If resolve ever regressed, the boundary still fails closed.
-        val doc = JsoupPaperBoundary.parsePage(page("<a href=\"https://evil.example/x\">x</a>"))
-        assertEquals(listOf(Violation.Kind.LINK), JsoupPaperBoundary.check(doc, corpus).violations.map { it.kind })
+        val doc = HtmlPaperBoundary.parsePage(page("<a href=\"https://evil.example/x\">x</a>"))
+        assertEquals(listOf(Violation.Kind.LINK), HtmlPaperBoundary.check(doc, corpus).violations.map { it.kind })
     }
 
     // --- paper boundary v2: every bypass the 2026-11-11 audit found ---------------
@@ -250,8 +250,8 @@ class JsoupPaperBoundaryTest {
     @Test
     fun urlsAreJudgedAsABrowserCleansThem() {
         for (href in listOf(" javascript:alert(1)", "java\tscript:alert(1)", "//evil.example/x", "https:\\\\evil.example", "\u0001javascript:alert(1)", "data:text/html,x")) {
-            val doc = JsoupPaperBoundary.parsePage(page("<a href=\"$href\">x</a>"))
-            assertEquals(listOf(Violation.Kind.LINK), JsoupPaperBoundary.check(doc, corpus).violations.map { it.kind }, href)
+            val doc = HtmlPaperBoundary.parsePage(page("<a href=\"$href\">x</a>"))
+            assertEquals(listOf(Violation.Kind.LINK), HtmlPaperBoundary.check(doc, corpus).violations.map { it.kind }, href)
             // Resolve unwraps every one of them.
             assertFalse(run("<a href=\"$href\">x</a>").html.contains("href="), href)
         }
@@ -320,7 +320,7 @@ class JsoupPaperBoundaryTest {
     fun anUnencodableDeskAddressNeverThrows() {
         val longD = event(9, 30311, tags = arrayOf(arrayOf("d", "x".repeat(300)), arrayOf("status", "live")))
         val big = Fixtures.corpus(mapOf("notes" to listOf(note), "live" to listOf(longD)))
-        val checked = JsoupPaperBoundary.resolveAndCheck(page("<a href=\"https://jumble.social/notes/${id(9)}\">Watch</a>"), big)
+        val checked = HtmlPaperBoundary.resolveAndCheck(page("<a href=\"https://jumble.social/notes/${id(9)}\">Watch</a>"), big)
         assertEquals(emptyList(), checked.violations.map { it.kind })
         // An address that won't encode is cited by its nevent instead.
         assertTrue(checked.html.contains("https://jumble.social/notes/${PaperLinkSet.neventOf(longD)}"))
@@ -331,7 +331,7 @@ class JsoupPaperBoundaryTest {
     fun theCheckedPageIsTheSettledOne() {
         // A page that changes when read back is checked in the form it settles into.
         val checked = run("<p>x</p>")
-        assertEquals(checked.html, JsoupPaperBoundary.serialize(JsoupPaperBoundary.parsePage(checked.html)))
+        assertEquals(checked.html, HtmlPaperBoundary.serialize(HtmlPaperBoundary.parsePage(checked.html)))
     }
 
     @Test
@@ -351,6 +351,6 @@ class JsoupPaperBoundaryTest {
     @Test
     fun theInsertedHouseStylesheetPassesTheCheck() {
         val html = insertHouseCss("<!doctype html><html><head><title>t</title><style id=\"house\"></style></head><body><p>x</p></body></html>")
-        assertEquals(emptyList(), JsoupPaperBoundary.resolveAndCheck(html, corpus).violations.map { it.detail })
+        assertEquals(emptyList(), HtmlPaperBoundary.resolveAndCheck(html, corpus).violations.map { it.detail })
     }
 }

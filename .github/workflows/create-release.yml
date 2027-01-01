@@ -483,7 +483,7 @@ jobs:
 
       - name: Upload to GH Release (skip on dry-run)
         if: github.event_name != 'workflow_dispatch' || github.event.inputs.dry_run != 'true'
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3  # v3.0.4
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5  # v3.1.1
         with:
           files: dist/*
           tag_name: ${{ steps.ver.outputs.tag }}
@@ -790,7 +790,7 @@ jobs:
 
       - name: Upload to GH Release (skip on dry-run)
         if: github.event_name != 'workflow_dispatch' || github.event.inputs.dry_run != 'true'
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3  # v3.0.4
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5  # v3.1.1
         with:
           files: dist/*
           tag_name: ${{ steps.ver.outputs.tag }}
@@ -1065,7 +1065,7 @@ jobs:
 
       - name: Upload to GH Release (skip on dry-run)
         if: github.event_name != 'workflow_dispatch' || github.event.inputs.dry_run != 'true'
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3  # v3.0.4
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5  # v3.1.1
         with:
           files: dist/*
           tag_name: ${{ steps.ver.outputs.tag }}
@@ -1088,6 +1088,8 @@ jobs:
   # deployed as a container, so this is geode's primary distribution channel.
   # Builds geode/Dockerfile (multi-stage: gradle installDist → temurin JRE) and
   # pushes ghcr.io/<owner>/geode:<version> (+ :latest on a stable release).
+  # Then geode/packaging/lnvps on top of it: ghcr.io/<owner>/geode:<version>-lnvps
+  # (+ :lnvps on a stable release), the image LNVPS's managed apps run.
   # Tag-push only — skipped on the workflow_dispatch dry-run.
   # ---------------------------------------------------------------------------
   docker-geode:
@@ -1111,11 +1113,15 @@ jobs:
           OWNER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
           IMAGE="ghcr.io/${OWNER}/geode"
           TAGS="${IMAGE}:${VER}"
+          LNVPS_TAGS="${IMAGE}:${VER}-lnvps"
           # Only move :latest for a stable vX.Y.Z tag, never a prerelease.
           if [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             TAGS="${TAGS},${IMAGE}:latest"
+            LNVPS_TAGS="${LNVPS_TAGS},${IMAGE}:lnvps"
           fi
           echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "lnvps_tags=$LNVPS_TAGS" >> "$GITHUB_OUTPUT"
           echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
 
       # The arm64 image's few RUN steps (adding the geode user) run emulated.
@@ -1133,6 +1139,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push image
+        id: geode
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -1145,6 +1152,19 @@ jobs:
             org.opencontainers.image.version=${{ steps.meta.outputs.tags }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # By digest: exactly the image just pushed, whatever a tag points at.
+      - name: Build and push the LNVPS image
+        uses: docker/build-push-action@v7
+        with:
+          context: geode/packaging/lnvps
+          platforms: linux/amd64,linux/arm64
+          build-args: GEODE=${{ steps.meta.outputs.image }}@${{ steps.geode.outputs.digest }}
+          push: true
+          tags: ${{ steps.meta.outputs.lnvps_tags }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
 
   # ---------------------------------------------------------------------------
   # Android build + sign + direct-upload. Logic preserved from previous workflow;
@@ -1357,7 +1377,7 @@ jobs:
           fi
 
       - name: Upload Android assets to GH Release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3  # v3.0.4
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5  # v3.1.1
         with:
           files: dist/*
           tag_name: ${{ github.ref_name }}

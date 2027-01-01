@@ -18,38 +18,40 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.desktop.service.frontpage
+package com.vitorpamplona.amethyst.commons.model.navigation.routes
 
+import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
-class DesktopFrontPageSchedulerTest {
-    @Test
-    fun aSleepingLaptopStillPrintsOnTimeAfterItWakes() =
-        runTest {
-            var wall = 1_000L
-            val pauses = mutableListOf<Long>()
-            // Eight hours to the morning edition; the lid closes for seven of them during the first slice.
-            DesktopFrontPageScheduler.untilWallClock(
-                atSeconds = wall + 8 * 3600,
-                now = { wall },
-                pause = { ms ->
-                    pauses.add(ms)
-                    wall += if (pauses.size == 1) 7 * 3600 else ms / 1000
-                },
-            )
-            assertTrue(pauses.all { it <= 60_000L })
-            // One slice slept through seven hours; the hour left took sixty more slices, not seven hours.
-            assertEquals(61, pauses.size)
+/** A pack's note opens the pack's own page, for its author and for everyone else, not the thread. */
+class EmojiPackRouteTest {
+    private val me = NostrSignerInternal(KeyPair())
+    private val curator = NostrSignerInternal(KeyPair())
+
+    private val account =
+        mockk<Account>(relaxed = true) {
+            every { signer } returns me
         }
 
     @Test
-    fun aTimeAlreadyPastReturnsAtOnce() =
+    fun anotherAuthorsPackOpensItsPage() =
         runTest {
-            var paused = false
-            DesktopFrontPageScheduler.untilWallClock(atSeconds = 10, now = { 20 }, pause = { paused = true })
-            assertTrue(!paused)
+            val theirs = curator.sign(EmojiPackEvent.build("Cats", dTag = "cats"))
+            assertEquals(Route.EmojiPackView("cats", curator.pubKey), routeFor(theirs, account))
+        }
+
+    @Test
+    fun theAccountsOwnPackOpensItsPage() =
+        runTest {
+            val own = me.sign(EmojiPackEvent.build("Mine", dTag = "mine"))
+            assertEquals(Route.EmojiPackView("mine", me.pubKey), routeFor(own, account))
         }
 }

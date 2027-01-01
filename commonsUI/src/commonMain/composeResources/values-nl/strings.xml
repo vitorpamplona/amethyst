@@ -3188,6 +3188,20 @@
     <string name="my_emoji_list_title">Mijn emojilijst</string>
     <string name="my_emoji_list_explainer">Emojipakketten die je aan je selectie hebt toegevoegd (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Je hebt nog geen emojipakketten aan je lijst toegevoegd</string>
+    <string name="emoji_packs_in_use">In gebruik</string>
+    <string name="emoji_packs_in_use_explainer">Klaar in de emojikiezer en bij het typen van :</string>
+    <string name="emoji_packs_not_in_use">Niet in gebruik</string>
+    <string name="emoji_packs_not_in_use_explainer">Je eigen pakketten en pakketten die je net hebt uitgezet</string>
+    <string name="emoji_individual_title">Losse emoji</string>
+    <string name="emoji_individual_explainer">Opgeslagen in je emojilijst</string>
+    <string name="reaction_choices_more">Meer emoji</string>
+    <string name="emoji_pack_use">Gebruiken</string>
+    <string name="emoji_pack_yours">Van jou</string>
+    <string name="emoji_packs_discover">Ontdekken</string>
+    <string name="emoji_packs_discover_explainer">Voeg een pakket toe en het komt bij de jouwe hierboven</string>
+    <string name="emoji_packs_discover_empty">Geen pakketten gevonden</string>
+    <string name="emoji_packs_search_hint">Zoek op naam, maker of shortcode</string>
+    <string name="emoji_packs_search_relays">Relays doorzoeken op “%1$s”</string>
     <string name="my_emoji_list_by_author">door %1$s</string>
     <string name="add_emoji_fab">Emoji toevoegen</string>
     <string name="emoji_add_dialog_title">Eigen emoji toevoegen</string>
@@ -8895,8 +8909,8 @@
     <string name="emoji_list_not_loaded_title">Emojilijst nog niet geladen</string>
     <string name="emoji_list_not_loaded_description">Je emojilijst is nog niet binnen van je relays. Als je nu een pakket toevoegt, kan de lijst worden overschreven. Probeer het opnieuw zodra je relays verbonden zijn.</string>
     <string name="emoji_from_pack">Uit %1$s</string>
-    <string name="emoji_pack_add">Pakket toevoegen</string>
-    <string name="emoji_pack_added">Toegevoegd</string>
+    <string name="emoji_pack_add">Pakket gebruiken</string>
+    <string name="emoji_pack_added">In gebruik</string>
     <string name="search_emojis_header">Emoji's</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">%1$d emoji tonen</item>
@@ -11853,6 +11867,22 @@
         <item quantity="other">%1$d van %2$d relays</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Naast je eigen lijsten maakt de app verbinding met de relays waar mensen die je volgt posten.</string>
+    <string name="connection_limit_brave_title">Brave Shields beperkt je relays</string>
+    <string name="connection_limit_browser_title">Je browser beperkt je relays</string>
+    <string name="connection_limit_effect">Sommige posts kunnen te laat komen of ontbreken.</string>
+    <string name="connection_limit_how_to_fix">Zo los je het op</string>
+    <string name="connection_limit_brave_step_lion">Klik op de oranje leeuw in de adresbalk.</string>
+    <string name="connection_limit_brave_step_options">Open “Geavanceerde instellingen”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Zet “Fingerprinting blokkeren” uit.</string>
+    <string name="connection_limit_brave_note">De pagina laadt vanzelf opnieuw. Advertenties blijven geblokkeerd.</string>
+    <string name="connection_limit_firefox_step_open">Open deze pagina in een nieuw tabblad:</string>
+    <string name="connection_limit_firefox_step_raise">Verhoog deze instelling, bijvoorbeeld naar 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Kom hier terug en laad de pagina opnieuw.</string>
+    <string name="connection_limit_other_fix">Amethyst voor Android en voor desktopcomputers kan met meer relays verbinden.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay wacht op zijn beurt om verbinding te maken.</item>
+        <item quantity="other">%1$d relays wachten op hun beurt om verbinding te maken.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Klik op een cel om een relay een taak te geven of die weg te halen. Omlijnde cellen zijn de standaardrelays van de app.</string>
     <string name="assistant_card_sync_between">Alleen berichten van %1$s tot en met %2$s</string>
@@ -12017,6 +12047,22 @@
         <item quantity="other">Toegepast als %1$d commits</item>
     </plurals>
     <string name="profile_tab_lists">Lijsten</string>
+    <string name="profile_tab_more">Meer</string>
+    <string name="profile_stat_zapped">%1$s gezapt</string>
+    <string name="profile_followed_by_one">Gevolgd door %1$s</string>
+    <string name="profile_followed_by_two">Gevolgd door %1$s en %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Gevolgd door %1$s, %2$s en %3$d ander die je volgt</item>
+        <item quantity="other">Gevolgd door %1$s, %2$s en %3$d anderen die je volgt</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Gevolgd door %1$s en %2$d ander die je volgt</item>
+        <item quantity="other">Gevolgd door %1$s en %2$d anderen die je volgt</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Gevolgd door %1$d persoon die je volgt</item>
+        <item quantity="other">Gevolgd door %1$d personen die je volgt</item>
+    </plurals>
     <string name="local_network_permission_title">Toegang tot het lokale netwerk toestaan?</string>
     <string name="local_network_permission_message">%1$s staat op je lokale netwerk. Android blokkeert de verbinding totdat je Amethyst toestaat apparaten op je netwerk te bereiken.</string>
     <string name="local_network_permission_allow">Toestaan</string>
@@ -13270,7 +13316,6 @@
     <string name="composer_option_pow">Proof of work</string>
     <string name="zap_split_you">Jij</string>
     <string name="zap_split_keep_share">Een deel voor jezelf houden</string>
-    <string name="zap_split_keep_share_subtitle">Uit: elke zap gaat naar de vermelde personen</string>
     <string name="zap_split_add_mentioned">Iedereen toevoegen die in de tekst genoemd wordt</string>
     <string name="zap_split_summary_empty">Kies naar wie de zaps gaan</string>
     <string name="zap_split_summary_you">Jij %1$s</string>

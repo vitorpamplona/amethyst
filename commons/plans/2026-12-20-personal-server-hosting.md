@@ -108,7 +108,7 @@ prices before the guide quotes them.
 | **Hetzner** (second) | One pasted token per project | €5.49, 20 GB, 20 TB; arm64 4 GB €6.49 | Cheapest real capacity; may ask for ID; was out of stock in some regions |
 | **LunaNode** (bitcoin, built) | Pasted API ID and key | $3.50, 1 GB, 15 GB | Prepaid credit by card or bitcoin, added in its panel; Toronto only |
 | **Sovereign Hybrid Compute** (bitcoin, built) | Pasted Full-scope API key, up to 730 days | $7.32, 4 GB, 8 GB | Bitcoin and Lightning only, no ID; Texas and Kansas; each order is an invoice; its status page showed poor uptime in Dec 2026 |
-| **LNVPS** (Lightning, later) | NIP-98, the user's Nostr key | Custom plans, priced by a call | Takes no setup script (it writes its own cloud-init): needs the SSH path |
+| **LNVPS** (Lightning, later) | NIP-98, the user's Nostr key | Custom plans, priced by a call | Its VPSes take no setup script (it writes its own cloud-init): needs the SSH path. Its managed apps need none: geode has an image and a catalog entry for them (`geode/packaging/lnvps/`), not yet published there or orderable from the app |
 | **Linode**, **Vultr** (later) | Linode: scoped pasted token (its public OAuth gives 2-hour tokens with no refresh). Vultr: one unscoped key | $5 | Linode's hostname works; Vultr has 33 regions and BitPay |
 | **Bring your own server** | SSH key the app makes | The user's | For any host without a create API: the app runs the same setup script over SSH |
 

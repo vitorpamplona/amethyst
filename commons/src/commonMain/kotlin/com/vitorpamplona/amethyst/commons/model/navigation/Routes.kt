@@ -695,8 +695,10 @@ sealed class Route {
 
     @Serializable object BrowseEmojiSets : Route()
 
+    /** A kind 30030 pack's page. [pubKeyHex] is its author; null opens the logged-in account's own. */
     @Serializable data class EmojiPackView(
         val dTag: String,
+        val pubKeyHex: HexKey? = null,
     ) : Route()
 
     @Serializable data class EmojiPackMetadataEdit(
@@ -1035,6 +1037,15 @@ sealed class Route {
 
     @Serializable data class Profile(
         val id: String,
+    ) : Route()
+
+    /**
+     * One part of a profile on a screen of its own (Followers, Gallery, Zaps, …), so the profile
+     * loads none of it until someone opens it. [section] is a `ProfileSection` name.
+     */
+    @Serializable data class ProfileSection(
+        val id: String,
+        val section: String,
     ) : Route()
 
     @Serializable data class QRDisplay(

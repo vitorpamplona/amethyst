@@ -28,14 +28,13 @@ import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHo
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.AccountQueryState
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.client.subscriptions.Subscription
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 
 /**
@@ -91,7 +90,6 @@ class CashuWalletEoseManager(
 
     private val userJobMap = mutableMapOf<User, List<Job>>()
 
-    @OptIn(FlowPreview::class)
     override fun newSub(key: AccountQueryState): Subscription {
         val user = user(key)
         userJobMap[user]?.forEach { it.cancel() }
@@ -105,13 +103,13 @@ class CashuWalletEoseManager(
                 key.account.dmRelays.flow,
             ).map { flow ->
                 key.account.scope.launch(Dispatchers.IO) {
-                    flow.sample(1000).collectLatest { invalidateFilters() }
+                    flow.sampleOnChange(1000).collectLatest { invalidateFilters() }
                 }
             } +
             listOf(
                 key.account.scope.launch(Dispatchers.IO) {
                     key.account.cashuWalletState.nutzapInfoEvent
-                        .sample(1000)
+                        .sampleOnChange(1000)
                         .collectLatest { invalidateFilters() }
                 },
             )

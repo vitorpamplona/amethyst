@@ -3268,6 +3268,20 @@
     <string name="my_emoji_list_title">Můj seznam emoji</string>
     <string name="my_emoji_list_explainer">Emoji balíčky, které jste přidali do svého výběru (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Do svého seznamu jste zatím nepřidali žádné emoji balíčky</string>
+    <string name="emoji_packs_in_use">Používané</string>
+    <string name="emoji_packs_in_use_explainer">Připravené ve výběru emoji a při psaní :</string>
+    <string name="emoji_packs_not_in_use">Nepoužívané</string>
+    <string name="emoji_packs_not_in_use_explainer">Vaše balíčky a balíčky, které jste právě vypnuli</string>
+    <string name="emoji_individual_title">Jednotlivé emoji</string>
+    <string name="emoji_individual_explainer">Uložené ve vašem seznamu emoji</string>
+    <string name="reaction_choices_more">Další emoji</string>
+    <string name="emoji_pack_use">Použít</string>
+    <string name="emoji_pack_yours">Vaše</string>
+    <string name="emoji_packs_discover">Objevit</string>
+    <string name="emoji_packs_discover_explainer">Přidaný balíček se zařadí k vašim nahoře</string>
+    <string name="emoji_packs_discover_empty">Žádné balíčky neodpovídají</string>
+    <string name="emoji_packs_search_hint">Hledat podle názvu, autora nebo zkratky</string>
+    <string name="emoji_packs_search_relays">Hledat “%1$s” na relé</string>
     <string name="my_emoji_list_by_author">od %1$s</string>
     <string name="add_emoji_fab">Přidat emoji</string>
     <string name="emoji_add_dialog_title">Přidat vlastní emoji</string>
@@ -10404,8 +10418,8 @@
     <string name="emoji_list_not_loaded_title">Seznam emoji ještě není načtený</string>
     <string name="emoji_list_not_loaded_description">Váš seznam emoji z vašich relé ještě nedorazil a přidání balíčku by ho teď mohlo nahradit. Zkuste to znovu, až se relé připojí.</string>
     <string name="emoji_from_pack">Z balíčku %1$s</string>
-    <string name="emoji_pack_add">Přidat balíček</string>
-    <string name="emoji_pack_added">Přidáno</string>
+    <string name="emoji_pack_add">Použít balíček</string>
+    <string name="emoji_pack_added">Používané</string>
     <string name="search_emojis_header">Emoji</string>
     <string name="app_notification_conversation_for_account">%1$s · %2$s</string>
     <string name="award_badge_action">Udělit</string>
@@ -10993,6 +11007,28 @@
     <string name="llama_garden_all_models">Všechny torrenty modelů</string>
     <string name="language_system_default">Podle systému</string>
     <string name="profile_tab_lists">Seznamy</string>
+    <string name="profile_tab_more">Více</string>
+    <string name="profile_stat_zapped">%1$s zapnuto</string>
+    <string name="profile_followed_by_one">Sleduje %1$s</string>
+    <string name="profile_followed_by_two">Sledují %1$s a %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Sledují %1$s, %2$s a %3$d další, koho sledujete</item>
+        <item quantity="few">Sledují %1$s, %2$s a %3$d další, které sledujete</item>
+        <item quantity="many">Sledují %1$s, %2$s a %3$d dalších, které sledujete</item>
+        <item quantity="other">Sledují %1$s, %2$s a %3$d dalších, které sledujete</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Sledují %1$s a %2$d další, koho sledujete</item>
+        <item quantity="few">Sledují %1$s a %2$d další, které sledujete</item>
+        <item quantity="many">Sledují %1$s a %2$d dalších, které sledujete</item>
+        <item quantity="other">Sledují %1$s a %2$d dalších, které sledujete</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Sleduje %1$d člověk, kterého sledujete</item>
+        <item quantity="few">Sledují %1$d lidé, které sledujete</item>
+        <item quantity="many">Sleduje %1$d lidí, které sledujete</item>
+        <item quantity="other">Sleduje %1$d lidí, které sledujete</item>
+    </plurals>
     <plurals name="audience_count_with_private">
         <item quantity="one">%1$d · %2$d soukromý</item>
         <item quantity="few">%1$d · %2$d soukromí</item>
@@ -14119,6 +14155,24 @@
         <item quantity="other">%1$d z %2$d relé</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Kromě vašich vlastních seznamů se aplikace připojuje k relé, kam přispívají lidé, které sledujete.</string>
+    <string name="connection_limit_brave_title">Brave Shields omezuje vaše relé</string>
+    <string name="connection_limit_browser_title">Váš prohlížeč omezuje vaše relé</string>
+    <string name="connection_limit_effect">Některé příspěvky se mohou zpozdit nebo chybět.</string>
+    <string name="connection_limit_how_to_fix">Jak to opravit</string>
+    <string name="connection_limit_brave_step_lion">Klikněte na oranžového lva v adresním řádku.</string>
+    <string name="connection_limit_brave_step_options">Otevřete „Pokročilé možnosti“.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Vypněte „Blokovat otisky prstů“.</string>
+    <string name="connection_limit_brave_note">Stránka se sama znovu načte. Blokování reklam zůstane zapnuté.</string>
+    <string name="connection_limit_firefox_step_open">Otevřete tuto stránku na nové kartě:</string>
+    <string name="connection_limit_firefox_step_raise">Zvyšte toto nastavení, například na 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Vraťte se sem a znovu načtěte stránku.</string>
+    <string name="connection_limit_other_fix">Amethyst pro Android a pro počítače se dokáže připojit k více relé.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relé čeká, až na něj přijde řada s připojením.</item>
+        <item quantity="few">%1$d relé čekají, až na ně přijde řada s připojením.</item>
+        <item quantity="many">%1$d relé čeká, až na ně přijde řada s připojením.</item>
+        <item quantity="other">%1$d relé čeká, až na ně přijde řada s připojením.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relé</string>
     <string name="relay_settings_board_hint">Kliknutím na buňku relé přidělíte úlohu, nebo mu ji odeberete. Orámované buňky jsou výchozí nastavení aplikace.</string>
     <string name="assistant_card_sync_between">Jen události od %1$s do %2$s</string>
@@ -14332,7 +14386,6 @@
     <string name="composer_option_pow">Proof of work</string>
     <string name="zap_split_you">Vy</string>
     <string name="zap_split_keep_share">Ponechat si podíl</string>
-    <string name="zap_split_keep_share_subtitle">Vypnuto: každý zap jde uvedeným lidem</string>
     <string name="zap_split_add_mentioned">Přidat všechny zmíněné v textu</string>
     <string name="zap_split_summary_empty">Přidejte, komu zapy půjdou</string>
     <string name="zap_split_summary_you">Vy %1$s</string>

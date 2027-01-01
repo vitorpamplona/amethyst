@@ -1730,6 +1730,20 @@
     <string name="my_emoji_list_title">Oma emoji-lista</string>
     <string name="my_emoji_list_explainer">Emoji-paketit, jotka olet lisännyt valintaasi (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Et ole vielä lisännyt yhtään emoji-pakettia listaasi</string>
+    <string name="emoji_packs_in_use">Käytössä</string>
+    <string name="emoji_packs_in_use_explainer">Valmiina emojivalitsimessa ja kun kirjoitat :</string>
+    <string name="emoji_packs_not_in_use">Ei käytössä</string>
+    <string name="emoji_packs_not_in_use_explainer">Omat pakettisi ja juuri poistamasi paketit</string>
+    <string name="emoji_individual_title">Yksittäiset emojit</string>
+    <string name="emoji_individual_explainer">Tallennettu emojilistaasi</string>
+    <string name="reaction_choices_more">Lisää emojeja</string>
+    <string name="emoji_pack_use">Käytä</string>
+    <string name="emoji_pack_yours">Oma</string>
+    <string name="emoji_packs_discover">Löydä</string>
+    <string name="emoji_packs_discover_explainer">Lisää paketti, niin se liittyy omiisi ylhäällä</string>
+    <string name="emoji_packs_discover_empty">Ei osuvia paketteja</string>
+    <string name="emoji_packs_search_hint">Hae nimellä, tekijällä tai lyhytkoodilla</string>
+    <string name="emoji_packs_search_relays">Hae releistä “%1$s”</string>
     <string name="my_emoji_list_by_author">tekijä: %1$s</string>
     <string name="add_emoji_fab">Lisää emoji</string>
     <string name="emoji_add_dialog_title">Lisää mukautettu emoji</string>
@@ -4578,6 +4592,22 @@
         <item quantity="other">%1$d/%2$d relayta</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Omien listojesi lisäksi sovellus yhdistää relayihin, joihin seurattavasi julkaisevat.</string>
+    <string name="connection_limit_brave_title">Brave Shields rajoittaa relay-yhteyksiäsi</string>
+    <string name="connection_limit_browser_title">Selaimesi rajoittaa relay-yhteyksiäsi</string>
+    <string name="connection_limit_effect">Osa julkaisuista voi viivästyä tai puuttua.</string>
+    <string name="connection_limit_how_to_fix">Näin korjaat sen</string>
+    <string name="connection_limit_brave_step_lion">Napsauta osoiterivin oranssia leijonaa.</string>
+    <string name="connection_limit_brave_step_options">Avaa ”Edistyneet vaihtoehdot”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Poista ”Estä sormenjälkitunnistus” käytöstä.</string>
+    <string name="connection_limit_brave_note">Sivu latautuu uudelleen itsestään. Mainosten esto pysyy käytössä.</string>
+    <string name="connection_limit_firefox_step_open">Avaa tämä sivu uudessa välilehdessä:</string>
+    <string name="connection_limit_firefox_step_raise">Suurenna tätä asetusta, esimerkiksi arvoon 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Palaa tänne ja lataa sivu uudelleen.</string>
+    <string name="connection_limit_other_fix">Amethystin Android- ja työpöytäversiot voivat yhdistää useampiin relayihin.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay odottaa vuoroaan yhdistää.</item>
+        <item quantity="other">%1$d relayta odottaa vuoroaan yhdistää.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Napsauta solua antaaksesi relaylle tehtävän tai poistaaksesi sen. Kehystetyt solut ovat sovelluksen oletuksia.</string>
     <string name="assistant_card_sync_between">Vain tapahtumat ajalta %1$s – %2$s</string>
@@ -6378,6 +6408,22 @@
     <string name="git_repo_push_first_get_ngit">Hanki ngit</string>
     <string name="profile_tab_repos">Repot</string>
     <string name="profile_tab_lists">Listat</string>
+    <string name="profile_tab_more">Lisää</string>
+    <string name="profile_stat_zapped">%1$s zapattu</string>
+    <string name="profile_followed_by_one">Seuraajana %1$s</string>
+    <string name="profile_followed_by_two">Seuraajina %1$s ja %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Seuraajina %1$s, %2$s ja %3$d muu seuraamasi</item>
+        <item quantity="other">Seuraajina %1$s, %2$s ja %3$d muuta seuraamaasi</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Seuraajina %1$s ja %2$d muu seuraamasi</item>
+        <item quantity="other">Seuraajina %1$s ja %2$d muuta seuraamaasi</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Seuraajana %1$d seuraamasi henkilö</item>
+        <item quantity="other">Seuraajina %1$d seuraamaasi henkilöä</item>
+    </plurals>
     <string name="draft">Luonnos</string>
     <string name="bounty_label">Palkkio</string>
     <string name="add_follow_set_to_favorites">Lisää seurantalista suosikkisyötteisiin</string>
@@ -6498,8 +6544,8 @@
     <string name="emoji_list_not_loaded_description">Emojilistasi ei ole saapunut relayiltasi, ja paketin lisääminen nyt voisi korvata sen. Yritä uudelleen, kun relaysi ovat yhdistäneet.</string>
     <string name="mute_set_subscriptions_not_loaded_description">Tilauksesi eivät ole saapuneet relayiltasi, ja niiden muuttaminen nyt voisi korvata ne. Yritä uudelleen, kun relaysi ovat yhdistäneet.</string>
     <string name="emoji_from_pack">Paketista %1$s</string>
-    <string name="emoji_pack_add">Lisää paketti</string>
-    <string name="emoji_pack_added">Lisätty</string>
+    <string name="emoji_pack_add">Käytä pakettia</string>
+    <string name="emoji_pack_added">Käytössä</string>
     <string name="search_emojis_header">Emojit</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">Näytä %1$d emoji</item>
@@ -13270,7 +13316,6 @@
     <string name="composer_option_pow">Työtodiste</string>
     <string name="zap_split_you">Sinä</string>
     <string name="zap_split_keep_share">Pidä osuus itselläsi</string>
-    <string name="zap_split_keep_share_subtitle">Pois: jokainen zap menee luetelluille henkilöille</string>
     <string name="zap_split_add_mentioned">Lisää kaikki tekstissä mainitut</string>
     <string name="zap_split_summary_empty">Lisää, kenelle zapit menevät</string>
     <string name="zap_split_summary_you">Sinä %1$s</string>

@@ -1686,6 +1686,20 @@
     <string name="my_emoji_list_title">Daftar Emoji Saya</string>
     <string name="my_emoji_list_explainer">Paket emoji yang telah Anda tambahkan ke pilihan Anda (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Anda belum menambahkan paket emoji apa pun ke daftar Anda</string>
+    <string name="emoji_packs_in_use">Digunakan</string>
+    <string name="emoji_packs_in_use_explainer">Siap di pemilih emoji dan saat mengetik :</string>
+    <string name="emoji_packs_not_in_use">Tidak digunakan</string>
+    <string name="emoji_packs_not_in_use_explainer">Paket Anda, dan paket yang baru saja Anda matikan</string>
+    <string name="emoji_individual_title">Emoji satuan</string>
+    <string name="emoji_individual_explainer">Tersimpan di daftar emoji Anda</string>
+    <string name="reaction_choices_more">Emoji lainnya</string>
+    <string name="emoji_pack_use">Gunakan</string>
+    <string name="emoji_pack_yours">Milik Anda</string>
+    <string name="emoji_packs_discover">Jelajahi</string>
+    <string name="emoji_packs_discover_explainer">Tambahkan paket dan paket itu bergabung dengan milik Anda di atas</string>
+    <string name="emoji_packs_discover_empty">Tidak ada paket yang cocok</string>
+    <string name="emoji_packs_search_hint">Cari berdasarkan nama, pembuat, atau kode pendek</string>
+    <string name="emoji_packs_search_relays">Cari “%1$s” di relay</string>
     <string name="my_emoji_list_by_author">oleh %1$s</string>
     <string name="add_emoji_fab">Tambah emoji</string>
     <string name="emoji_add_dialog_title">Tambah emoji kustom</string>
@@ -4516,6 +4530,21 @@
         <item quantity="other">%1$d dari %2$d relay</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Selain daftar Anda sendiri, aplikasi terhubung ke relay tempat orang yang Anda ikuti memposting.</string>
+    <string name="connection_limit_brave_title">Brave Shields membatasi relay Anda</string>
+    <string name="connection_limit_browser_title">Browser Anda membatasi relay Anda</string>
+    <string name="connection_limit_effect">Sebagian postingan mungkin terlambat atau tidak muncul.</string>
+    <string name="connection_limit_how_to_fix">Cara memperbaiki</string>
+    <string name="connection_limit_brave_step_lion">Klik singa oranye di bilah alamat.</string>
+    <string name="connection_limit_brave_step_options">Buka “Opsi lanjutan”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Matikan “Memblokir penyidikjarian”.</string>
+    <string name="connection_limit_brave_note">Halaman dimuat ulang sendiri. Pemblokiran iklan tetap aktif.</string>
+    <string name="connection_limit_firefox_step_open">Buka halaman ini di tab baru:</string>
+    <string name="connection_limit_firefox_step_raise">Naikkan setelan ini, misalnya menjadi 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Kembali ke sini dan muat ulang halaman.</string>
+    <string name="connection_limit_other_fix">Amethyst untuk Android dan untuk komputer desktop dapat terhubung ke lebih banyak relay.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="other">%1$d relay menunggu giliran untuk terhubung.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Klik sel untuk memberi relay tugas atau mencabutnya. Sel bergaris tepi adalah default aplikasi.</string>
     <string name="assistant_card_sync_between">Hanya acara dari %1$s sampai %2$s</string>
@@ -6248,6 +6277,19 @@
     <string name="git_repo_push_first_get_ngit">Dapatkan ngit</string>
     <string name="profile_tab_repos">Repo</string>
     <string name="profile_tab_lists">Daftar</string>
+    <string name="profile_tab_more">Lainnya</string>
+    <string name="profile_stat_zapped">%1$s di-zap</string>
+    <string name="profile_followed_by_one">Diikuti oleh %1$s</string>
+    <string name="profile_followed_by_two">Diikuti oleh %1$s dan %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="other">Diikuti oleh %1$s, %2$s, dan %3$d lainnya yang Anda ikuti</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="other">Diikuti oleh %1$s dan %2$d lainnya yang Anda ikuti</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="other">Diikuti oleh %1$d orang yang Anda ikuti</item>
+    </plurals>
     <string name="draft">Draf</string>
     <string name="bounty_label">Imbalan</string>
     <string name="add_follow_set_to_favorites">Tambahkan daftar ikuti ke feed favorit</string>
@@ -6352,8 +6394,8 @@
     <string name="emoji_list_not_loaded_description">Daftar emoji Anda belum tiba dari relay Anda, dan menambahkan paket sekarang dapat menggantikannya. Coba lagi setelah relay Anda terhubung.</string>
     <string name="mute_set_subscriptions_not_loaded_description">Langganan Anda belum tiba dari relay Anda, dan mengubahnya sekarang dapat menggantikannya. Coba lagi setelah relay Anda terhubung.</string>
     <string name="emoji_from_pack">Dari %1$s</string>
-    <string name="emoji_pack_add">Tambahkan paket</string>
-    <string name="emoji_pack_added">Ditambahkan</string>
+    <string name="emoji_pack_add">Gunakan paket</string>
+    <string name="emoji_pack_added">Digunakan</string>
     <string name="search_emojis_header">Emoji</string>
     <plurals name="search_emojis_show_all">
         <item quantity="other">Tampilkan semua %1$d emoji</item>
@@ -12739,7 +12781,6 @@
     <string name="composer_option_pow">Proof of work</string>
     <string name="zap_split_you">Anda</string>
     <string name="zap_split_keep_share">Simpan bagian untuk diri sendiri</string>
-    <string name="zap_split_keep_share_subtitle">Mati: setiap zap masuk ke orang yang tercantum</string>
     <string name="zap_split_add_mentioned">Tambahkan semua yang disebut dalam teks</string>
     <string name="zap_split_summary_empty">Tambahkan penerima zap</string>
     <string name="zap_split_summary_you">Anda %1$s</string>

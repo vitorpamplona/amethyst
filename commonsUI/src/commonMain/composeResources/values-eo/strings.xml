@@ -1745,6 +1745,20 @@
     <string name="my_emoji_list_title">Mia Emodžio-Listo</string>
     <string name="my_emoji_list_explainer">Emodžio-pakoj kiujn vi aldonis al via elekto (NIP-51 tipo 10030)</string>
     <string name="my_emoji_list_empty">Vi ankoraŭ ne aldonis iujn ajn emodžio-pakojn al via listo</string>
+    <string name="emoji_packs_in_use">Uzataj</string>
+    <string name="emoji_packs_in_use_explainer">Pretaj en la emoĝia elektilo kaj kiam vi tajpas :</string>
+    <string name="emoji_packs_not_in_use">Ne uzataj</string>
+    <string name="emoji_packs_not_in_use_explainer">Viaj pakoj, kaj pakoj, kiujn vi ĵus malŝaltis</string>
+    <string name="emoji_individual_title">Unuopaj emoĝioj</string>
+    <string name="emoji_individual_explainer">Konservitaj en via emoĝia listo</string>
+    <string name="reaction_choices_more">Pliaj emoĝioj</string>
+    <string name="emoji_pack_use">Uzi</string>
+    <string name="emoji_pack_yours">Via</string>
+    <string name="emoji_packs_discover">Malkovri</string>
+    <string name="emoji_packs_discover_explainer">Aldonu pakon, kaj ĝi aliĝos al viaj supre</string>
+    <string name="emoji_packs_discover_empty">Neniu pako kongruas</string>
+    <string name="emoji_packs_search_hint">Serĉi laŭ nomo, aŭtoro aŭ mallongigo</string>
+    <string name="emoji_packs_search_relays">Serĉi “%1$s” en relajsoj</string>
     <string name="my_emoji_list_by_author">de %1$s</string>
     <string name="add_emoji_fab">Aldoni emodžion</string>
     <string name="emoji_add_dialog_title">Aldoni propran emodžion</string>
@@ -4671,6 +4685,22 @@
         <item quantity="other">%1$d el %2$d relay-oj</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Krom al viaj propraj listoj, la aplikaĵo konektiĝas al la relay-oj, kie afiŝas homoj, kiujn vi sekvas.</string>
+    <string name="connection_limit_brave_title">Brave Shields limigas viajn relay-ojn</string>
+    <string name="connection_limit_browser_title">Via retumilo limigas viajn relay-ojn</string>
+    <string name="connection_limit_effect">Kelkaj afiŝoj eble malfruos aŭ mankos.</string>
+    <string name="connection_limit_how_to_fix">Kiel ripari tion</string>
+    <string name="connection_limit_brave_step_lion">Alklaku la oranĝan leonon en la adresbreto.</string>
+    <string name="connection_limit_brave_step_options">Malfermu “Advanced options”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Malŝaltu “Block fingerprinting”.</string>
+    <string name="connection_limit_brave_note">La paĝo mem reŝargiĝas. La blokado de reklamoj restas ŝaltita.</string>
+    <string name="connection_limit_firefox_step_open">Malfermu ĉi tiun paĝon en nova langeto:</string>
+    <string name="connection_limit_firefox_step_raise">Altigu ĉi tiun agordon, ekzemple al 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Revenu ĉi tien kaj reŝargu la paĝon.</string>
+    <string name="connection_limit_other_fix">Amethyst por Android kaj por komputiloj povas konektiĝi al pli da relay-oj.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay-o atendas sian vicon por konektiĝi.</item>
+        <item quantity="other">%1$d relay-oj atendas sian vicon por konektiĝi.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay-o</string>
     <string name="relay_settings_board_hint">Alklaku ĉelon por doni taskon al relay-o aŭ forpreni ĝin. Konturitaj ĉeloj estas la defaŭltoj de la aplikaĵo.</string>
     <string name="assistant_card_sync_between">Nur eventoj de %1$s ĝis %2$s</string>
@@ -6437,6 +6467,22 @@
     <string name="git_repo_push_first_get_ngit">Akiri ngit</string>
     <string name="profile_tab_repos">Deponejoj</string>
     <string name="profile_tab_lists">Listoj</string>
+    <string name="profile_tab_more">Pli</string>
+    <string name="profile_stat_zapped">%1$s zapitaj</string>
+    <string name="profile_followed_by_one">Sekvata de %1$s</string>
+    <string name="profile_followed_by_two">Sekvata de %1$s kaj %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Sekvata de %1$s, %2$s kaj %3$d alia, kiun vi sekvas</item>
+        <item quantity="other">Sekvata de %1$s, %2$s kaj %3$d aliaj, kiujn vi sekvas</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Sekvata de %1$s kaj %2$d alia, kiun vi sekvas</item>
+        <item quantity="other">Sekvata de %1$s kaj %2$d aliaj, kiujn vi sekvas</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Sekvata de %1$d persono, kiun vi sekvas</item>
+        <item quantity="other">Sekvata de %1$d personoj, kiujn vi sekvas</item>
+    </plurals>
     <string name="draft">Malneto</string>
     <string name="bounty_label">Premio</string>
     <string name="add_follow_set_to_favorites">Aldoni sekvaron al plej ŝatataj fluoj</string>
@@ -6544,8 +6590,8 @@
     <string name="emoji_list_not_loaded_description">Via emoĝia listo ankoraŭ ne alvenis el viaj relay-oj, kaj aldoni pakaĵon nun povus anstataŭigi ĝin. Reprovu, kiam viaj relay-oj konektiĝos.</string>
     <string name="mute_set_subscriptions_not_loaded_description">Viaj abonoj ankoraŭ ne alvenis el viaj relay-oj, kaj ŝanĝi ilin nun povus anstataŭigi ilin. Reprovu, kiam viaj relay-oj konektiĝos.</string>
     <string name="emoji_from_pack">El %1$s</string>
-    <string name="emoji_pack_add">Aldoni pakaĵon</string>
-    <string name="emoji_pack_added">Aldonita</string>
+    <string name="emoji_pack_add">Uzi pakon</string>
+    <string name="emoji_pack_added">Uzataj</string>
     <string name="search_emojis_header">Emoĝioj</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">Montri %1$d emoĝion</item>
@@ -13270,7 +13316,6 @@
     <string name="composer_option_pow">Laborpruvo</string>
     <string name="zap_split_you">Vi</string>
     <string name="zap_split_keep_share">Konservi parton por vi</string>
-    <string name="zap_split_keep_share_subtitle">Malŝaltite: ĉiu zapo iras al la listigitaj homoj</string>
     <string name="zap_split_add_mentioned">Aldoni ĉiujn menciitajn en la teksto</string>
     <string name="zap_split_summary_empty">Aldonu, al kiu iras la zapoj</string>
     <string name="zap_split_summary_you">Vi %1$s</string>

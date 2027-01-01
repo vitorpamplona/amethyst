@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFil
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
@@ -40,10 +41,8 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip47WalletConnect.events.NwcNotificationEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 
 /**
@@ -108,7 +107,6 @@ class NwcNotificationsEoseManager(
         }
     }
 
-    @OptIn(FlowPreview::class)
     override fun newSub(key: AccountQueryState): Subscription {
         val user = user(key)
         userJobMap[user]?.forEach { it.cancel() }
@@ -117,7 +115,7 @@ class NwcNotificationsEoseManager(
                 // Re-subscribe when the wallet set changes so relays/keys are added or dropped.
                 key.account.scope.launch(Dispatchers.IO) {
                     key.account.settings.nwcWallets
-                        .sample(1000)
+                        .sampleOnChange(1000)
                         .collectLatest { invalidateFilters() }
                 },
             )

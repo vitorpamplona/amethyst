@@ -61,6 +61,7 @@ import com.vitorpamplona.amethyst.commons.service.upload.SuspendableConfirmation
 import com.vitorpamplona.amethyst.commons.service.uploads.MultiOrchestrator
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMediaProcessing
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.InlineComposerSession
 import com.vitorpamplona.amethyst.commons.ui.note.creators.location.ILocationGrabber
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.IMessageField
 import com.vitorpamplona.amethyst.commons.ui.note.creators.notify.IAudience
@@ -152,6 +153,9 @@ open class CommentPostViewModel :
     IZapRaiser,
     IExpiration,
     IAudience {
+    /** The feed composer's posting, expanding and set-up state, when this one sits in a feed. */
+    val inline = InlineComposerSession()
+
     val draftTag = DraftTagState()
 
     // Strong reference to the live cache note for the current draft tag (derived from the
@@ -582,8 +586,9 @@ open class CommentPostViewModel :
     }
 
     /**
-     * Uploads the attached files, then publishes. False when an upload failed: nothing was posted,
-     * the text and files are as they were, and the failed file says why; Post tries again.
+     * Uploads the attached files, then publishes. False when nothing was posted: an upload failed
+     * (the text and files are as they were, and the failed file says why; Post tries again), or
+     * there was nothing to build a comment from (no place or post to comment on).
      */
     suspend fun sendPostSync(): Boolean {
         val uploaded =
@@ -599,12 +604,12 @@ open class CommentPostViewModel :
                 result.url
             }
         if (!uploaded) return false
-        publishPostSync()
-        return true
+        return publishPostSync()
     }
 
-    private suspend fun publishPostSync() {
-        val template = createTemplate() ?: return
+    /** False when no comment could be built, so nothing went out and the composer is as it was. */
+    private suspend fun publishPostSync(): Boolean {
+        val template = createTemplate() ?: return false
         // Before the composer is cleared, so a refused text stays in it.
         account.signer.refuseSecretKey(template)
 
@@ -686,6 +691,7 @@ open class CommentPostViewModel :
                 accountViewModel.account.deleteDraftInBackground(draftToDelete)
             }
         }
+        return true
     }
 
     suspend fun sendDraftSync() {

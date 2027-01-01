@@ -65,6 +65,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.FabBottomBarP
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.SearchTopBarAction
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.LocalInlineFeedComposer
 import com.vitorpamplona.amethyst.commons.ui.screen.RefresheableFeedView
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.hashtag.datasource.HashtagFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -113,6 +114,9 @@ fun HashtagScreen(
     WatchLifecycleAndUpdateModel(feedViewModel)
     HashtagFilterAssemblerSubscription(tag, accountViewModel, feeds = listOf(feedViewModel.feedState), labels = feedViewModel.labels)
 
+    val inlineComposer = LocalInlineFeedComposer.current
+    // Made here, outside the feed, so it outlives the feed item that draws it.
+    val composer = if (inlineComposer) rememberInlineHashtagComposer(tag.hashtag, accountViewModel, nav) else null
     DisappearingScaffold(
         isInvertedLayout = false,
         topBar = {
@@ -126,11 +130,17 @@ fun HashtagScreen(
                 nav = nav,
             )
         },
-        floatingButton = {
-            FabBottomBarPadded(nav) {
-                NewHashtagPostButton(tag.hashtag, accountViewModel, nav)
-            }
-        },
+        // Beside the docked drawer the feed opens with its composer instead.
+        floatingButton =
+            if (inlineComposer) {
+                null
+            } else {
+                {
+                    FabBottomBarPadded(nav) {
+                        NewHashtagPostButton(tag.hashtag, accountViewModel, nav)
+                    }
+                }
+            },
         accountViewModel = accountViewModel,
     ) {
         RefresheableFeedView(
@@ -138,8 +148,9 @@ fun HashtagScreen(
             null,
             accountViewModel = accountViewModel,
             nav = nav,
+            header = composer,
             onLoaded = { state, listState ->
-                HashtagFeedLoaded(tag.hashtag, state, listState, accountViewModel, nav)
+                HashtagFeedLoaded(tag.hashtag, state, listState, accountViewModel, nav, header = composer)
             },
         )
     }

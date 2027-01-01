@@ -45,15 +45,18 @@ import com.vitorpamplona.amethyst.commons.content.CodeBlock
 import com.vitorpamplona.amethyst.commons.ui.content.LocalDocumentChipColor
 import com.vitorpamplona.amethyst.commons.ui.content.LocalDocumentCodeBlock
 import com.vitorpamplona.amethyst.commons.ui.content.RenderPlainMarkdown
+import com.vitorpamplona.amethyst.commons.ui.theme.CompactHeadingStyle
+import com.vitorpamplona.amethyst.commons.ui.theme.CompactListItemSpacing
+import com.vitorpamplona.amethyst.commons.ui.theme.CompactMarkdownTextStyle
+import com.vitorpamplona.amethyst.commons.ui.theme.CompactParagraphSpacing
 
 /**
- * The chat's reading text, a Claude reply read like a document: lines close enough (1.4) that a
- * paragraph holds together, and the room goes between paragraphs instead (see
- * [rememberChatMarkdownStyle]). No added tracking: the system UI font is set tight at this size.
+ * The chat's reading text, a Claude reply read like a document: [CompactMarkdownTextStyle], which git
+ * issues and pull requests share.
  */
 internal val ChatTextStyle: TextStyle
     @Composable @ReadOnlyComposable
-    get() = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 21.sp, letterSpacing = 0.sp)
+    get() = MaterialTheme.typography.bodyLarge.merge(CompactMarkdownTextStyle)
 
 /**
  * Markdown in the chat: the shared document renderer with the chat's look. Inline code sits on
@@ -92,16 +95,9 @@ internal fun rememberChatMarkdownStyle(codeBackground: Color = MaterialTheme.col
     val colors = MaterialTheme.colorScheme
     return remember(colors, codeBackground) {
         RichTextStyle(
-            // About three quarters of a line: paragraphs read as blocks, not one even wall.
-            paragraphSpacing = 16.sp,
-            headingStyle = { level, base ->
-                when (level) {
-                    0, 1 -> base.copy(fontSize = 19.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold)
-                    2 -> base.copy(fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
-                    else -> base.copy(fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
-                }
-            },
-            listStyle = ListStyle(itemSpacing = 4.sp),
+            paragraphSpacing = CompactParagraphSpacing,
+            headingStyle = CompactHeadingStyle,
+            listStyle = ListStyle(itemSpacing = CompactListItemSpacing),
             tableStyle =
                 TableStyle(
                     headerTextStyle = TextStyle(fontWeight = FontWeight.SemiBold),

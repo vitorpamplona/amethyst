@@ -74,6 +74,8 @@ class CashuWalletDiscovery(
     private val relayDb: () -> List<NormalizedRelayUrl>,
     private val clientBuilder: () -> INostrClient,
     private val scope: CoroutineScope,
+    /** How many relays may be asked at once, of the most it would. */
+    private val relaysAtOnce: (Int) -> Int = { it },
 ) {
     companion object {
         /** Maximum number of relays queried at the same time. */
@@ -200,7 +202,7 @@ class CashuWalletDiscovery(
         onEvent: (Event) -> Unit,
         onRelayComplete: (NormalizedRelayUrl) -> Unit,
     ) {
-        val semaphore = Semaphore(MAX_CONCURRENT_RELAYS)
+        val semaphore = Semaphore(relaysAtOnce(MAX_CONCURRENT_RELAYS))
         supervisorScope {
             for (relay in relays) {
                 if (!isActive) break

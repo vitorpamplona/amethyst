@@ -83,6 +83,8 @@ class AllFollowsByProxyTopNavFilter(
                         hashtags = hashtags,
                         geotags = geotags,
                         communities = communities,
+                        geotagScopes = geotagScopes,
+                        hashtagScopes = hashtagScopes,
                     )
                 },
             ),
@@ -97,6 +99,8 @@ class AllFollowsByProxyTopNavFilter(
                     hashtags = hashtags,
                     geotags = geotags,
                     communities = communities,
+                    geotagScopes = geotagScopes,
+                    hashtagScopes = hashtagScopes,
                 )
             },
         )

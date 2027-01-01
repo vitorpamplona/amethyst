@@ -197,7 +197,7 @@ class RelayCheckupEngine(
         }
 
         private val since = TimeUtils.now() - RoleExpectations.HOLDS_WINDOW_SECONDS
-        private val idPermits = Semaphore(PARALLEL_RELAYS)
+        private val idPermits = Semaphore(relaysAtOnce())
         private val infos = HashMap<NormalizedRelayUrl, Deferred<Nip11Answer>>()
         private val idSets = HashMap<Pair<NormalizedRelayUrl, RelayRole>, Deferred<IdSet>>()
         private val counts = HashMap<Pair<NormalizedRelayUrl, RelayRole>, Deferred<Int?>>()
@@ -511,6 +511,9 @@ class RelayCheckupEngine(
             authScope.cancel()
         }
     }
+
+    /** How many relays a run checks at a time: [PARALLEL_RELAYS], or fewer where there are not the connections for it. */
+    fun relaysAtOnce(): Int = (subject.relaysAtOnce(PARALLEL_RELAYS * CLIENTS_PER_RELAY) / CLIENTS_PER_RELAY).coerceAtLeast(1)
 
     /**
      * Runs every check [roles] asks of [relay] on [run], calling [emit] each time its phase changes
@@ -1280,6 +1283,9 @@ class RelayCheckupEngine(
 
         /** Relays checked at once (the assistant's relay test used the same). */
         const val PARALLEL_RELAYS = 12
+
+        /** The most clients one relay is read through: the user's, one that never logs in, and a stranger's. */
+        private const val CLIENTS_PER_RELAY = 3
 
         /** At most this many relays in one Checkup run; the rest are NOT_TESTED (plan §4, "Cost"). */
         const val MAX_RELAYS = 30

@@ -3262,6 +3262,20 @@
     <string name="my_emoji_list_title">Moja lista emotikonów</string>
     <string name="my_emoji_list_explainer">Pakiety emotikonów dodane do Twojej listy (NIP-51 typ 10030)</string>
     <string name="my_emoji_list_empty">Nie dodałeś jeszcze żadnych pakietów emotikonów do swojej listy</string>
+    <string name="emoji_packs_in_use">W użyciu</string>
+    <string name="emoji_packs_in_use_explainer">Gotowe w selektorze emotikonów i po wpisaniu :</string>
+    <string name="emoji_packs_not_in_use">Nieużywane</string>
+    <string name="emoji_packs_not_in_use_explainer">Twoje pakiety i pakiety, które właśnie wyłączyłeś</string>
+    <string name="emoji_individual_title">Pojedyncze emotikony</string>
+    <string name="emoji_individual_explainer">Zapisane na Twojej liście emotikonów</string>
+    <string name="reaction_choices_more">Więcej emotikonów</string>
+    <string name="emoji_pack_use">Użyj</string>
+    <string name="emoji_pack_yours">Twój</string>
+    <string name="emoji_packs_discover">Odkrywaj</string>
+    <string name="emoji_packs_discover_explainer">Dodaj pakiet, a dołączy do Twoich powyżej</string>
+    <string name="emoji_packs_discover_empty">Brak pasujących pakietów</string>
+    <string name="emoji_packs_search_hint">Szukaj po nazwie, autorze lub skrócie</string>
+    <string name="emoji_packs_search_relays">Szukaj „%1$s” na przekaźnikach</string>
     <string name="my_emoji_list_by_author">przez %1$s</string>
     <string name="add_emoji_fab">Dodaj emotikonę</string>
     <string name="emoji_add_dialog_title">Dodaj własne emotikony</string>
@@ -9129,8 +9143,8 @@
     <string name="emoji_list_not_loaded_title">Lista emotikonów nie została jeszcze wczytana</string>
     <string name="emoji_list_not_loaded_description">Twoja lista emotikonów nie dotarła jeszcze z Twoich transmiterów, a dodanie pakietu teraz mogłoby ją zastąpić. Spróbuj ponownie, gdy transmitery się połączą.</string>
     <string name="emoji_from_pack">Z %1$s</string>
-    <string name="emoji_pack_add">Dodaj pakiet</string>
-    <string name="emoji_pack_added">Dodano</string>
+    <string name="emoji_pack_add">Użyj pakietu</string>
+    <string name="emoji_pack_added">W użyciu</string>
     <string name="search_emojis_header">Emotikony</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">Pokaż %1$d emotikon</item>
@@ -12817,6 +12831,24 @@
         <item quantity="other">%1$d z %2$d transmitera</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Oprócz transmiterów z twoich list aplikacja łączy się z tymi, na których publikują obserwowane przez ciebie osoby.</string>
+    <string name="connection_limit_brave_title">Brave Shields ogranicza Twoje transmitery</string>
+    <string name="connection_limit_browser_title">Twoja przeglądarka ogranicza Twoje transmitery</string>
+    <string name="connection_limit_effect">Niektóre wpisy mogą się opóźniać lub nie pojawić się wcale.</string>
+    <string name="connection_limit_how_to_fix">Jak to naprawić</string>
+    <string name="connection_limit_brave_step_lion">Kliknij pomarańczowego lwa w pasku adresu.</string>
+    <string name="connection_limit_brave_step_options">Otwórz „Opcje zaawansowane”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Wyłącz opcję „Zablokuj zdejmowanie odcisków palca”.</string>
+    <string name="connection_limit_brave_note">Strona odświeży się sama. Blokowanie reklam pozostanie włączone.</string>
+    <string name="connection_limit_firefox_step_open">Otwórz tę stronę w nowej karcie:</string>
+    <string name="connection_limit_firefox_step_raise">Zwiększ to ustawienie, na przykład do 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Wróć tutaj i odśwież stronę.</string>
+    <string name="connection_limit_other_fix">Amethyst na Androida i na komputery może łączyć się z większą liczbą transmiterów.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d transmiter czeka na swoją kolej, aby się połączyć.</item>
+        <item quantity="few">%1$d transmitery czekają na swoją kolej, aby się połączyć.</item>
+        <item quantity="many">%1$d transmiterów czeka na swoją kolej, aby się połączyć.</item>
+        <item quantity="other">%1$d transmitera czeka na swoją kolej, aby się połączyć.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Transmiter</string>
     <string name="relay_settings_board_hint">Kliknij komórkę, aby przydzielić transmiterowi zadanie lub je odebrać. Komórki z obramowaniem to ustawienia domyślne aplikacji.</string>
     <string name="assistant_card_sync_between">Tylko wydarzenia od %1$s do %2$s</string>
@@ -12987,6 +13019,28 @@
         <item quantity="other">Zastosowano jako %1$d commita</item>
     </plurals>
     <string name="profile_tab_lists">Listy</string>
+    <string name="profile_tab_more">Więcej</string>
+    <string name="profile_stat_zapped">%1$s zapów</string>
+    <string name="profile_followed_by_one">Obserwowany przez %1$s</string>
+    <string name="profile_followed_by_two">Obserwowany przez %1$s i %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Obserwowany przez %1$s, %2$s i %3$d inną obserwowaną osobę</item>
+        <item quantity="few">Obserwowany przez %1$s, %2$s i %3$d inne obserwowane osoby</item>
+        <item quantity="many">Obserwowany przez %1$s, %2$s i %3$d innych obserwowanych osób</item>
+        <item quantity="other">Obserwowany przez %1$s, %2$s i %3$d innych obserwowanych osób</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Obserwowany przez %1$s i %2$d inną obserwowaną osobę</item>
+        <item quantity="few">Obserwowany przez %1$s i %2$d inne obserwowane osoby</item>
+        <item quantity="many">Obserwowany przez %1$s i %2$d innych obserwowanych osób</item>
+        <item quantity="other">Obserwowany przez %1$s i %2$d innych obserwowanych osób</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Obserwowany przez %1$d osobę, którą obserwujesz</item>
+        <item quantity="few">Obserwowany przez %1$d osoby, które obserwujesz</item>
+        <item quantity="many">Obserwowany przez %1$d osób, które obserwujesz</item>
+        <item quantity="other">Obserwowany przez %1$d osób, które obserwujesz</item>
+    </plurals>
     <string name="local_network_permission_title">Zezwolić na dostęp do sieci lokalnej?</string>
     <string name="local_network_permission_message">%1$s znajduje się w Twojej sieci lokalnej. Android blokuje połączenie, dopóki nie zezwolisz Amethyst na łączenie się z urządzeniami w Twojej sieci.</string>
     <string name="local_network_permission_allow">Zezwól</string>
@@ -14332,7 +14386,6 @@
     <string name="composer_option_pow">Dowód pracy</string>
     <string name="zap_split_you">Ty</string>
     <string name="zap_split_keep_share">Zachowaj część dla siebie</string>
-    <string name="zap_split_keep_share_subtitle">Wyłączone: każdy zap trafia do osób z listy</string>
     <string name="zap_split_add_mentioned">Dodaj wszystkich wspomnianych w tekście</string>
     <string name="zap_split_summary_empty">Dodaj, do kogo trafiają zapy</string>
     <string name="zap_split_summary_you">Ty %1$s</string>

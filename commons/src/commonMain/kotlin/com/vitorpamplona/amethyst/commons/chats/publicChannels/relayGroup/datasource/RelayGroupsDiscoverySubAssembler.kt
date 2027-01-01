@@ -34,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHo
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.scopedTo
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
@@ -44,11 +45,9 @@ import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupAdminsEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMembersEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 
 class RelayGroupsDiscoverySubAssembler(
@@ -151,7 +150,6 @@ class RelayGroupsDiscoverySubAssembler(
 
     val userJobMap = mutableMapOf<User, List<Job>>()
 
-    @OptIn(FlowPreview::class)
     override fun newSub(key: RelayGroupsDiscoveryQueryState): Subscription {
         val user = user(key)
         userJobMap[user]?.forEach { it.cancel() }
@@ -163,43 +161,42 @@ class RelayGroupsDiscoverySubAssembler(
                     }
                 },
                 key.scope.launch(Dispatchers.IO) {
-                    key.followsPerRelayFlow().sample(500).collectLatest {
+                    key.followsPerRelayFlow().sampleOnChange(500).collectLatest {
                         invalidateFilters()
                     }
                 },
                 key.account.scope.launch(Dispatchers.IO) {
-                    key.feedStates.relayGroupsDiscoveryFeed.lastNoteCreatedAtWhenFullyLoaded.sample(5000).collectLatest {
+                    key.feedStates.relayGroupsDiscoveryFeed.lastNoteCreatedAtWhenFullyLoaded.sampleOnChange(5000).collectLatest {
                         invalidateFilters()
                     }
                 },
                 // A #p roster hit (39001/39002) discovers a group but carries no 39000, so re-run
                 // the assembly when rosters land — that fires the #d metadata backfill for groups
-                // where a follow is an admin/member but whose metadata isn't cached yet.
+                // where a follow is an admin/member but whose metadata isn't cached yet. Filtered before
+                // sampling, so a later bundle without a roster can't replace one that has it.
                 key.account.scope.launch(Dispatchers.IO) {
-                    LocalCache.live.newEventBundles.sample(2000).collectLatest { bundle ->
-                        if (bundle.any { it.event is GroupAdminsEvent || it.event is GroupMembersEvent }) {
-                            invalidateFilters()
-                        }
-                    }
+                    LocalCache.live.newEventBundles
+                        .filter { bundle -> bundle.any { it.event is GroupAdminsEvent || it.event is GroupMembersEvent } }
+                        .sampleOnChange(2000)
+                        .collectLatest { invalidateFilters() }
                 },
                 // Who is in a group's LiveKit room is asked by group id once its 39000 says it has one,
-                // so re-run the assembly when such a 39000 lands. Filtered before sampling, so a later
-                // bundle without one can't replace it.
+                // so re-run the assembly when such a 39000 lands. Filtered before sampling, as above.
                 key.account.scope.launch(Dispatchers.IO) {
                     LocalCache.live.newEventBundles
                         .filter { bundle -> bundle.any { (it.event as? GroupMetadataEvent)?.hasLivekit() == true } }
-                        .sample(2000)
+                        .sampleOnChange(2000)
                         .collectLatest { invalidateFilters() }
                 },
                 // Joining/leaving a group or favoriting a relay changes the host-relay set we probe
                 // for follow rosters above, so re-assemble when either list moves.
                 key.account.scope.launch(Dispatchers.IO) {
-                    key.account.relayGroupList.liveRelayGroupServers.sample(500).collectLatest {
+                    key.account.relayGroupList.liveRelayGroupServers.sampleOnChange(500).collectLatest {
                         invalidateFilters()
                     }
                 },
                 key.account.scope.launch(Dispatchers.IO) {
-                    key.account.favoriteRelayList.flow.sample(500).collectLatest {
+                    key.account.favoriteRelayList.flow.sampleOnChange(500).collectLatest {
                         invalidateFilters()
                     }
                 },

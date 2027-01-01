@@ -2660,6 +2660,22 @@
     <string name="profile_tab_apps">Apps e sites</string>
     <string name="profile_tab_repos">Repositórios</string>
     <string name="profile_tab_lists">Listas</string>
+    <string name="profile_tab_more">Mais</string>
+    <string name="profile_stat_zapped">%1$s em zaps</string>
+    <string name="profile_followed_by_one">Seguido por %1$s</string>
+    <string name="profile_followed_by_two">Seguido por %1$s e %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Seguido por %1$s, %2$s e mais %3$d pessoa que você segue</item>
+        <item quantity="other">Seguido por %1$s, %2$s e mais %3$d pessoas que você segue</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Seguido por %1$s e mais %2$d pessoa que você segue</item>
+        <item quantity="other">Seguido por %1$s e mais %2$d pessoas que você segue</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Seguido por %1$d pessoa que você segue</item>
+        <item quantity="other">Seguido por %1$d pessoas que você segue</item>
+    </plurals>
     <string name="edit_article">Editar artigo</string>
     <string name="proposal_to_edit">Proposta para melhorar sua postagem</string>
     <string name="accept_the_suggestion">Aceitar a Sugestão</string>
@@ -3173,6 +3189,20 @@
     <string name="my_emoji_list_title">Minha lista de emojis</string>
     <string name="my_emoji_list_explainer">Pacotes de emojis que você adicionou à sua seleção (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Você ainda não adicionou nenhum pacote de emojis à sua lista</string>
+    <string name="emoji_packs_in_use">Em uso</string>
+    <string name="emoji_packs_in_use_explainer">Prontos no seletor de emojis e ao digitar :</string>
+    <string name="emoji_packs_not_in_use">Fora de uso</string>
+    <string name="emoji_packs_not_in_use_explainer">Seus pacotes e os que você acabou de desativar</string>
+    <string name="emoji_individual_title">Emojis avulsos</string>
+    <string name="emoji_individual_explainer">Salvos na sua lista de emojis</string>
+    <string name="reaction_choices_more">Mais emojis</string>
+    <string name="emoji_pack_use">Usar</string>
+    <string name="emoji_pack_yours">Seu</string>
+    <string name="emoji_packs_discover">Descobrir</string>
+    <string name="emoji_packs_discover_explainer">Adicione um pacote e ele entra nos seus lá em cima</string>
+    <string name="emoji_packs_discover_empty">Nenhum pacote encontrado</string>
+    <string name="emoji_packs_search_hint">Busque por nome, autor ou código curto</string>
+    <string name="emoji_packs_search_relays">Buscar “%1$s” nos relays</string>
     <string name="my_emoji_list_by_author">por %1$s</string>
     <string name="add_emoji_fab">Adicionar emoji</string>
     <string name="emoji_add_dialog_title">Adicionar emoji personalizado</string>
@@ -9701,8 +9731,8 @@
     <string name="emoji_list_not_loaded_title">Lista de emojis ainda não carregada</string>
     <string name="emoji_list_not_loaded_description">Sua lista de emojis ainda não chegou dos seus relays, e adicionar um pacote agora pode substituí-la. Tente novamente quando seus relays se conectarem.</string>
     <string name="emoji_from_pack">De %1$s</string>
-    <string name="emoji_pack_add">Adicionar pacote</string>
-    <string name="emoji_pack_added">Adicionado</string>
+    <string name="emoji_pack_add">Usar pacote</string>
+    <string name="emoji_pack_added">Em uso</string>
     <string name="search_emojis_header">Emojis</string>
     <string name="app_notification_conversation_for_account">%1$s · %2$s</string>
     <string name="award_badge_action">Conceder</string>
@@ -13076,6 +13106,22 @@
         <item quantity="other">%1$d de %2$d relays</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Além das suas próprias listas, o app se conecta aos relays onde as pessoas que você segue publicam.</string>
+    <string name="connection_limit_brave_title">O Brave Shields está limitando seus relays</string>
+    <string name="connection_limit_browser_title">Seu navegador está limitando seus relays</string>
+    <string name="connection_limit_effect">Alguns posts podem atrasar ou não aparecer.</string>
+    <string name="connection_limit_how_to_fix">Como resolver</string>
+    <string name="connection_limit_brave_step_lion">Clique no leão laranja na barra de endereços.</string>
+    <string name="connection_limit_brave_step_options">Abra “Opções avançadas”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Desative “Bloquear impressões digitais”.</string>
+    <string name="connection_limit_brave_note">A página recarrega sozinha. O bloqueio de anúncios continua ativado.</string>
+    <string name="connection_limit_firefox_step_open">Abra esta página em uma nova aba:</string>
+    <string name="connection_limit_firefox_step_raise">Aumente esta configuração, por exemplo para 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Volte aqui e recarregue a página.</string>
+    <string name="connection_limit_other_fix">O Amethyst para Android e para computadores pode se conectar a mais relays.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay está esperando a vez de se conectar.</item>
+        <item quantity="other">%1$d relays estão esperando a vez de se conectar.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Clique em uma célula para dar uma função a um relay ou para retirá-la. As células com contorno são os padrões do app.</string>
     <string name="assistant_card_sync_between">Somente eventos de %1$s até %2$s</string>
@@ -13281,7 +13327,6 @@
     <string name="composer_option_pow">Prova de trabalho</string>
     <string name="zap_split_you">Você</string>
     <string name="zap_split_keep_share">Ficar com uma parte</string>
-    <string name="zap_split_keep_share_subtitle">Desligado: todo zap vai para as pessoas listadas</string>
     <string name="zap_split_add_mentioned">Adicionar todos os mencionados no texto</string>
     <string name="zap_split_summary_empty">Adicione para quem vão os zaps</string>
     <string name="zap_split_summary_you">Você %1$s</string>

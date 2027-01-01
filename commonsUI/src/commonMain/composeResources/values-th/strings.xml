@@ -1685,6 +1685,20 @@
     <string name="my_emoji_list_title">รายการ Emoji ของฉัน</string>
     <string name="my_emoji_list_explainer">แพ็ค emoji ที่คุณเพิ่มในการเลือกของคุณ (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">คุณยังไม่ได้เพิ่มแพ็ค emoji ใด ๆ ในรายการของคุณ</string>
+    <string name="emoji_packs_in_use">ใช้งานอยู่</string>
+    <string name="emoji_packs_in_use_explainer">พร้อมใช้ในตัวเลือกอีโมจิและเมื่อพิมพ์ :</string>
+    <string name="emoji_packs_not_in_use">ไม่ได้ใช้งาน</string>
+    <string name="emoji_packs_not_in_use_explainer">แพ็กของคุณ และแพ็กที่คุณเพิ่งปิด</string>
+    <string name="emoji_individual_title">อีโมจิแยกเดี่ยว</string>
+    <string name="emoji_individual_explainer">บันทึกไว้ในรายการอีโมจิของคุณ</string>
+    <string name="reaction_choices_more">อีโมจิเพิ่มเติม</string>
+    <string name="emoji_pack_use">ใช้</string>
+    <string name="emoji_pack_yours">ของคุณ</string>
+    <string name="emoji_packs_discover">ค้นพบ</string>
+    <string name="emoji_packs_discover_explainer">เพิ่มแพ็กแล้วแพ็กจะไปอยู่กับของคุณด้านบน</string>
+    <string name="emoji_packs_discover_empty">ไม่มีแพ็กที่ตรงกัน</string>
+    <string name="emoji_packs_search_hint">ค้นหาด้วยชื่อ ผู้สร้าง หรือรหัสย่อ</string>
+    <string name="emoji_packs_search_relays">ค้นหา “%1$s” บนรีเลย์</string>
     <string name="my_emoji_list_by_author">โดย %1$s</string>
     <string name="add_emoji_fab">เพิ่ม emoji</string>
     <string name="emoji_add_dialog_title">เพิ่ม emoji กำหนดเอง</string>
@@ -4516,6 +4530,21 @@
         <item quantity="other">%1$d จาก %2$d รีเลย์</item>
     </plurals>
     <string name="relay_settings_connected_explainer">นอกจากรีเลย์ในรายการของคุณ แอปยังเชื่อมต่อกับรีเลย์ที่คนที่คุณติดตามใช้โพสต์ด้วย</string>
+    <string name="connection_limit_brave_title">Brave Shields กำลังจำกัดรีเลย์ของคุณ</string>
+    <string name="connection_limit_browser_title">เบราว์เซอร์ของคุณกำลังจำกัดรีเลย์ของคุณ</string>
+    <string name="connection_limit_effect">บางโพสต์อาจมาช้าหรือหายไป</string>
+    <string name="connection_limit_how_to_fix">วิธีแก้ไข</string>
+    <string name="connection_limit_brave_step_lion">คลิกสิงโตสีส้มในแถบที่อยู่</string>
+    <string name="connection_limit_brave_step_options">เปิด “ตัวเลือกขั้นสูง”</string>
+    <string name="connection_limit_brave_step_fingerprinting">ปิด “บล็อกการพิมพ์ลายนิ้วมือ”</string>
+    <string name="connection_limit_brave_note">หน้านี้จะโหลดใหม่เอง การบล็อกโฆษณาจะยังเปิดอยู่</string>
+    <string name="connection_limit_firefox_step_open">เปิดหน้านี้ในแท็บใหม่:</string>
+    <string name="connection_limit_firefox_step_raise">เพิ่มค่านี้ เช่น เป็น 1000:</string>
+    <string name="connection_limit_firefox_step_reload">กลับมาที่นี่แล้วโหลดหน้าใหม่</string>
+    <string name="connection_limit_other_fix">Amethyst สำหรับ Android และสำหรับคอมพิวเตอร์เชื่อมต่อกับรีเลย์ได้มากกว่านี้</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="other">%1$d รีเลย์กำลังรอคิวเชื่อมต่อ</item>
+    </plurals>
     <string name="relay_settings_board_relay">รีเลย์</string>
     <string name="relay_settings_board_hint">คลิกช่องเพื่อกำหนดหรือยกเลิกหน้าที่ของรีเลย์ ช่องที่มีกรอบคือค่าเริ่มต้นของแอป</string>
     <string name="assistant_card_sync_between">เฉพาะeventตั้งแต่ %1$s ถึง %2$s</string>
@@ -6248,6 +6277,19 @@
     <string name="git_repo_push_first_get_ngit">ดาวน์โหลด ngit</string>
     <string name="profile_tab_repos">ที่เก็บโค้ด</string>
     <string name="profile_tab_lists">รายการ</string>
+    <string name="profile_tab_more">เพิ่มเติม</string>
+    <string name="profile_stat_zapped">Zap แล้ว %1$s</string>
+    <string name="profile_followed_by_one">ติดตามโดย %1$s</string>
+    <string name="profile_followed_by_two">ติดตามโดย %1$s และ %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="other">ติดตามโดย %1$s, %2$s และอีก %3$d คนที่คุณติดตาม</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="other">ติดตามโดย %1$s และอีก %2$d คนที่คุณติดตาม</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="other">ติดตามโดย %1$d คนที่คุณติดตาม</item>
+    </plurals>
     <string name="draft">ฉบับร่าง</string>
     <string name="bounty_label">เงินรางวัล</string>
     <string name="add_follow_set_to_favorites">เพิ่มชุดติดตามในฟีดโปรด</string>
@@ -6352,8 +6394,8 @@
     <string name="emoji_list_not_loaded_description">รายการอีโมจิของคุณยังมาไม่ถึงจากรีเลย์ และการเพิ่มแพ็กตอนนี้อาจทับรายการเดิม ลองอีกครั้งเมื่อรีเลย์เชื่อมต่อแล้ว</string>
     <string name="mute_set_subscriptions_not_loaded_description">รายการสมัครรับของคุณยังมาไม่ถึงจากรีเลย์ และการเปลี่ยนตอนนี้อาจทับรายการเดิม ลองอีกครั้งเมื่อรีเลย์เชื่อมต่อแล้ว</string>
     <string name="emoji_from_pack">จาก %1$s</string>
-    <string name="emoji_pack_add">เพิ่มแพ็ก</string>
-    <string name="emoji_pack_added">เพิ่มแล้ว</string>
+    <string name="emoji_pack_add">ใช้แพ็ก</string>
+    <string name="emoji_pack_added">ใช้งานอยู่</string>
     <string name="search_emojis_header">อีโมจิ</string>
     <plurals name="search_emojis_show_all">
         <item quantity="other">แสดงอีโมจิทั้ง %1$d ตัว</item>
@@ -12739,7 +12781,6 @@
     <string name="composer_option_pow">Proof of work</string>
     <string name="zap_split_you">คุณ</string>
     <string name="zap_split_keep_share">เก็บส่วนแบ่งไว้เอง</string>
-    <string name="zap_split_keep_share_subtitle">ปิด: ทุก Zap จะไปยังคนในรายการ</string>
     <string name="zap_split_add_mentioned">เพิ่มทุกคนที่กล่าวถึงในข้อความ</string>
     <string name="zap_split_summary_empty">เพิ่มผู้รับ Zap</string>
     <string name="zap_split_summary_you">คุณ %1$s</string>

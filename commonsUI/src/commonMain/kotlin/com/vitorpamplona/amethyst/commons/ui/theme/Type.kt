@@ -88,4 +88,17 @@ val Font18SP = 18.sp
 
 val MarkdownTextStyle = TextStyle(lineHeight = 1.50.em)
 
+/**
+ * Body text of markdown read as a reply or a report (the coding-agent chat, git issues and pull
+ * requests): lines close enough (1.4) that a paragraph holds together, the room going between
+ * paragraphs instead ([CompactParagraphSpacing]). No added tracking: the system UI font is set
+ * tight at this size.
+ */
+val CompactMarkdownTextStyle = TextStyle(fontSize = 15.sp, lineHeight = 21.sp, letterSpacing = 0.sp)
+
+/** About three quarters of a [CompactMarkdownTextStyle] line: paragraphs read as blocks. */
+val CompactParagraphSpacing: TextUnit = 16.sp
+
+val CompactListItemSpacing: TextUnit = 4.sp
+
 val DefaultParagraphSpacing: TextUnit = 20.sp

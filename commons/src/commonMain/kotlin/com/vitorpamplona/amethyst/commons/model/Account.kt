@@ -113,7 +113,6 @@ import com.vitorpamplona.amethyst.commons.model.nip01UserMetadata.AccountOutboxR
 import com.vitorpamplona.amethyst.commons.model.nip01UserMetadata.NotificationInboxRelayState
 import com.vitorpamplona.amethyst.commons.model.nip01UserMetadata.UserMetadataState
 import com.vitorpamplona.amethyst.commons.model.nip02FollowLists.DeclaredFollowsPerOutboxRelay
-import com.vitorpamplona.amethyst.commons.model.nip02FollowLists.DeclaredFollowsPerUsingRelay
 import com.vitorpamplona.amethyst.commons.model.nip02FollowLists.FollowListOutboxOrProxyRelays
 import com.vitorpamplona.amethyst.commons.model.nip02FollowLists.FollowListReusedOutboxOrProxyRelays
 import com.vitorpamplona.amethyst.commons.model.nip02FollowLists.FollowsPerOutboxRelay
@@ -275,6 +274,7 @@ import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
 import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.logTime
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.amethyst.commons.viewmodels.FeedsKeptCurrent.Companion.onlyHidesMoreThan
 import com.vitorpamplona.amethyst.commons.viewmodels.ReplyMode
 import com.vitorpamplona.amethyst.commons.webBookmarks.actions.WebBookmarkTemplates
@@ -465,7 +465,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onSubscription
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -1318,7 +1317,6 @@ class Account(
 
     // keeps a cache of the declared outbox relays for each author
     val declaredFollowsPerOutboxRelay = DeclaredFollowsPerOutboxRelay(kind3FollowList, cache, scope).flow
-    val declaredFollowsPerUsingRelay = DeclaredFollowsPerUsingRelay(kind3FollowList, cache, scope).flow
 
     // keeps a cache of the outbox relays for each author
     val followsPerRelay = FollowsPerOutboxRelay(kind3FollowList, blockedRelayList, proxyRelayList, cache, scope).flow
@@ -4241,6 +4239,9 @@ class Account(
 
     suspend fun removeEmojiPack(emojiPack: Note) = editList(emoji) { emoji.removeEmojiPack(emojiPack) }
 
+    /** Publishes the emoji list with its packs in [orderedPackIds] order (`kind:pubkey:d` ids). */
+    suspend fun reorderEmojiPacks(orderedPackIds: List<String>) = editList(emoji) { emoji.reorderEmojiPacks(orderedPackIds) }
+
     /**
      * Adds [emojiPack] to the kind 10030 emoji list. Returns false, publishing nothing, when the
      * list is not on this device yet and no relay could say whether one exists: building on
@@ -5620,18 +5621,18 @@ class Account(
         // app — not just the hub screen — so the Messages tab renders each channel's community
         // chip, and per-community bans apply, as soon as a Control Plane folds. The revision now
         // bumps only on *structural* change (a fold / membership / rekey, never a plain message),
-        // so this fires rarely; sample() stays as a cheap coalescer for a burst of folds.
+        // so this fires rarely; sampleOnChange() stays as a cheap coalescer for a burst of folds.
         // The channel index is what every open Concord screen reads (canPost, the dissolved/banned/cut
         // notices), so it refreshes on its own collector. Sharing the loop below made it wait behind
         // the network-bound drains: a dissolution landing live left the composer up until a restart.
         scope.launch {
             @OptIn(kotlinx.coroutines.FlowPreview::class)
-            concordSessions.revision.sample(500).collect { refreshConcordChannelIndex() }
+            concordSessions.revision.sampleOnChange(500).collect { refreshConcordChannelIndex() }
         }
 
         scope.launch {
             @OptIn(kotlinx.coroutines.FlowPreview::class)
-            concordSessions.revision.sample(500).collect {
+            concordSessions.revision.sampleOnChange(500).collect {
                 // A revision also bumps when a base-rotation rekey lands; adopt ours if present.
                 runCatchingCancellable { concord.drainConcordRekeys() }.onFailure { Log.w("Concord", "rekey drain failed", it) }
                 // A promotion to staff delivers the Control Plane write key inside the Grant
@@ -5663,7 +5664,7 @@ class Account(
                 cache.live.newEventBundles
                     .filter { notes -> notes.any { it.event is DeletionRequestEvent || it.event is ConcordChatEditEvent } }
                     .map { },
-            ).sample(1000).collect {
+            ).sampleOnChange(1000).collect {
                 runCatching { concord.scheduleConcordPinDuties(scope) }.onFailure { Log.w("Concord", "pin duty scheduling failed", it) }
             }
         }
@@ -5706,6 +5707,7 @@ class Account(
                     ownedMuteSets.forceRefresh()
                     subscribedMuteSets.forceRefresh()
                     ownedEmojiPacks.forceRefresh()
+                    drss.forceRefresh()
                 }
             newBundles.collect { newNotes ->
                 logTime("Account ${userProfile().toBestDisplayName()} newEventBundle Update with ${newNotes.size} new notes") {
@@ -5726,7 +5728,19 @@ class Account(
         }
 
         scope.launch {
-            cache.live.deletedEventBundles.collect { deletedNotes ->
+            // As above, for a list deleted before this listened.
+            val deletedBundles =
+                cache.live.deletedEventBundles.onSubscription {
+                    followSets.forceRefresh()
+                    starterPacks.forceRefresh()
+                    bookmarkSets.forceRefresh()
+                    interestSets.forceRefresh()
+                    ownedMuteSets.forceRefresh()
+                    subscribedMuteSets.forceRefresh()
+                    ownedEmojiPacks.forceRefresh()
+                    drss.forceRefresh()
+                }
+            deletedBundles.collect { deletedNotes ->
                 logTime("Account ${userProfile().toBestDisplayName()} deletedEventBundle Update with ${deletedNotes.size} new notes") {
                     newNotesPreProcessor.runDeleted(deletedNotes)
                     followSets.deletedNotes(deletedNotes)

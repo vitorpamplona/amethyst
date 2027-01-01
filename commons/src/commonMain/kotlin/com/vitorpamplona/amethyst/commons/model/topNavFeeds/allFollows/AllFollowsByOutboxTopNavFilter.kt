@@ -106,6 +106,8 @@ class AllFollowsByOutboxTopNavFilter(
                         hashtags = hashtags,
                         geotags = geotags,
                         communities = perRelayCommunities[it],
+                        geotagScopes = geotagScopes,
+                        hashtagScopes = hashtagScopes,
                     )
                 },
             )
@@ -136,6 +138,8 @@ class AllFollowsByOutboxTopNavFilter(
                     hashtags = hashtags,
                     geotags = geotags,
                     communities = communitiesPerRelay[it],
+                    geotagScopes = geotagScopes,
+                    hashtagScopes = hashtagScopes,
                 )
             },
         )

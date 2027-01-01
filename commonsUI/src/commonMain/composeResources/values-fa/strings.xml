@@ -1745,6 +1745,20 @@
     <string name="my_emoji_list_title">فهرست ایموجی من</string>
     <string name="my_emoji_list_explainer">بسته‌های ایموجی که به انتخاب خود افزوده‌اید (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">هنوز هیچ بسته ایموجی‌ای به فهرست خود اضافه نکرده‌اید</string>
+    <string name="emoji_packs_in_use">در حال استفاده</string>
+    <string name="emoji_packs_in_use_explainer">آماده در انتخابگر ایموجی و هنگام تایپ :</string>
+    <string name="emoji_packs_not_in_use">بدون استفاده</string>
+    <string name="emoji_packs_not_in_use_explainer">بسته\u200cهای شما و بسته\u200cهایی که همین حالا خاموش کردید</string>
+    <string name="emoji_individual_title">ایموجی\u200cهای تکی</string>
+    <string name="emoji_individual_explainer">ذخیره\u200cشده در فهرست ایموجی شما</string>
+    <string name="reaction_choices_more">ایموجی\u200cهای بیشتر</string>
+    <string name="emoji_pack_use">استفاده</string>
+    <string name="emoji_pack_yours">مال شما</string>
+    <string name="emoji_packs_discover">کشف کنید</string>
+    <string name="emoji_packs_discover_explainer">یک بسته اضافه کنید تا به بسته\u200cهای شما در بالا بپیوندد</string>
+    <string name="emoji_packs_discover_empty">هیچ بسته\u200cای پیدا نشد</string>
+    <string name="emoji_packs_search_hint">جستجو با نام، سازنده یا کد کوتاه</string>
+    <string name="emoji_packs_search_relays">جستجوی «%1$s» در رله\u200cها</string>
     <string name="my_emoji_list_by_author">توسط %1$s</string>
     <string name="add_emoji_fab">افزودن ایموجی</string>
     <string name="emoji_add_dialog_title">افزودن ایموجی سفارشی</string>
@@ -4671,6 +4685,22 @@
         <item quantity="other">%1$d از %2$d رله</item>
     </plurals>
     <string name="relay_settings_connected_explainer">علاوه بر فهرست\u200Cهای خودتان، برنامه به رله\u200Cهایی وصل می\u200Cشود که افراد دنبال\u200Cشده شما در آن\u200Cها پست می\u200Cگذارند.</string>
+    <string name="connection_limit_brave_title">Brave Shields رله\u200Cهای شما را محدود می\u200Cکند</string>
+    <string name="connection_limit_browser_title">مرورگر شما رله\u200Cهایتان را محدود می\u200Cکند</string>
+    <string name="connection_limit_effect">ممکن است برخی پست\u200Cها دیر برسند یا دیده نشوند.</string>
+    <string name="connection_limit_how_to_fix">روش رفع مشکل</string>
+    <string name="connection_limit_brave_step_lion">روی شیر نارنجی در نوار نشانی کلیک کنید.</string>
+    <string name="connection_limit_brave_step_options">«گزینه\u200Cهای پیشرفته» را باز کنید.</string>
+    <string name="connection_limit_brave_step_fingerprinting">«مسدود کردن تشخیص اثر انگشت» را خاموش کنید.</string>
+    <string name="connection_limit_brave_note">صفحه خودبه\u200Cخود دوباره بارگیری می\u200Cشود. مسدودسازی تبلیغات روشن می\u200Cماند.</string>
+    <string name="connection_limit_firefox_step_open">این صفحه را در زبانه\u200Cای جدید باز کنید:</string>
+    <string name="connection_limit_firefox_step_raise">این تنظیم را بیشتر کنید، مثلاً تا 1000:</string>
+    <string name="connection_limit_firefox_step_reload">به اینجا برگردید و صفحه را دوباره بارگیری کنید.</string>
+    <string name="connection_limit_other_fix">Amethyst برای Android و برای رایانه\u200Cهای دسکتاپ می\u200Cتواند به رله\u200Cهای بیشتری وصل شود.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d رله در انتظار نوبت خود برای اتصال است.</item>
+        <item quantity="other">%1$d رله در انتظار نوبت خود برای اتصال هستند.</item>
+    </plurals>
     <string name="relay_settings_board_relay">رله</string>
     <string name="relay_settings_board_hint">برای سپردن کاری به یک رله یا گرفتن آن، روی یک خانه کلیک کنید. خانه\u200Cهای کادردار پیش\u200Cفرض\u200Cهای برنامه هستند.</string>
     <string name="assistant_card_sync_between">فقط رویدادهای %1$s تا %2$s</string>
@@ -6436,6 +6466,22 @@
     <string name="git_repo_push_first_get_ngit">دریافت ngit</string>
     <string name="profile_tab_repos">مخزن\u200Cها</string>
     <string name="profile_tab_lists">فهرست\u200Cها</string>
+    <string name="profile_tab_more">بیشتر</string>
+    <string name="profile_stat_zapped">%1$s زپ</string>
+    <string name="profile_followed_by_one">دنبال‌شده توسط %1$s</string>
+    <string name="profile_followed_by_two">دنبال‌شده توسط %1$s و %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">دنبال‌شده توسط %1$s، %2$s و %3$d نفر دیگر که دنبال می‌کنید</item>
+        <item quantity="other">دنبال‌شده توسط %1$s، %2$s و %3$d نفر دیگر که دنبال می‌کنید</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">دنبال‌شده توسط %1$s و %2$d نفر دیگر که دنبال می‌کنید</item>
+        <item quantity="other">دنبال‌شده توسط %1$s و %2$d نفر دیگر که دنبال می‌کنید</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">دنبال‌شده توسط %1$d نفر که دنبال می‌کنید</item>
+        <item quantity="other">دنبال‌شده توسط %1$d نفر که دنبال می‌کنید</item>
+    </plurals>
     <string name="draft">پیش\u200Cنویس</string>
     <string name="bounty_label">جایزه</string>
     <string name="add_follow_set_to_favorites">افزودن مجموعهٔ دنبال\u200Cکردن به فیدهای دلخواه</string>
@@ -6543,8 +6589,8 @@
     <string name="emoji_list_not_loaded_description">فهرست ایموجی شما هنوز از رله\u200Cهایتان نرسیده و افزودن بسته در این لحظه ممکن است جایگزین آن شود. پس از اتصال رله\u200Cها دوباره تلاش کنید.</string>
     <string name="mute_set_subscriptions_not_loaded_description">اشتراک\u200Cهای شما هنوز از رله\u200Cهایتان نرسیده و تغییر آن\u200Cها در این لحظه ممکن است جایگزینشان شود. پس از اتصال رله\u200Cها دوباره تلاش کنید.</string>
     <string name="emoji_from_pack">از %1$s</string>
-    <string name="emoji_pack_add">افزودن بسته</string>
-    <string name="emoji_pack_added">افزوده شد</string>
+    <string name="emoji_pack_add">استفاده از بسته</string>
+    <string name="emoji_pack_added">در حال استفاده</string>
     <string name="search_emojis_header">ایموجی\u200Cها</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">نمایش %1$d ایموجی</item>
@@ -13270,7 +13316,6 @@
     <string name="composer_option_pow">اثبات کار</string>
     <string name="zap_split_you">شما</string>
     <string name="zap_split_keep_share">سهمی برای خودتان نگه دارید</string>
-    <string name="zap_split_keep_share_subtitle">خاموش: هر زپ به افراد فهرست شده می رسد</string>
     <string name="zap_split_add_mentioned">افزودن همه افراد نام برده در متن</string>
     <string name="zap_split_summary_empty">مشخص کنید زپ ها به چه کسی برسد</string>
     <string name="zap_split_summary_you">شما %1$s</string>

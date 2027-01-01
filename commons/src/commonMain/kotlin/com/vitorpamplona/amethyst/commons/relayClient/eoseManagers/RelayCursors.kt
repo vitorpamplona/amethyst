@@ -77,16 +77,29 @@ data class FilterShape(
             other.tagsAll == tagsAll &&
             other.search == search
 
+    /** The sets made for one batch of filters, by list. */
+    internal class Sets {
+        private val byList = HashMap<List<*>, Set<*>>()
+
+        @Suppress("UNCHECKED_CAST")
+        fun <T> of(list: List<T>): Set<T> = byList.getOrPut(list) { list.toSet() } as Set<T>
+    }
+
     companion object {
-        fun of(filter: Filter) =
-            FilterShape(
-                ids = filter.ids?.toSet(),
-                authors = filter.authors?.toSet(),
-                kinds = filter.kinds?.toSet(),
-                tags = filter.tags?.mapValues { it.value.toSet() },
-                tagsAll = filter.tagsAll?.mapValues { it.value.toSet() },
-                search = filter.search,
-            )
+        fun of(filter: Filter) = of(filter, null)
+
+        /** [of], for many filters built together: those that share a list share its set, through [sets]. */
+        internal fun of(
+            filter: Filter,
+            sets: Sets?,
+        ) = FilterShape(
+            ids = filter.ids?.toSet(),
+            authors = filter.authors?.let { sets?.of(it) ?: it.toSet() },
+            kinds = filter.kinds?.let { sets?.of(it) ?: it.toSet() },
+            tags = filter.tags?.mapValues { (_, values) -> sets?.of(values) ?: values.toSet() },
+            tagsAll = filter.tagsAll?.mapValues { it.value.toSet() },
+            search = filter.search,
+        )
 
         /** [inner] restricts at least as much as [outer]: a null [outer] restricts nothing. */
         private fun <T> within(
@@ -229,6 +242,12 @@ class RelayCursors {
         }
 
     fun isEmpty(): Boolean = lock.withLock { byRelay.isEmpty() }
+
+    /** Whether [source] has a time for [relay]: without one, [plan] asks for everything from scratch. */
+    fun hasAny(
+        relay: NormalizedRelayUrl,
+        source: CursorSource,
+    ): Boolean = lock.withLock { byRelay.containsKey(Slot(relay, source)) }
 
     /** Every relay [source] has a time for, with that time. */
     fun sinceByRelay(source: CursorSource): Map<NormalizedRelayUrl, Long> =

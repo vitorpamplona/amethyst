@@ -25,6 +25,7 @@ import com.vitorpamplona.agents.TranscriptEntry
 import com.vitorpamplona.claudecode.session.ClaudeSessionStore
 import org.junit.Assume.assumeTrue
 import java.io.File
+import java.lang.management.ManagementFactory
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -261,6 +262,103 @@ class ClaudeSessionStoreTest {
     }
 
     @Test
+    fun anIndexSharedWithAnotherConfigFolderIsNotRewrittenOnEveryLook() {
+        // One launch with CLAUDE_CONFIG_DIR set, the next without: the same index file for both.
+        val index = File(config, "index/sessions.json")
+        val other = File(config, "other")
+        for (folder in listOf(config, other)) {
+            val project = File(folder, "projects/-big").apply { mkdirs() }
+            val padding = """{"type":"progress","text":"${"x".repeat(1_000)}"}""" + "\n"
+            File(project, "${Fixtures.SESSION_WRITE.dropLast(1)}0.jsonl").writeText(Fixtures.text("session-write-resumed.jsonl") + padding.repeat(6_000))
+        }
+        ClaudeSessionStore(config, index).listSessions()
+        val store = ClaudeSessionStore(other, index)
+        store.listSessions()
+        assertTrue(index.readText().contains("/other/projects/"))
+        assertTrue(index.readText().contains("/projects/-work/"), "the first folder keeps its head start")
+
+        assertTrue(index.setLastModified(1_000_000))
+        store.listSessions()
+        assertEquals(1_000_000, index.lastModified())
+    }
+
+    @Test
+    fun anIndexGivesTheSameListAndReadsOnlyWhatChanged() {
+        val index = File(config, "index/sessions.json")
+        val project = File(config, "projects/-work")
+        val id = "44444444-2222-3333-4444-555555555555"
+        val file = File(project, "$id.jsonl")
+        // Enough to be worth indexing.
+        val filler = """{"type":"progress","data":"${"x".repeat(5 * 1024 * 1024)}"}"""
+        file.writeText("""{"type":"user","uuid":"u1","parentUuid":null,"cwd":"/work","message":{"role":"user","content":"first question"}}""" + "\n" + filler + "\n")
+        val first = ClaudeSessionStore(config, index).listSessions()
+        assertEquals(store.listSessions(), first)
+        assertTrue(index.isFile)
+
+        // The next run answers from the index: the same bytes count, so a change it can't see goes unseen.
+        val modified = file.lastModified()
+        file.writeText(file.readText().replace("first question", "other question".take(14)))
+        file.setLastModified(modified)
+        assertEquals("first question", ClaudeSessionStore(config, index).session(id)?.title)
+
+        // What was added since is read, on top of what the index had.
+        file.appendText("""{"type":"ai-title","aiTitle":"Named"}""" + "\n" + """{"type":"last-prompt","lastPrompt":"half""")
+        val grown = ClaudeSessionStore(config, index).session(id)!!
+        assertEquals("Named", grown.title)
+        assertEquals("first question", grown.firstPrompt)
+        assertNull(grown.lastPrompt)
+
+        // Another file under the same name is read from its start.
+        file.writeText("""{"type":"user","uuid":"u1","parentUuid":null,"cwd":"/else","message":{"role":"user","content":"${"y".repeat(200)}"}}""" + "\n")
+        assertEquals("/else", ClaudeSessionStore(config, index).session(id)?.cwd)
+
+        // A deleted session leaves the index too.
+        assertTrue(ClaudeSessionStore(config, index).delete(id))
+        assertFalse(index.readText().contains("first question"))
+        assertEquals(store.listSessions(), ClaudeSessionStore(config, index).listSessions())
+
+        // A session the CLI deleted leaves it on the next look.
+        assertTrue(File(project, "${Fixtures.SESSION_RENAMED}.jsonl").delete())
+        ClaudeSessionStore(config, index).listSessions()
+        assertFalse(index.readText().contains(Fixtures.SESSION_RENAMED))
+
+        // One that can't be read is no index.
+        index.writeText("{")
+        assertEquals(store.listSessions(), ClaudeSessionStore(config, index).listSessions())
+    }
+
+    /** Opt-in: `AMETHYST_SESSIONS_BENCH=1`. The first look of a launch at a 600 MB history. */
+    @Test
+    fun benchmarkFirstLook() {
+        if (System.getenv("AMETHYST_SESSIONS_BENCH") != "1") return
+        val project = File(config, "projects/-work")
+        val index = File(config, "sessions.json")
+        repeat(150) { n ->
+            val id = "55555555-2222-3333-4444-%012d".format(n)
+            File(project, "$id.jsonl").bufferedWriter().use { out ->
+                repeat(400) { m ->
+                    val type = if (m % 2 == 0) "user" else "assistant"
+                    val text = "some output of a tool, line after line. ".repeat(250)
+                    out.write("""{"parentUuid":null,"isSidechain":false,"type":"$type","message":{"role":"$type","content":"$text"},"uuid":"$n-$m","timestamp":"2026-01-01T00:00:00Z","cwd":"/work","gitBranch":"main"}""" + "\n")
+                }
+            }
+        }
+        val os = ManagementFactory.getOperatingSystemMXBean() as com.sun.management.OperatingSystemMXBean
+
+        fun look(name: String) {
+            val before = os.processCpuTime
+            val start = System.nanoTime()
+            val found = ClaudeSessionStore(config, index).listSessions().size
+            println("first look $name: $found sessions, ${(os.processCpuTime - before) / 1_000_000} ms CPU, ${(System.nanoTime() - start) / 1_000_000} ms")
+        }
+        repeat(3) {
+            index.delete()
+            look("reading every file")
+        }
+        repeat(3) { look("with an index") }
+    }
+
+    @Test
     fun sessionsUnderALinkedProjectsFolderAreListed() {
         // A container's whole projects folder, linked in as one "project": its sessions sit a level down.
         val config = Files.createTempDirectory("linked-config").toFile()
@@ -280,5 +378,18 @@ class ClaudeSessionStoreTest {
             config.deleteRecursively()
             other.deleteRecursively()
         }
+    }
+
+    @Test
+    fun whatAKilledRunWasWritingIsDeleted() {
+        val index = File(config, "index/sessions.json")
+        index.parentFile.mkdirs()
+        val abandoned = File(index.parentFile, "sessions.json123.part").apply { writeText("prompts") }
+        assertTrue(abandoned.setLastModified(1_000_000))
+        val beingWritten = File(index.parentFile, "sessions.json456.part").apply { writeText("prompts") }
+
+        ClaudeSessionStore(config, index).listSessions()
+        assertFalse(abandoned.exists())
+        assertTrue(beingWritten.exists())
     }
 }

@@ -121,6 +121,9 @@ private const val PLAY_SETTLE_MS = 250L
 /** How long a card is the video in view before it may start Chromium (chromiumMayStart). */
 private const val CHROMIUM_START_SETTLE_MS = 800L
 
+/** How much longer it may take to learn the video's codec: a slow server mustn't hold Chromium back. */
+private const val CHROMIUM_CODEC_WAIT_MS = 3_000L
+
 /**
  * Whether a card whose video the native engine can't play may open it in Chromium now.
  *
@@ -131,11 +134,15 @@ private const val CHROMIUM_START_SETTLE_MS = 800L
  * unless Chromium already runs, or the view was opened to watch this video ([inView] null), a card
  * starts it only once it has been the video in view for [CHROMIUM_START_SETTLE_MS]: the user has
  * stopped on it, and its poster shows until then.
+ *
+ * Before that it reads [url]'s codec from the file's index, for up to [CHROMIUM_CODEC_WAIT_MS]:
+ * H.264, most of a feed, is one Chromium can't play ([ChromiumVideoRoute.isUndecodable]).
  */
 @Composable
 private fun chromiumMayStart(
     engine: DesktopCefEngine,
     inView: State<Boolean>?,
+    url: String,
 ): Boolean {
     val running = engine.state.collectAsState().value is DesktopCefEngine.State.Ready
     var settled by remember(engine) { mutableStateOf(false) }
@@ -143,6 +150,7 @@ private fun chromiumMayStart(
         LaunchedEffect(inView.value) {
             if (inView.value) {
                 delay(CHROMIUM_START_SETTLE_MS)
+                withTimeoutOrNull(CHROMIUM_CODEC_WAIT_MS) { ChromiumVideoRoute.checkCodec(url) }
                 settled = true
             }
         }
@@ -492,8 +500,8 @@ fun DesktopVideoPlayer(
                 // What the native engine can't decode (WebM on macOS) may still play in Chromium.
                 if (retryNatively) {
                     VideoPoster(poster, thumbnail, Modifier.fillMaxSize()) { posterFailed = true }
-                } else if (chromium != null && !chromiumFailed && !errorReason.startsWith(NETWORK_ERROR) && ChromiumMediaSession.canTry(url)) {
-                    if (chromiumMayStart(chromium, inView)) {
+                } else if (chromium != null && !chromiumFailed && !errorReason.startsWith(NETWORK_ERROR) && ChromiumMediaSession.canTry(url) && !ChromiumVideoRoute.isUndecodable(url)) {
+                    if (chromiumMayStart(chromium, inView, url)) {
                         ChromiumVideoPane(
                             chromium,
                             url,

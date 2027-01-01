@@ -3172,6 +3172,20 @@
     <string name="my_emoji_list_title">Min emoji-lista</string>
     <string name="my_emoji_list_explainer">Emoji-paket som du har lagt till i ditt urval (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Du har inte lagt till några emoji-paket i din lista ännu</string>
+    <string name="emoji_packs_in_use">Används</string>
+    <string name="emoji_packs_in_use_explainer">Redo i emojiväljaren och när du skriver :</string>
+    <string name="emoji_packs_not_in_use">Används inte</string>
+    <string name="emoji_packs_not_in_use_explainer">Dina paket och paket du nyss stängde av</string>
+    <string name="emoji_individual_title">Enskilda emojier</string>
+    <string name="emoji_individual_explainer">Sparade i din emojilista</string>
+    <string name="reaction_choices_more">Fler emojier</string>
+    <string name="emoji_pack_use">Använd</string>
+    <string name="emoji_pack_yours">Ditt</string>
+    <string name="emoji_packs_discover">Upptäck</string>
+    <string name="emoji_packs_discover_explainer">Lägg till ett paket så hamnar det bland dina ovanför</string>
+    <string name="emoji_packs_discover_empty">Inga paket matchar</string>
+    <string name="emoji_packs_search_hint">Sök på namn, skapare eller kortkod</string>
+    <string name="emoji_packs_search_relays">Sök efter “%1$s” på reläer</string>
     <string name="my_emoji_list_by_author">av %1$s</string>
     <string name="add_emoji_fab">Lägg till emoji</string>
     <string name="emoji_add_dialog_title">Lägg till anpassad emoji</string>
@@ -9700,8 +9714,8 @@
     <string name="emoji_list_not_loaded_title">Emoji-listan har inte laddats än</string>
     <string name="emoji_list_not_loaded_description">Din emoji-lista har inte kommit från dina reläer än, och om du lägger till ett paket nu kan den ersättas. Försök igen när dina reläer har anslutit.</string>
     <string name="emoji_from_pack">Från %1$s</string>
-    <string name="emoji_pack_add">Lägg till paket</string>
-    <string name="emoji_pack_added">Tillagt</string>
+    <string name="emoji_pack_add">Använd paket</string>
+    <string name="emoji_pack_added">Används</string>
     <string name="search_emojis_header">Emojier</string>
     <string name="app_notification_conversation_for_account">%1$s · %2$s</string>
     <string name="award_badge_action">Dela ut</string>
@@ -10227,6 +10241,22 @@
     <string name="llama_garden_all_models">Alla modelltorrenter</string>
     <string name="language_system_default">Systemstandard</string>
     <string name="profile_tab_lists">Listor</string>
+    <string name="profile_tab_more">Mer</string>
+    <string name="profile_stat_zapped">%1$s zappade</string>
+    <string name="profile_followed_by_one">Följs av %1$s</string>
+    <string name="profile_followed_by_two">Följs av %1$s och %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Följs av %1$s, %2$s och %3$d annan du följer</item>
+        <item quantity="other">Följs av %1$s, %2$s och %3$d andra du följer</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Följs av %1$s och %2$d annan du följer</item>
+        <item quantity="other">Följs av %1$s och %2$d andra du följer</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Följs av %1$d person du följer</item>
+        <item quantity="other">Följs av %1$d personer du följer</item>
+    </plurals>
     <plurals name="audience_count_with_private">
         <item quantity="one">%1$d · %2$d privat</item>
         <item quantity="other">%1$d · %2$d privata</item>
@@ -13065,6 +13095,22 @@
         <item quantity="other">%1$d av %2$d reläer</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Utöver dina egna listor ansluter appen till reläerna där personer du följer publicerar inlägg.</string>
+    <string name="connection_limit_brave_title">Brave Shields begränsar dina reläer</string>
+    <string name="connection_limit_browser_title">Din webbläsare begränsar dina reläer</string>
+    <string name="connection_limit_effect">Vissa inlägg kan bli försenade eller saknas.</string>
+    <string name="connection_limit_how_to_fix">Så löser du det</string>
+    <string name="connection_limit_brave_step_lion">Klicka på det orange lejonet i adressfältet.</string>
+    <string name="connection_limit_brave_step_options">Öppna ”Avancerade alternativ”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Stäng av ”Blockera fingeravtryck”.</string>
+    <string name="connection_limit_brave_note">Sidan laddas om av sig själv. Annonsblockeringen förblir på.</string>
+    <string name="connection_limit_firefox_step_open">Öppna den här sidan i en ny flik:</string>
+    <string name="connection_limit_firefox_step_raise">Höj den här inställningen, till exempel till 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Kom tillbaka hit och ladda om sidan.</string>
+    <string name="connection_limit_other_fix">Amethyst för Android och för datorer kan ansluta till fler reläer.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relä väntar på sin tur att ansluta.</item>
+        <item quantity="other">%1$d reläer väntar på sin tur att ansluta.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relä</string>
     <string name="relay_settings_board_hint">Klicka på en cell för att ge ett relä en uppgift eller ta bort den. Celler med kantlinje är appens standardval.</string>
     <string name="assistant_card_sync_between">Bara händelser från %1$s till %2$s</string>
@@ -13270,7 +13316,6 @@
     <string name="composer_option_pow">Bevis på arbete</string>
     <string name="zap_split_you">Du</string>
     <string name="zap_split_keep_share">Behåll en andel själv</string>
-    <string name="zap_split_keep_share_subtitle">Av: varje zap går till personerna i listan</string>
     <string name="zap_split_add_mentioned">Lägg till alla som nämns i texten</string>
     <string name="zap_split_summary_empty">Lägg till vem zaps går till</string>
     <string name="zap_split_summary_you">Du %1$s</string>

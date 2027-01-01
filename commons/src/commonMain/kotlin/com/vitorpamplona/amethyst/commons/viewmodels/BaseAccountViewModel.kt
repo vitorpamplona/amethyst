@@ -353,6 +353,9 @@ open class BaseAccountViewModel(
     /** See [AccountCrawler.crawlClient]. The caller must `close()` it. */
     fun buildCrawlClient(): INostrClient = crawler.crawlClient()
 
+    /** See [AccountCrawler.relaysAtOnce]. */
+    fun crawlRelaysAtOnce(most: Int): Int = crawler.relaysAtOnce(most)
+
     /** Relay Sync: the account's own, shared with every other view model of it. */
     val eventSync = AccountEventSyncs.of(account, host)
 
@@ -369,6 +372,7 @@ open class BaseAccountViewModel(
             relayStats = host.relayStats,
             relayHealth = host.relayHealth,
             eventSync = eventSync,
+            relaysAtOnce = crawler::relaysAtOnce,
         )
     }
 
@@ -1636,6 +1640,8 @@ open class BaseAccountViewModel(
     }
 
     fun removeEmojiPack(emojiPack: Note) = launchPending(InList(ListKind.EMOJI_PACK, emojiPack.idHex), false) { account.removeEmojiPack(emojiPack) }
+
+    fun reorderEmojiPacks(orderedPackIds: List<String>) = launchSigner { account.reorderEmojiPacks(orderedPackIds) }
 
     fun addEmojiPack(emojiPack: Note) =
         launchPendingChecked(InList(ListKind.EMOJI_PACK, emojiPack.idHex), true) {

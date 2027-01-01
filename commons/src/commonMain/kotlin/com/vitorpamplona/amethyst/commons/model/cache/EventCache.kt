@@ -44,6 +44,7 @@ import com.vitorpamplona.amethyst.commons.model.buzz.BuzzPresenceState
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzTypingState
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzWorkspaceStates
+import com.vitorpamplona.amethyst.commons.model.cache.IndexedHints.Role
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordChannel
 import com.vitorpamplona.amethyst.commons.model.emphChat.EphemeralChatChannel
 import com.vitorpamplona.amethyst.commons.model.geohashChat.GeohashChatChannel
@@ -74,6 +75,7 @@ import com.vitorpamplona.amethyst.commons.service.nwc.NwcPaymentTracker
 import com.vitorpamplona.amethyst.commons.service.zaps.ZapReceiptCheck
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.buzz.aeEngrams.EngramEvent
 import com.vitorpamplona.quartz.buzz.agentProfiles.AgentProfileEvent
@@ -522,6 +524,7 @@ import com.vitorpamplona.quartz.nip90Dvms.userDiscoveryResponse.DvmUserDiscovery
 import com.vitorpamplona.quartz.nip94FileMetadata.FileMetadataEvent
 import com.vitorpamplona.quartz.nip96FileStorage.config.FileServersEvent
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
+import com.vitorpamplona.quartz.nip99Classifieds.InactiveClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.review.ProductReviewEvent
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.ShippingOptionEvent
@@ -624,8 +627,9 @@ open class EventCache :
 
     val antiSpam = AntiSpamFilter { appHost }
 
-    val users = LargeSoftCache<HexKey, User>()
-    val notes = LargeSoftCache<HexKey, Note>()
+    // Read by key several times per arriving event, and otherwise walked whole.
+    val users = LargeSoftCache<HexKey, User>(sorted = false)
+    val notes = LargeSoftCache<HexKey, Note>(sorted = false)
     val addressables = LargeSoftCache<Address, AddressableNote>()
 
     val chatroomList = LargeCache<HexKey, ChatroomList>()
@@ -690,6 +694,7 @@ open class EventCache :
     // Hints come from other people's events and feed the relays we dial for them, so a stranger's
     // `ws://192.168.1.10` hint is never indexed.
     override val relayHints = HintIndexer { it.isDialableFromOthers() }
+    private val indexedHints = IndexedHints()
 
     /**
      * Cashu mint URL directory, populated passively as
@@ -903,9 +908,13 @@ open class EventCache :
      * wrote them. Holds no note or event, so the matches stay as collectable as the cache leaves
      * them; prefer it whenever the authors are all the caller reads. A profile's followers are
      * thousands of follow lists of up to thousands of tags each, and listing them filled the heap
-     * (#5032). The [filter] must have no limit.
+     * (#5032). The [filter] must have no limit. With [sampleMs], at most one set per that long is
+     * built while matches stream in.
      */
-    fun observeAuthors(filter: Filter): Flow<Set<HexKey>> =
+    fun observeAuthors(
+        filter: Filter,
+        sampleMs: Long? = null,
+    ): Flow<Set<HexKey>> =
         callbackFlow {
             val authors =
                 AuthorSetMatchingFilter(filter, this@EventCache::filter) {
@@ -919,6 +928,7 @@ open class EventCache :
             }
         }.buffer(CoroutineChannel.CONFLATED)
             .flowOn(observerScanContext)
+            .let { if (sampleMs != null) it.sampleOnChange(sampleMs) else it }
             // After the conflation: only the maps a collector takes become sets, not one per insert.
             .map { it.values.toSet() }
 
@@ -1040,6 +1050,8 @@ open class EventCache :
     }
 
     override fun getOrCreateUser(pubkey: HexKey): User {
+        // A cached key was valid when it was added.
+        users.get(pubkey)?.let { return it }
         require(isValidHex(key = pubkey)) { "$pubkey is not a valid hex" }
         // Pass `this` as the UserContext — User now resolves each pinned
         // addressable note (kind:10002 / 10050 / 10019) lazily on first
@@ -1220,6 +1232,8 @@ open class EventCache :
     }
 
     override fun getOrCreateNote(hex: String): Note {
+        // A cached key was valid when it was added.
+        notes.get(hex)?.let { return it }
         require(isValidHex(hex)) { "$hex is not a valid hex" }
 
         return notes.getOrCreate(hex) {
@@ -4281,8 +4295,12 @@ open class EventCache :
         }
 
         if (relay != null) {
+            // Once per relay: each further subscription the event matches has the relay send it
+            // again, and indexing it costs ten hashes per event, address and key it links.
             note.event?.let { consumedEvent ->
-                addIncomingRelayAsHintToAllRelatedEvents(consumedEvent, relay)
+                if (indexedHints.add(Role.ARRIVED, consumedEvent.id, relay)) {
+                    addIncomingRelayAsHintToAllRelatedEvents(consumedEvent, relay)
+                }
             }
         }
 
@@ -4293,6 +4311,8 @@ open class EventCache :
         event: Event,
         relay: NormalizedRelayUrl,
     ) {
+        // Each add hashes the id ten times, and a popular note or person is linked by hundreds of
+        // events from the same relay: those already indexed for it are skipped.
         relayHints.addEvent(event.id, relay)
         if (event is AddressableEvent) {
             relayHints.addAddress(event.addressTag(), relay)
@@ -4300,17 +4320,17 @@ open class EventCache :
 
         if (event is EventHintProvider) {
             event.linkedEventIds().forEach {
-                relayHints.addEvent(it, relay)
+                if (indexedHints.add(Role.EVENT, it, relay)) relayHints.addEvent(it, relay)
             }
         }
         if (event is AddressHintProvider) {
             event.linkedAddressIds().forEach {
-                relayHints.addAddress(it, relay)
+                if (indexedHints.add(Role.ADDRESS, it, relay)) relayHints.addAddress(it, relay)
             }
         }
         if (event is PubKeyHintProvider) {
             event.linkedPubKeys().forEach {
-                relayHints.addKey(it, relay)
+                if (indexedHints.add(Role.KEY, it, relay)) relayHints.addKey(it, relay)
             }
         }
     }
@@ -4371,6 +4391,12 @@ open class EventCache :
             }
         }
     }
+
+    /**
+     * What the log may say of an event: all of a public one, only the kind of an unsigned one. That
+     * is a rumor out of a gift wrap (a message, an Open Markets order with its address and phone).
+     */
+    private fun Event.forLog() = if (sig.isEmpty()) "a private rumor of kind $kind" else toJson()
 
     @Suppress("DEPRECATION")
     private fun justConsumeInnerInner(
@@ -4862,6 +4888,7 @@ open class EventCache :
                 is DmRelayListEvent,
                 is Bolt12OfferListEvent,
                 is ClassifiedsEvent,
+                is InactiveClassifiedsEvent,
                 // Open Markets. Shopstr's carts and escrow records on 30405/30406 split off as
                 // UnrecognizedKind3040xEvent and stay unconsumed, so their ciphertext is never drawn.
                 is ProductCollectionEvent,
@@ -5285,13 +5312,13 @@ open class EventCache :
                         // news, so no warning.
                         Log.d("EventCache") { "Kind ${event.kind} is handled outside the cache; not stored" }.let { false }
                     } else {
-                        Log.w("Event Not Supported") { "From ${relay?.url}: ${event.toJson()}" }.let { false }
+                        Log.w("Event Not Supported") { "From ${relay?.url}: ${event.forLog()}" }.let { false }
                     }
                 }
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            Log.w("LocalCache", "Cannot consume ${event.toJson()} from ${relay?.url}", e)
+            Log.w("LocalCache", "Cannot consume ${event.forLog()} from ${relay?.url}", e)
             false
         }
 

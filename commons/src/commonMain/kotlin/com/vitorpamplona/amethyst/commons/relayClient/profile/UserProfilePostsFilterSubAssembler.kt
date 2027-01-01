@@ -36,7 +36,16 @@ class UserProfilePostsFilterSubAssembler(
     override fun updateFilter(
         key: UserProfileQueryState,
         since: SincePerRelayMap?,
-    ): List<RelayBasedFilter> = filterUserProfilePosts(cache, user(key), since)
+    ): List<RelayBasedFilter> =
+        allKeys().let { keys ->
+            if (keys.anyFor(key.user) { it.loadPosts }) {
+                filterUserProfilePosts(cache, user(key), since)
+            } else if (keys.anyFor(key.user) { it.loadApps }) {
+                filterUserProfilePosts(cache, user(key), since, appsOnly = true)
+            } else {
+                emptyList()
+            }
+        }
 
     override fun user(key: UserProfileQueryState) = key.user
 

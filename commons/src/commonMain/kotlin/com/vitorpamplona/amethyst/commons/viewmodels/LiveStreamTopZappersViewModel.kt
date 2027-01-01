@@ -40,6 +40,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -76,16 +77,20 @@ class LiveStreamTopZappersViewModel(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            // Seed from the channel cache.
-            mutex.withLock {
-                channel.notes.forEach { _, note ->
-                    ZapContribution.of(note)?.let { streamContributions[it.receiptId] = it }
+            // Seed from the channel cache once listening for arrivals: they are not replayed, so a zap
+            // landing between the two would be missed.
+            val changes =
+                channel.changesFlow().onSubscription {
+                    mutex.withLock {
+                        channel.notes.forEach { _, note ->
+                            ZapContribution.of(note)?.let { streamContributions[it.receiptId] = it }
+                        }
+                    }
+                    publish()
                 }
-            }
-            publish()
 
             // Keep in sync with subsequent arrivals.
-            channel.changesFlow().collect { change ->
+            changes.collect { change ->
                 val mutated = applyChannelChange(change)
                 if (mutated) publish()
             }

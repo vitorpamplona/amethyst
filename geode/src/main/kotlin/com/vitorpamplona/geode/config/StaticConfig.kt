@@ -595,8 +595,8 @@ data class StaticConfig(
             "[membership].request_window_seconds must be > 0 (got ${membership.request_window_seconds})"
         }
         if (personal.enabled) {
-            require(decodePublicKeyAsHexOrNull(personal.owner!!) != null) { "[personal].owner must be a hex pubkey or npub, got ${personal.owner}" }
-            require(personal.trust_provider == null || decodePublicKeyAsHexOrNull(personal.trust_provider) != null) {
+            require(isPublicKey(personal.owner!!)) { "[personal].owner must be a hex pubkey or npub, got ${personal.owner}" }
+            require(personal.trust_provider == null || isPublicKey(personal.trust_provider)) {
                 "[personal].trust_provider must be a hex pubkey or npub, got ${personal.trust_provider}"
             }
             require((personal.trust_provider == null) == (personal.trust_relay == null)) { "[personal].trust_provider and trust_relay go together" }
@@ -617,15 +617,25 @@ data class StaticConfig(
     companion object {
         private val SYNCHRONOUS_MODES = listOf("OFF", "NORMAL", "FULL")
 
+        /** The decoder takes any hex, even none: a key is 32 bytes of it. */
+        private fun isPublicKey(key: String): Boolean = decodePublicKeyAsHexOrNull(key)?.length == 64
+
         private val mapper =
             tomlMapper {
                 // `supported_nips = [1, 11, "FE"]`: numbered NIPs are integers, hex-named ones strings.
                 decoder { it: TomlValue.Integer -> it.value.toString() }
             }
 
-        fun fromToml(toml: String): StaticConfig = mapper.decode<StaticConfig>(toml)
+        fun fromToml(toml: String): StaticConfig = mapper.decode<StaticConfig>(toml).withoutBlankTrust()
 
-        fun fromFile(file: File): StaticConfig = mapper.decode<StaticConfig>(file.toPath())
+        fun fromFile(file: File): StaticConfig = mapper.decode<StaticConfig>(file.toPath()).withoutBlankTrust()
+
+        /**
+         * A host that fills the file in from a form writes `trust_provider = ""` for a field left
+         * empty: that is no provider, and its relay, which the form may prefill, goes unused. A
+         * blank `owner` stays, so [validate] refuses it instead of starting an open relay.
+         */
+        private fun StaticConfig.withoutBlankTrust(): StaticConfig = if (personal.trust_provider?.isBlank() == true) copy(personal = personal.copy(trust_provider = null, trust_relay = null)) else this
 
         /**
          * URL the relay advertises in NIP-11 and NIP-42 challenges:

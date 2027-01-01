@@ -42,7 +42,6 @@ import com.vitorpamplona.amethyst.commons.service.georelay.GeohashRelays
 import com.vitorpamplona.amethyst.commons.service.lnurl.HttpLnurlEndpointResolver
 import com.vitorpamplona.amethyst.commons.tor.AccountsTorStateConnector
 import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
-import com.vitorpamplona.amethyst.commons.tor.SignerRelayRouting
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.RelayOfflineTracker
 import com.vitorpamplona.quartz.nip01Core.relay.client.stats.RelayStats
 import com.vitorpamplona.quartz.nip03Timestamp.BitcoinExplorerUrls
@@ -151,7 +150,7 @@ class AppGraph(
 
     /** Every feed's and screen's relay subscriptions. */
     val sources: RelaySubscriptionsCoordinator =
-        RelaySubscriptionsCoordinator(cache, client, authCoordinator.receiver, failureTracker, scope)
+        RelaySubscriptionsCoordinator(cache, client, authCoordinator.receiver, failureTracker, scope, platform::canDialRelay)
 
     /** Relay NOTIFY payment prompts, each routed to the account whose AUTH the relay refused. */
     val notifyCoordinator = NotifyCoordinator(client) { pubkey -> accountsCache.loadedAccount(pubkey) }
@@ -180,8 +179,6 @@ class AppGraph(
     val remoteSignerAuthPrompts = RemoteSignerAuthPrompts()
 
     private val moneyOpRelays: MoneyOpRelayRouting get() = platform.torRelayState ?: MoneyOpRelayRouting.None
-
-    private val signerRelayRouting: SignerRelayRouting get() = platform.torRelayState ?: SignerRelayRouting.None
 
     private val accountsCacheLazy =
         lazy {
@@ -239,7 +236,7 @@ class AppGraph(
                 scope = scope,
                 hooks = platform.sessionHooks,
                 remoteSignerMetadata = platform.remoteSignerMetadata,
-                signerRelayRouting = signerRelayRouting,
+                signerRelayRouting = platform.signerRelayRouting,
                 remoteSignerAuthPrompts = remoteSignerAuthPrompts,
                 localSignerPort = platform.localSignerPort,
                 clientKeyAuth = authCoordinator,

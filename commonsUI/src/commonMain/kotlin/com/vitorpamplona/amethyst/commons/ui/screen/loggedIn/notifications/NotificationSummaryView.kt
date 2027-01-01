@@ -52,7 +52,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.patrykandpatrick.vico.compose.common.ProvideVicoTheme
 import com.vitorpamplona.amethyst.commons.notifications.NotificationSummaryPeriod
 import com.vitorpamplona.amethyst.commons.notifications.NotificationSummaryState
@@ -71,6 +70,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.note.UserReactionsRow
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.notifications.chart.ShowChart
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.notifications.chart.toChartModel
+import com.vitorpamplona.amethyst.commons.ui.state.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.chartStyle
 import org.jetbrains.compose.resources.StringResource
@@ -204,7 +204,7 @@ fun SummaryBar(
 
 @Composable
 private fun ObserveAndShowChart(state: NotificationSummaryState) {
-    val chartData by state.chartData.collectAsStateWithLifecycle()
+    val chartData by state.chart.collectAsStateWithLifecycle(state.chartData.value)
 
     chartData?.let {
         val chartModel = remember(it) { it.toChartModel(state) }

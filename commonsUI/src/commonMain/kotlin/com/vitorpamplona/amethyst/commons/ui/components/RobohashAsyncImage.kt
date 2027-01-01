@@ -35,7 +35,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.DefaultAlpha
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
@@ -46,9 +45,8 @@ import coil3.request.ImageRequest
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.icons.symbols.rememberMaterialSymbolPainter
 import com.vitorpamplona.amethyst.commons.richtext.isAnimatedMediaUrl
-import com.vitorpamplona.amethyst.commons.robohash.CachedRobohash
+import com.vitorpamplona.amethyst.commons.robohash.rememberRobohashPainter
 import com.vitorpamplona.amethyst.commons.service.http.LocalBlossomCacheHeaders
-import com.vitorpamplona.amethyst.commons.ui.theme.isLight
 import com.vitorpamplona.amethyst.commons.ui.theme.onBackgroundColorFilter
 import coil3.Image as CoilImage
 
@@ -72,7 +70,7 @@ fun RobohashAsyncImage(
 ) {
     if (loadRobohash) {
         Image(
-            imageVector = CachedRobohash.get(robot, MaterialTheme.colorScheme.isLight),
+            painter = rememberRobohashPainter(robot),
             contentDescription = contentDescription,
             modifier = modifier,
         )
@@ -116,9 +114,7 @@ fun RobohashFallbackAsyncImage(
     } else if (model != null && loadProfilePicture) {
         val fallbackPainter =
             if (loadRobohash) {
-                rememberVectorPainter(
-                    image = CachedRobohash.get(robot, MaterialTheme.colorScheme.isLight),
-                )
+                rememberRobohashPainter(robot)
             } else {
                 forwardingPainter(
                     painter = rememberMaterialSymbolPainter(MaterialSymbols.Face),
@@ -161,7 +157,7 @@ fun RobohashFallbackAsyncImage(
     } else {
         if (loadRobohash) {
             Image(
-                imageVector = CachedRobohash.get(robot, MaterialTheme.colorScheme.isLight),
+                painter = rememberRobohashPainter(robot),
                 contentDescription = contentDescription,
                 modifier = modifier,
                 alignment = alignment,
@@ -193,7 +189,7 @@ fun GifProfilePicture(
 ) {
     val fallbackPainter =
         if (loadRobohash) {
-            rememberVectorPainter(image = CachedRobohash.get(userHex, MaterialTheme.colorScheme.isLight))
+            rememberRobohashPainter(userHex)
         } else {
             forwardingPainter(
                 painter = rememberMaterialSymbolPainter(MaterialSymbols.Face),

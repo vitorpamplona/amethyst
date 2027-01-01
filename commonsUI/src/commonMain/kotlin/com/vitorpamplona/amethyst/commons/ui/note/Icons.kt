@@ -386,13 +386,14 @@ fun SearchIcon(
     )
 }
 
+/** The profile's "say this name aloud" glyph: a speaker, since it plays no media. */
 @Composable
-fun PlayIcon(
+fun SpeakNameIcon(
     modifier: Modifier,
     tint: Color,
 ) {
     Icon(
-        symbol = MaterialSymbols.PlayCircle,
+        symbol = MaterialSymbols.AutoMirrored.VolumeUp,
         contentDescription = stringRes(id = Res.string.accessibility_play_username),
         modifier = modifier,
         tint = tint,

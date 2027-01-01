@@ -28,14 +28,13 @@ import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.PerUserEoseMa
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHolder
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.client.subscriptions.Subscription
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 
 class FollowingPublicChatSubAssembler(
@@ -64,13 +63,12 @@ class FollowingPublicChatSubAssembler(
 
     val userJobMap = mutableMapOf<User, List<Job>>()
 
-    @OptIn(FlowPreview::class)
     override fun newSub(key: ChatroomListState): Subscription {
         userJobMap[key.account.userProfile()]?.forEach { it.cancel() }
         userJobMap[key.account.userProfile()] =
             listOf(
                 key.account.scope.launch(Dispatchers.IO) {
-                    key.account.publicChatList.flowSet.sample(500).collectLatest {
+                    key.account.publicChatList.flowSet.sampleOnChange(500).collectLatest {
                         invalidateFilters()
                     }
                 },

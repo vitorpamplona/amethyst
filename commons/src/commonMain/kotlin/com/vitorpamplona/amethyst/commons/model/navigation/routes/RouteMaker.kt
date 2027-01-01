@@ -53,6 +53,7 @@ import com.vitorpamplona.quartz.nip28PublicChat.message.ChannelMessageEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.nip29RelayGroups.groupId
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupChatContent
+import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
@@ -219,6 +220,11 @@ fun routeForInner(
     when (noteEvent) {
         is JesterEvent -> {
             Route.ChessGame(noteEvent.gameId() ?: noteEvent.id)
+        }
+
+        // A pack opens its own page, which leads to its replies, rather than the generic thread.
+        is EmojiPackEvent -> {
+            Route.EmojiPackView(noteEvent.dTag(), noteEvent.pubKey)
         }
 
         is AppDefinitionEvent -> {

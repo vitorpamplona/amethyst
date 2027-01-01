@@ -27,10 +27,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -40,6 +43,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -78,6 +82,7 @@ import com.vitorpamplona.amethyst.commons.resources.emoji_copy_shortcode
 import com.vitorpamplona.amethyst.commons.resources.emoji_from_pack
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_add
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_added
+import com.vitorpamplona.amethyst.commons.resources.emoji_pack_use
 import com.vitorpamplona.amethyst.commons.resources.kind_emoji_packs
 import com.vitorpamplona.amethyst.commons.resources.my_emoji_list_by_author
 import com.vitorpamplona.amethyst.commons.resources.remove_from_emoji_list
@@ -160,6 +165,36 @@ fun EmojiPackInListToggle(
                 modifier = Modifier.size(18.dp),
                 tint = content,
             )
+        }
+    }
+}
+
+/**
+ * The pack's one action for a reader: "Use" puts it in their emoji list, and "In use" (tapped
+ * again) takes it out. The same words as the Emoji Packs screen, so a pack reads the same
+ * wherever it shows up.
+ */
+@Composable
+fun EmojiPackUseButton(
+    packNote: Note,
+    accountViewModel: AccountViewModel,
+    modifier: Modifier = Modifier,
+) {
+    EmojiPackInMyList(packNote, accountViewModel) { inList ->
+        val onClick = { toggleEmojiPack(packNote, inList, accountViewModel) }
+        val padding = PaddingValues(start = 12.dp, end = 16.dp)
+        if (inList) {
+            OutlinedButton(onClick = onClick, modifier = modifier.height(36.dp), contentPadding = padding) {
+                Icon(MaterialSymbols.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringRes(Res.string.emoji_pack_added))
+            }
+        } else {
+            FilledTonalButton(onClick = onClick, modifier = modifier.height(36.dp), contentPadding = padding) {
+                Icon(MaterialSymbols.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringRes(Res.string.emoji_pack_use))
+            }
         }
     }
 }

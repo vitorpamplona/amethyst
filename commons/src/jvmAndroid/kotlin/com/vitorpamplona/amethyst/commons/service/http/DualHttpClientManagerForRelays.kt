@@ -39,6 +39,12 @@ class DualHttpClientManagerForRelays(
     scope: CoroutineScope,
     dns: SurgeDns,
     onionCache: OnionLocationCache,
+    /**
+     * The user chose to go on without Tor (`TorManager.sessionBypass`): with no Tor port, the relays
+     * that would go through Tor then go direct. Without that choice they never do: they keep a proxy
+     * nothing listens on, and fail instead of leaking.
+     */
+    private val sessionBypass: StateFlow<Boolean>,
     // See [OkHttpClientFactoryForRelays]; null on Android.
     dispatcherExecutor: ExecutorService? = null,
 ) : IHttpClientManager {
@@ -49,14 +55,20 @@ class DualHttpClientManagerForRelays(
     private val proxiedClients = LatestClient<Pair<Int?, Boolean?>> { (port, mobile) -> factory.buildHttpClient(port, mobile) }
     private val directClients = LatestClient<Boolean?> { mobile -> factory.buildHttpClient(mobile) }
 
-    private fun currentProxiedClient() = proxiedClients.get(proxyPortProvider.value to isMobileDataProvider.value)
+    private fun torRouteClient(
+        port: Int?,
+        mobile: Boolean?,
+        bypass: Boolean,
+    ) = if (port == null && bypass) directClients.get(mobile) else proxiedClients.get(port to mobile)
+
+    private fun currentProxiedClient() = torRouteClient(proxyPortProvider.value, isMobileDataProvider.value, sessionBypass.value)
 
     private fun currentDirectClient() = directClients.get(isMobileDataProvider.value)
 
     /** Emits when the proxied route changes, for whatever must reconnect on it. */
     val defaultHttpClient: StateFlow<OkHttpClient> =
-        combine(proxyPortProvider, isMobileDataProvider) { proxy, mobile ->
-            proxiedClients.get(proxy to mobile)
+        combine(proxyPortProvider, isMobileDataProvider, sessionBypass) { proxy, mobile, bypass ->
+            torRouteClient(proxy, mobile, bypass)
         }.stateIn(
             scope,
             SharingStarted.WhileSubscribed(1000),

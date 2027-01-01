@@ -23,12 +23,15 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.url
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.rememberSharedMediaResolver
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.CommentPostViewModel
 import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.GenericCommentPostScreen
+import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.rememberInlineCommentComposer
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip73ExternalIds.urls.UrlId
@@ -78,4 +81,25 @@ fun UrlPostScreen(
     }
 
     GenericCommentPostScreen(postViewModel, accountViewModel, nav)
+}
+
+/**
+ * The link's inline composer: a comment to the URL (NIP-22), as its button posts. Null for a link
+ * that can't be a comment's scope, which nothing could be posted to.
+ */
+@Composable
+fun rememberInlineUrlComposer(
+    url: String,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+): (@Composable () -> Unit)? {
+    val scope = remember(url) { UrlId.toScopeOrNull(url) } ?: return null
+    return rememberInlineCommentComposer(
+        key = "inlineUrlComposer:$url",
+        scopeKey = scope,
+        accountViewModel = accountViewModel,
+        nav = nav,
+        scopeTo = { it.newPostFor(UrlId(scope)) },
+        fullComposer = { message, draft -> Route.UrlPost(url, message = message, draft = draft) },
+    )
 }

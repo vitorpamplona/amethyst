@@ -26,12 +26,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.icons.symbols.rememberMaterialSymbolPainter
-import com.vitorpamplona.amethyst.commons.robohash.CachedRobohash
-import com.vitorpamplona.amethyst.commons.ui.theme.isLight
+import com.vitorpamplona.amethyst.commons.robohash.rememberRobohashPainter
 
 /**
  * Displays a robohash image based on a seed string (typically a public key).
@@ -51,7 +49,7 @@ fun RobohashImage(
 ) {
     if (loadRobohash) {
         Image(
-            imageVector = CachedRobohash.get(robot, MaterialTheme.colorScheme.isLight),
+            painter = rememberRobohashPainter(robot),
             contentDescription = contentDescription,
             modifier = modifier,
         )
@@ -80,7 +78,7 @@ fun RobohashImage(
 ) {
     if (loadRobohash) {
         Image(
-            painter = rememberVectorPainter(CachedRobohash.get(robot, MaterialTheme.colorScheme.isLight)),
+            painter = rememberRobohashPainter(robot),
             contentDescription = contentDescription,
             modifier = modifier,
             alignment = alignment,

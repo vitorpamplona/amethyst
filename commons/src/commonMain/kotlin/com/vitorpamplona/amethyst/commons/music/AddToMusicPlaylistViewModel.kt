@@ -34,6 +34,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.AddressSerializer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -92,8 +93,8 @@ class AddToMusicPlaylistViewModel : ViewModel() {
         liveScanJob?.cancel()
         liveScanJob =
             viewModelScope.launch(Dispatchers.IO) {
-                rescan()
-                LocalCache.live.newEventBundles.collect { bundle ->
+                // Once listening: a playlist that lands between a first scan and the subscription would be missed.
+                LocalCache.live.newEventBundles.onSubscription { rescan() }.collect { bundle ->
                     if (bundle.any { it.event?.kind == MusicPlaylistEvent.KIND }) {
                         rescan()
                     }

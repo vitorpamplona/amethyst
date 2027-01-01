@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.audio.VoicePreset
 import com.vitorpamplona.amethyst.commons.audio.canDisguiseVoice
 import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDismissal
+import com.vitorpamplona.amethyst.commons.relayClient.connectionlimit.ConnectionLimit
 import com.vitorpamplona.amethyst.commons.relays.eventsync.FileCopyCheckpoints
 import com.vitorpamplona.amethyst.commons.relays.health.RelayHealthStore
 import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
@@ -73,6 +74,12 @@ class WebAccountViewModelHost(
     override val relayHealth: RelayHealthStore get() = modules.graph.relayLatencyMonitor.store
 
     override fun relaySyncCheckpoints(pubKey: HexKey) = FileCopyCheckpoints.ofAccount(modules.filesPath, pubKey)
+
+    override val connectionLimit: StateFlow<ConnectionLimit?> get() = modules.connectionLimit.limit
+
+    override val connectionLimitNoticeDismissed: StateFlow<Boolean> get() = modules.connectionLimit.noticeDismissed
+
+    override fun dismissConnectionLimitNotice() = modules.connectionLimit.dismissNotice()
 
     override val websocketBuilder: WebsocketBuilder get() = modules.websocketBuilder
 

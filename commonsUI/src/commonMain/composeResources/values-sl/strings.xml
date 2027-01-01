@@ -3288,6 +3288,20 @@
     <string name="my_emoji_list_title">Moj seznam emojijev</string>
     <string name="my_emoji_list_explainer">Paketi emojijev v vašem izboru (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Na svoj seznam še niste dodali nobenega paketa emojijev</string>
+    <string name="emoji_packs_in_use">V uporabi</string>
+    <string name="emoji_packs_in_use_explainer">Na voljo v izbirniku emojijev in ko vtipkate :</string>
+    <string name="emoji_packs_not_in_use">Niso v uporabi</string>
+    <string name="emoji_packs_not_in_use_explainer">Vaši paketi in paketi, ki ste jih pravkar izklopili</string>
+    <string name="emoji_individual_title">Posamezni emojiji</string>
+    <string name="emoji_individual_explainer">Shranjeni na vašem seznamu emojijev</string>
+    <string name="reaction_choices_more">Več emojijev</string>
+    <string name="emoji_pack_use">Uporabi</string>
+    <string name="emoji_pack_yours">Vaš</string>
+    <string name="emoji_packs_discover">Odkrijte</string>
+    <string name="emoji_packs_discover_explainer">Dodajte paket in pridružil se bo vašim zgoraj</string>
+    <string name="emoji_packs_discover_empty">Noben paket se ne ujema</string>
+    <string name="emoji_packs_search_hint">Iščite po imenu, avtorju ali kratki kodi</string>
+    <string name="emoji_packs_search_relays">Išči “%1$s” na relejih</string>
     <string name="my_emoji_list_by_author">od %1$s</string>
     <string name="add_emoji_fab">Dodaj emoji</string>
     <string name="emoji_add_dialog_title">Dodaj emoji po meri</string>
@@ -9535,8 +9549,8 @@
     <string name="emoji_list_not_loaded_title">Seznam emojijev še ni naložen</string>
     <string name="emoji_list_not_loaded_description">Tvoj seznam emojijev še ni prispel s tvojih relejev, dodajanje paketa zdaj pa bi ga lahko nadomestilo. Poskusi znova, ko se releji povežejo.</string>
     <string name="emoji_from_pack">Iz paketa %1$s</string>
-    <string name="emoji_pack_add">Dodaj paket</string>
-    <string name="emoji_pack_added">Dodano</string>
+    <string name="emoji_pack_add">Uporabi paket</string>
+    <string name="emoji_pack_added">V uporabi</string>
     <string name="search_emojis_header">Emojiji</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">Prikaži %1$d emoji</item>
@@ -12817,6 +12831,24 @@
         <item quantity="other">%1$d od %2$d relejev</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Poleg relejev s tvojih seznamov se aplikacija poveže tudi z releji, na katerih objavljajo ljudje, ki jim slediš.</string>
+    <string name="connection_limit_brave_title">Brave Shields omejuje tvoje releje</string>
+    <string name="connection_limit_browser_title">Tvoj brskalnik omejuje tvoje releje</string>
+    <string name="connection_limit_effect">Nekatere objave lahko zamujajo ali manjkajo.</string>
+    <string name="connection_limit_how_to_fix">Kako to popraviti</string>
+    <string name="connection_limit_brave_step_lion">Klikni oranžnega leva v naslovni vrstici.</string>
+    <string name="connection_limit_brave_step_options">Odpri »Napredne nastavitve«.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Izklopi »Prstni odtisi blokov«.</string>
+    <string name="connection_limit_brave_note">Stran se naloži znova sama. Blokiranje oglasov ostane vklopljeno.</string>
+    <string name="connection_limit_firefox_step_open">Odpri to stran v novem zavihku:</string>
+    <string name="connection_limit_firefox_step_raise">Povečaj to nastavitev, na primer na 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Vrni se sem in znova naloži stran.</string>
+    <string name="connection_limit_other_fix">Amethyst za Android in za namizne računalnike se lahko poveže z več releji.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d rele čaka, da pride na vrsto za povezavo.</item>
+        <item quantity="two">%1$d releja čakata, da prideta na vrsto za povezavo.</item>
+        <item quantity="few">%1$d releji čakajo, da pridejo na vrsto za povezavo.</item>
+        <item quantity="other">%1$d relejev čaka, da pridejo na vrsto za povezavo.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Rele</string>
     <string name="relay_settings_board_hint">Klikni celico, da releju dodeliš nalogo ali mu jo odvzameš. Obrobljene celice so privzete nastavitve aplikacije.</string>
     <string name="assistant_card_sync_between">Samo dogodki od %1$s do %2$s</string>
@@ -12987,6 +13019,28 @@
         <item quantity="other">Uveljavljeno kot %1$d commitov</item>
     </plurals>
     <string name="profile_tab_lists">Seznami</string>
+    <string name="profile_tab_more">Več</string>
+    <string name="profile_stat_zapped">%1$s zapov</string>
+    <string name="profile_followed_by_one">Sledi %1$s</string>
+    <string name="profile_followed_by_two">Sledita %1$s in %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Sledijo %1$s, %2$s in še %3$d oseba, ki ji sledite</item>
+        <item quantity="two">Sledijo %1$s, %2$s in še %3$d osebi, ki jima sledite</item>
+        <item quantity="few">Sledijo %1$s, %2$s in še %3$d osebe, ki jim sledite</item>
+        <item quantity="other">Sledijo %1$s, %2$s in še %3$d oseb, ki jim sledite</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Sledita %1$s in še %2$d oseba, ki ji sledite</item>
+        <item quantity="two">Sledijo %1$s in še %2$d osebi, ki jima sledite</item>
+        <item quantity="few">Sledijo %1$s in še %2$d osebe, ki jim sledite</item>
+        <item quantity="other">Sledijo %1$s in še %2$d oseb, ki jim sledite</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Sledi %1$d oseba, ki ji sledite</item>
+        <item quantity="two">Sledita %1$d osebi, ki jima sledite</item>
+        <item quantity="few">Sledijo %1$d osebe, ki jim sledite</item>
+        <item quantity="other">Sledi %1$d oseb, ki jim sledite</item>
+    </plurals>
     <string name="local_network_permission_title">Dovoliš dostop do lokalnega omrežja?</string>
     <string name="local_network_permission_message">%1$s je v tvojem lokalnem omrežju. Android blokira povezavo, dokler Amethystu ne dovoliš dostopa do naprav v tvojem omrežju.</string>
     <string name="local_network_permission_allow">Dovoli</string>
@@ -14332,7 +14386,6 @@
     <string name="composer_option_pow">Dokaz o delu</string>
     <string name="zap_split_you">Ti</string>
     <string name="zap_split_keep_share">Obdrži delež zase</string>
-    <string name="zap_split_keep_share_subtitle">Izklopljeno: vsak zap gre navedenim osebam</string>
     <string name="zap_split_add_mentioned">Dodaj vse, omenjene v besedilu</string>
     <string name="zap_split_summary_empty">Dodaj, komu gredo zapi</string>
     <string name="zap_split_summary_you">Ti %1$s</string>

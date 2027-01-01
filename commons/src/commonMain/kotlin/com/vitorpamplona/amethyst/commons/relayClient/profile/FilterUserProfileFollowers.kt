@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 
@@ -53,3 +54,42 @@ fun filterUserProfileFollowers(
         )
     }
 }
+
+/**
+ * The follow lists of [authors] that name [user]: who among them follows this profile. Bounded by
+ * [authors], unlike [filterUserProfileFollowers], which asks for every follower's list.
+ */
+fun filterUserProfileKnownFollowers(
+    cache: ICacheProvider,
+    user: User,
+    authors: Set<HexKey>,
+    since: SincePerRelayMap?,
+): List<RelayBasedFilter> {
+    if (authors.isEmpty()) return emptyList()
+
+    val relays =
+        user.inboxRelays()?.ifEmpty { null }
+            ?: user.allUsedRelaysOrNull()
+            ?: cache.relayHints.hintsForKey(user.pubkeyHex)
+
+    // Relays refuse filters past a few hundred values, and an account can follow thousands.
+    val chunks = authors.sorted().chunked(KNOWN_FOLLOWERS_PER_FILTER)
+    return relays.flatMap { relay ->
+        chunks.map { chunk ->
+            RelayBasedFilter(
+                relay = relay,
+                filter =
+                    ExplainedFilter(
+                        purpose = SubPurpose.USER_PROFILE,
+                        kinds = UserProfileFollowersKinds,
+                        authors = chunk,
+                        tags = mapOf("p" to listOf(user.pubkeyHex)),
+                        since = since?.get(relay)?.time,
+                    ),
+            )
+        }
+    }
+}
+
+/** Matches what the app's other author lists send per filter (`MAX_FILTER_VALUES`). */
+private const val KNOWN_FOLLOWERS_PER_FILTER = 500

@@ -108,6 +108,7 @@ import com.vitorpamplona.amethyst.commons.resources.emoji_group_people_body
 import com.vitorpamplona.amethyst.commons.resources.emoji_group_smileys_emotion
 import com.vitorpamplona.amethyst.commons.resources.emoji_group_symbols
 import com.vitorpamplona.amethyst.commons.resources.emoji_group_travel_places
+import com.vitorpamplona.amethyst.commons.resources.emoji_individual_title
 import com.vitorpamplona.amethyst.commons.resources.emoji_picker_close
 import com.vitorpamplona.amethyst.commons.resources.emoji_picker_favorites
 import com.vitorpamplona.amethyst.commons.resources.emoji_picker_open
@@ -133,6 +134,7 @@ import com.vitorpamplona.amethyst.commons.unicodeEmoji.UnicodeEmoji
 import com.vitorpamplona.amethyst.commons.unicodeEmoji.UnicodeEmojiCatalog
 import com.vitorpamplona.amethyst.commons.unicodeEmoji.UnicodeEmojiGroup
 import com.vitorpamplona.amethyst.commons.unicodeEmoji.typedEmoji
+import com.vitorpamplona.quartz.nip30CustomEmoji.selection.EmojiListEvent
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -475,9 +477,10 @@ private fun rememberSections(
     everyPackEmoji: Boolean,
 ): List<PaletteSection> {
     val favoritesLabel = stringRes(Res.string.emoji_picker_favorites)
+    val individualLabel = stringRes(Res.string.emoji_individual_title)
     val groupLabels = catalog.groups.map { it.label() }
 
-    return remember(catalog, favorites, packs, shortcodes, everyPackEmoji, favoritesLabel, groupLabels) {
+    return remember(catalog, favorites, packs, shortcodes, everyPackEmoji, favoritesLabel, individualLabel, groupLabels) {
         // A note carries one emoji tag per shortcode, and the first pack using a code wins it, so
         // a later pack's emoji under a taken code would post the other image: leave it out.
         val imageOf = shortcodes.associate { it.code to it.link }
@@ -498,7 +501,9 @@ private fun rememberSections(
             packs.forEach { pack ->
                 val postable = if (everyPackEmoji) pack.emojis.distinctBy { it.link } else pack.emojis.filter { imageOf[it.code] == it.link }
                 if (postable.isEmpty()) return@forEach
-                val title = pack.title?.ifBlank { null } ?: postable.first().code
+                // The emoji list's own emojis come as a group with the list's address and no title.
+                val isLoose = pack.address.startsWith("${EmojiListEvent.KIND}:")
+                val title = if (isLoose) individualLabel else pack.title?.ifBlank { null } ?: postable.first().code
                 add(PaletteSection("pack:${pack.address}", title, SectionIcon.Pack(pack.image ?: postable.first().link), postable.map { PaletteItem.Custom(it) }))
             }
         }

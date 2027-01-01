@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.amethyst.commons.wot.sortedByFollowsThenTrust
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +38,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
 import kotlin.reflect.KClass
 
@@ -53,12 +53,11 @@ class UserProfileFollowsUserFeedViewModel(
         return LocalCache.load(nonHiddenFollows).sortedByFollowsThenTrust(account, then = compareBy { it.pubkeyHex })
     }
 
-    @OptIn(kotlinx.coroutines.FlowPreview::class)
     val followsFlow: StateFlow<List<User>> =
         contactList
             .flow()
             .metadata.stateFlow
-            .sample(200)
+            .sampleOnChange(200)
             .map { noteState ->
                 (noteState.note.event as? ContactListEvent)?.convertNonHiddenToUsers() ?: emptyList()
             }.onStart {

@@ -1791,6 +1791,20 @@
     <string name="my_emoji_list_title">Мой список эмодзи</string>
     <string name="my_emoji_list_explainer">Наборы эмодзи, добавленные в вашу подборку (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Вы ещё не добавили ни одного набора эмодзи в свой список</string>
+    <string name="emoji_packs_in_use">Используются</string>
+    <string name="emoji_packs_in_use_explainer">Доступны в выборе эмодзи и при вводе :</string>
+    <string name="emoji_packs_not_in_use">Не используются</string>
+    <string name="emoji_packs_not_in_use_explainer">Ваши наборы и наборы, которые вы только что отключили</string>
+    <string name="emoji_individual_title">Отдельные эмодзи</string>
+    <string name="emoji_individual_explainer">Сохранены в вашем списке эмодзи</string>
+    <string name="reaction_choices_more">Ещё эмодзи</string>
+    <string name="emoji_pack_use">Использовать</string>
+    <string name="emoji_pack_yours">Ваш</string>
+    <string name="emoji_packs_discover">Обзор</string>
+    <string name="emoji_packs_discover_explainer">Добавьте набор, и он появится среди ваших выше</string>
+    <string name="emoji_packs_discover_empty">Подходящих наборов нет</string>
+    <string name="emoji_packs_search_hint">Поиск по названию, автору или шорткоду</string>
+    <string name="emoji_packs_search_relays">Искать «%1$s» на релеях</string>
     <string name="my_emoji_list_by_author">от %1$s</string>
     <string name="add_emoji_fab">Добавить эмодзи</string>
     <string name="emoji_add_dialog_title">Добавить пользовательский эмодзи</string>
@@ -4927,8 +4941,8 @@
     <string name="emoji_list_not_loaded_title">Список эмодзи ещё не загружен</string>
     <string name="emoji_list_not_loaded_description">Ваш список эмодзи ещё не пришёл с relay, и добавление набора сейчас может его заменить. Попробуйте снова, когда relay подключатся.</string>
     <string name="emoji_from_pack">Из %1$s</string>
-    <string name="emoji_pack_add">Добавить набор</string>
-    <string name="emoji_pack_added">Добавлено</string>
+    <string name="emoji_pack_add">Использовать набор</string>
+    <string name="emoji_pack_added">Используются</string>
     <string name="search_emojis_header">Эмодзи</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">Показать %1$d эмодзи</item>
@@ -12817,6 +12831,24 @@
         <item quantity="other">%1$d из %2$d relay</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Кроме relay из ваших списков, приложение подключается к тем, где публикуются люди из ваших подписок.</string>
+    <string name="connection_limit_brave_title">Brave Shields ограничивает ваши relay</string>
+    <string name="connection_limit_browser_title">Ваш браузер ограничивает ваши relay</string>
+    <string name="connection_limit_effect">Некоторые публикации могут появляться с опозданием или не появляться вовсе.</string>
+    <string name="connection_limit_how_to_fix">Как исправить</string>
+    <string name="connection_limit_brave_step_lion">Нажмите на оранжевого льва в адресной строке.</string>
+    <string name="connection_limit_brave_step_options">Откройте «Дополнительные параметры».</string>
+    <string name="connection_limit_brave_step_fingerprinting">Отключите «Блокировать цифровые отпечатки».</string>
+    <string name="connection_limit_brave_note">Страница перезагрузится сама. Блокировка рекламы останется включённой.</string>
+    <string name="connection_limit_firefox_step_open">Откройте эту страницу в новой вкладке:</string>
+    <string name="connection_limit_firefox_step_raise">Увеличьте этот параметр, например до 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Вернитесь сюда и перезагрузите страницу.</string>
+    <string name="connection_limit_other_fix">Amethyst для Android и для компьютеров может подключаться к большему числу relay.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay ожидает своей очереди на подключение.</item>
+        <item quantity="few">%1$d relay ожидают своей очереди на подключение.</item>
+        <item quantity="many">%1$d relay ожидают своей очереди на подключение.</item>
+        <item quantity="other">%1$d relay ожидают своей очереди на подключение.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Нажмите на ячейку, чтобы назначить relay задачу или снять её. Ячейки с рамкой — настройки приложения по умолчанию.</string>
     <string name="assistant_card_sync_between">Только события с %1$s по %2$s</string>
@@ -12987,6 +13019,28 @@
         <item quantity="other">Применено %1$d коммита</item>
     </plurals>
     <string name="profile_tab_lists">Списки</string>
+    <string name="profile_tab_more">Ещё</string>
+    <string name="profile_stat_zapped">%1$s в запах</string>
+    <string name="profile_followed_by_one">Подписан(а) %1$s</string>
+    <string name="profile_followed_by_two">Подписаны %1$s и %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Подписаны %1$s, %2$s и ещё %3$d ваш контакт</item>
+        <item quantity="few">Подписаны %1$s, %2$s и ещё %3$d ваших контакта</item>
+        <item quantity="many">Подписаны %1$s, %2$s и ещё %3$d ваших контактов</item>
+        <item quantity="other">Подписаны %1$s, %2$s и ещё %3$d ваших контакта</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Подписаны %1$s и ещё %2$d ваш контакт</item>
+        <item quantity="few">Подписаны %1$s и ещё %2$d ваших контакта</item>
+        <item quantity="many">Подписаны %1$s и ещё %2$d ваших контактов</item>
+        <item quantity="other">Подписаны %1$s и ещё %2$d ваших контакта</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Подписан %1$d ваш контакт</item>
+        <item quantity="few">Подписаны %1$d ваших контакта</item>
+        <item quantity="many">Подписаны %1$d ваших контактов</item>
+        <item quantity="other">Подписаны %1$d ваших контакта</item>
+    </plurals>
     <string name="local_network_permission_title">Разрешить доступ к локальной сети?</string>
     <string name="local_network_permission_message">%1$s находится в вашей локальной сети. Android блокирует соединение, пока вы не разрешите Amethyst обращаться к устройствам в вашей сети.</string>
     <string name="local_network_permission_allow">Разрешить</string>
@@ -14332,7 +14386,6 @@
     <string name="composer_option_pow">Доказательство работы</string>
     <string name="zap_split_you">Вы</string>
     <string name="zap_split_keep_share">Оставить долю себе</string>
-    <string name="zap_split_keep_share_subtitle">Выкл.: каждый зап уходит указанным людям</string>
     <string name="zap_split_add_mentioned">Добавить всех упомянутых в тексте</string>
     <string name="zap_split_summary_empty">Добавьте, кому пойдут запы</string>
     <string name="zap_split_summary_you">Вы %1$s</string>

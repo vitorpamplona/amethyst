@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.ui.note.types
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -33,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitActivityTarget
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCoverNoteHeader
 import com.vitorpamplona.amethyst.commons.richtext.TextRendering
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
+import com.vitorpamplona.amethyst.commons.ui.content.LocalCompactMarkdown
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -62,20 +64,22 @@ fun RenderGitCoverNoteEvent(
     Spacer(modifier = StdVertSpacer)
 
     val tags = remember(event) { event.tags.toImmutableListOfLists() }
-    TranslatableRichTextViewer(
-        content = event.content,
-        canPreview = canPreview && !makeItShort,
-        quotesLeft = quotesLeft,
-        modifier = Modifier.fillMaxWidth(),
-        tags = tags,
-        backgroundColor = backgroundColor,
-        id = note.idHex,
-        callbackUri = note.toNostrUri(),
-        authorPubKey = event.pubKey,
-        accountViewModel = accountViewModel,
-        nav = nav,
-        rendering = TextRendering.of(event),
-    )
+    CompositionLocalProvider(LocalCompactMarkdown provides true) {
+        TranslatableRichTextViewer(
+            content = event.content,
+            canPreview = canPreview && !makeItShort,
+            quotesLeft = quotesLeft,
+            modifier = Modifier.fillMaxWidth(),
+            tags = tags,
+            backgroundColor = backgroundColor,
+            id = note.idHex,
+            callbackUri = note.toNostrUri(),
+            authorPubKey = event.pubKey,
+            accountViewModel = accountViewModel,
+            nav = nav,
+            rendering = TextRendering.of(event),
+        )
+    }
 
     if (!makeItShort && note.replyTo?.lastOrNull() != null) {
         Spacer(modifier = StdVertSpacer)

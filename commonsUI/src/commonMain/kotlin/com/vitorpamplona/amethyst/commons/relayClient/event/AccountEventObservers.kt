@@ -157,7 +157,8 @@ fun observeNoteOts(
 fun observeNoteModifications(
     note: Note,
     accountViewModel: AccountViewModel,
-): State<List<Note>?> = sharedObserveNoteModifications(note, accountViewModel.account, eventFinderOf(accountViewModel))
+    subscribe: Boolean = true,
+): State<List<Note>?> = sharedObserveNoteModifications(note, accountViewModel.account, eventFinderOf(accountViewModel), subscribe)
 
 @Composable
 fun observeCommunityApprovalNeedStatus(

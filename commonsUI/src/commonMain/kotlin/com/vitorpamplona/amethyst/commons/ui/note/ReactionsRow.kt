@@ -46,7 +46,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -103,7 +102,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.audio.FloatingRecordingIndicator
 import com.vitorpamplona.amethyst.commons.emojicoder.EmojiCoder
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -116,6 +114,7 @@ import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeReplyTo
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
+import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentOrder
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentTargetTypes
 import com.vitorpamplona.amethyst.commons.model.zap.CashuRailStatus
@@ -131,6 +130,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteRepostCou
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteReposts
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteRepostsBy
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteZaps
+import com.vitorpamplona.amethyst.commons.relayClient.eventFinderOf
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.event.EventFinderFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.nwc.NWCFinderFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
@@ -156,6 +156,7 @@ import com.vitorpamplona.amethyst.commons.resources.payment_targets
 import com.vitorpamplona.amethyst.commons.resources.payto_amount_set_in_app
 import com.vitorpamplona.amethyst.commons.resources.quick_zap_amounts
 import com.vitorpamplona.amethyst.commons.resources.quote
+import com.vitorpamplona.amethyst.commons.resources.reaction_choices_more
 import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.service.ZapPaymentHandler
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.RecordAudioBox
@@ -201,6 +202,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header.Paym
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header.paymentTargetStyleFor
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.OnchainZapSendDialog
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.navigateToReloadMint
+import com.vitorpamplona.amethyst.commons.ui.state.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
 import com.vitorpamplona.amethyst.commons.ui.theme.Font14SP
@@ -236,6 +238,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.selectedReactionBoxModifier
 import com.vitorpamplona.amethyst.commons.ui.wallet.WalletAppLauncher
 import com.vitorpamplona.amethyst.commons.ui.wallet.payInvoice
 import com.vitorpamplona.amethyst.commons.ui.wallet.rememberWalletAppLauncher
+import com.vitorpamplona.amethyst.commons.unicodeEmoji.ui.EmojiPicker
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.customEmojiUrlOrNull
 import com.vitorpamplona.amethyst.commons.util.showAmount
@@ -247,6 +250,7 @@ import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 import com.vitorpamplona.quartz.nip30CustomEmoji.CustomEmoji
+import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplitSetup
 import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiserAmount
@@ -285,7 +289,7 @@ fun ReactionsRow(
     val wantsToSeeReactions = rememberSaveable(baseNote) { mutableStateOf(false) }
 
     // One relay subscription for the row's dozen observers of baseNote.
-    EventFinderNoteScope(baseNote, accountViewModel.account, accountViewModel.dataSources().eventFinder) {
+    EventFinderNoteScope(baseNote, accountViewModel.account, eventFinderOf(accountViewModel)) {
         InnerReactionRow(baseNote, showReactionDetail, addPadding, alignToText, wantsToSeeReactions, editState, accountViewModel, nav)
 
         LoadAndDisplayZapraiser(baseNote, showReactionDetail, wantsToSeeReactions, accountViewModel, alignToText)
@@ -1317,7 +1321,7 @@ fun ZapReaction(
         modifier =
             iconSizeModifier.combinedClickable(
                 role = Role.Button,
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = null,
                 indication = ripple24dp,
                 onClick = {
                     scope.launch {
@@ -1616,29 +1620,35 @@ fun ObserveZapIconState(
             }
         }
 
-        LaunchedEffect(key1 = zapsState, key2 = hasPendingPaymentRequest) {
-            // A cashu melt is registered with no request or receipt on the note: alone it must
-            // still ask whether this account zapped.
-            val hasZapData =
+        // A cashu melt is registered with no request or receipt on the note: alone it must
+        // still ask whether this account zapped.
+        val hasZapData =
+            remember(zapsState) {
                 zapsState?.note?.zapPayments?.isNotEmpty() == true ||
                     zapsState?.note?.cashuMeltZaps?.isNotEmpty() == true ||
                     zapsState?.note?.zaps?.isNotEmpty() == true ||
                     zapsState?.note?.nutzaps?.isNotEmpty() == true ||
                     zapsState?.note?.onchainZaps?.isNotEmpty() == true ||
                     zapsState?.note?.bolt12Zaps?.isNotEmpty() == true
-            val wasZapped =
-                if (hasZapData) {
-                    accountViewModel.calculateIfNoteWasZappedByAccount(baseNote, afterTimeInSeconds)
-                } else {
-                    false
+            }
+
+        // Nothing to ask for a note nobody zapped, unless the icon still shows a zap that is gone.
+        if (hasZapData || zapIconState.value.hasPendingPaymentRequest) {
+            LaunchedEffect(key1 = zapsState, key2 = hasPendingPaymentRequest) {
+                val wasZapped =
+                    if (hasZapData) {
+                        accountViewModel.calculateIfNoteWasZappedByAccount(baseNote, afterTimeInSeconds)
+                    } else {
+                        false
+                    }
+                val newState =
+                    ZapIconState(
+                        wasZappedByLoggedInUser = wasZapped,
+                        hasPendingPaymentRequest = hasPendingPaymentRequest && !wasZapped,
+                    )
+                if (zapIconState.value != newState) {
+                    zapIconState.value = newState
                 }
-            val newState =
-                ZapIconState(
-                    wasZappedByLoggedInUser = wasZapped,
-                    hasPendingPaymentRequest = hasPendingPaymentRequest && !wasZapped,
-                )
-            if (zapIconState.value != newState) {
-                zapIconState.value = newState
             }
         }
     }
@@ -1947,6 +1957,7 @@ fun ReactionChoicePopup(
                     visibilityState.targetState = false
                 },
                 onChangeAmount,
+                emojiPacks = accountViewModel.account.emoji,
             )
         }
     }
@@ -1959,13 +1970,27 @@ fun ReactionChoicePopupContent(
     toRemove: ImmutableSet<String>,
     onClick: (reactionType: String) -> Unit,
     onChangeAmount: () -> Unit,
+    emojiPacks: EmojiPackState? = null,
 ) {
+    // "More" opens the whole picker, the packs in use included, for a reaction that isn't one of
+    // the saved quick ones; picking reacts with it and leaves the saved ones as they are.
+    var picking by remember { mutableStateOf(false) }
+
     Box(HalfPadding, contentAlignment = Center) {
         ElevatedCard(
             shape = SmallBorder,
             elevation = CardDefaults.elevatedCardElevation(defaultElevation = 8.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         ) {
+            if (picking && emojiPacks != null) {
+                EmojiPicker(
+                    emojiPacks = emojiPacks,
+                    onPickUnicode = { onClick(it) },
+                    onPickCustom = { onClick(EmojiUrlTag(it.code, it.link).encode()) },
+                    onClose = { picking = false },
+                )
+                return@ElevatedCard
+            }
             FlowRow(
                 modifier = Modifier.padding(horizontal = 5.dp, vertical = 5.dp),
                 horizontalArrangement = Arrangement.Center,
@@ -1978,6 +2003,17 @@ fun ReactionChoicePopupContent(
                         onChangeAmount = onChangeAmount,
                         toRemove = toRemove,
                     )
+                }
+
+                if (emojiPacks != null) {
+                    ClickableBox(modifier = reactionBox, onClick = { picking = true }) {
+                        Icon(
+                            symbol = MaterialSymbols.AddReaction,
+                            contentDescription = stringRes(Res.string.reaction_choices_more),
+                            modifier = Size28Modifier,
+                            tint = MaterialTheme.colorScheme.placeholderText,
+                        )
+                    }
                 }
 
                 ClickableBox(modifier = reactionBox, onClick = onChangeAmount) {

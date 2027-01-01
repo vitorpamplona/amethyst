@@ -86,7 +86,8 @@ Status: **done** · **partial** · **missing** · **hidden** (behind a flag on p
 | Blossom sync / upload services | partial (foreground only) | — | Background `URLSession` upload tasks for large files |
 | Calendar reminders worker | missing | `setCalendarRemindersScheduled` no-op | `UNCalendarNotificationTrigger`s: exact-time local notifications iOS fires itself, no background run needed |
 | Trust-network daily sync | missing | `syncIfStale` never called on iOS (Android `AppModules.kt:1074`, desktop `DesktopAppModules.kt:973`) | Call it on foreground, as desktop does, and from `BGAppRefreshTask` |
-| Front page printer, Routstr | missing | `C/frontpage/FrontPage.ios.kt`, `RoutstrApi.ios.kt` throw `UNSUPPORTED` | Ktor ports of the OkHttp calls; Jsoup's `paperBoundary` needs a common HTML parser |
+| Front page printer | **done** (foreground; no morning edition) | `IOS/IosAppModules.kt` `frontPagePrinters`, `IOS/IosFrontPagePrintHost.kt` | Printed on the Ktor writer and the common `HtmlPaperBoundary` (Ksoup). A morning edition from this device would need a `BGProcessingTask` |
+| Routstr | missing | `RoutstrApi.ios.kt` throws `UNSUPPORTED` | Ktor port of the OkHttp calls |
 
 ### 2.2 Links, sharing, clipboard
 
@@ -288,6 +289,6 @@ are a day or two each, and mostly shared code.
 - PushKit calls (B10).
 - Screen-share broadcast extension.
 - HealthKit / My Fitness, EventKit "add to calendar".
-- On-device AI, Cast, front page, Routstr.
+- On-device AI, Cast, Routstr.
 
 **Structural, in parallel:** A3b, one service graph (§5). It prevents the next round of §1.

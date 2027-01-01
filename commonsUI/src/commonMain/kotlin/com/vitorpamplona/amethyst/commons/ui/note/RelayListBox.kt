@@ -43,7 +43,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
@@ -52,21 +51,21 @@ import com.vitorpamplona.amethyst.commons.resources.expand_relay_list
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.state.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ShowMoreRelaysButtonBoxModifer
 import com.vitorpamplona.amethyst.commons.ui.theme.Size17Modifier
 import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.sample
 
-@OptIn(ExperimentalLayoutApi::class, FlowPreview::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RenderAllRelayList(
     baseNote: Note,
@@ -82,7 +81,7 @@ fun RenderAllRelayList(
     val flow =
         remember(baseNote) {
             flow { emitAll(baseNote.flow().relays.stateFlow) }
-                .sample(500)
+                .sampleOnChange(500)
                 .map { it.note.relays }
                 .distinctUntilChanged()
         }
@@ -96,7 +95,6 @@ fun RenderAllRelayList(
 
 // Single sampled subscription instead of one per slot: emits the first 3 relays from the note.
 // Throttled to 500ms because relay arrivals can churn a list of an actively-fanned-out note.
-@OptIn(FlowPreview::class)
 @Composable
 fun RenderClosedRelayList(
     baseNote: Note,
@@ -109,7 +107,7 @@ fun RenderClosedRelayList(
     val flow =
         remember(baseNote) {
             flow { emitAll(baseNote.flow().relays.stateFlow) }
-                .sample(500)
+                .sampleOnChange(500)
                 .map { it.note.relays.take(3) }
                 .distinctUntilChanged()
         }

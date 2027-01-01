@@ -34,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.model.observables.CandidateSet
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.launch
 
 @Stable
@@ -60,7 +61,9 @@ abstract class FeedViewModel(
             localFilter.candidates = CandidateSet(cacheProvider, viewModelScope, localFilter.universe, weak = true, watchesRelays = localFilter.universeReadsRelays)
         }
         viewModelScope.launch(Dispatchers.IO) {
-            cacheProvider.getEventStream().newEventBundles.collect { newNotes ->
+            // A build that read the cache before this listened may have missed a bundle in between.
+            val bundles = cacheProvider.getEventStream().newEventBundles.onSubscription { if (feedState.lastBuildStartedAt != null) feedState.invalidateData() }
+            bundles.collect { newNotes ->
                 Log.d("Rendering Metrics") { "Update feeds: ${this@FeedViewModel::class.simpleName} with ${newNotes.size}" }
                 feedState.updateFeedWith(newNotes)
             }

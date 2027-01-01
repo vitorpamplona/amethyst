@@ -307,10 +307,12 @@ class RelayFinderViewModel(
                     account.followsPerRelayFor(RelayRole.OUTBOX).keys.take(FOLLOW_OUTBOXES)
             ).distinct()
         if (sources.isEmpty()) return
+        // The rest would wait for a connection while the read below gives up on them.
+        val asked = sources.take(deps.relaysAtOnce(sources.size))
         val filters = follows.chunked(AUTHORS_PER_FILTER).map { Filter(kinds = listOf(kind), authors = it) }
         val client = deps.crawlClient()
         try {
-            val events = withTimeoutOrNull(FOLLOW_LISTS_TIMEOUT_MS) { client.fetchAll(filters = sources.associateWith { filters }, idleTimeoutMs = FOLLOW_LISTS_IDLE_MS) }.orEmpty()
+            val events = withTimeoutOrNull(FOLLOW_LISTS_TIMEOUT_MS) { client.fetchAll(filters = asked.associateWith { filters }, idleTimeoutMs = FOLLOW_LISTS_IDLE_MS) }.orEmpty()
             val newest = HashMap<HexKey, Event>()
             events.forEach { event -> if (event.kind == kind && (newest[event.pubKey]?.createdAt ?: -1) < event.createdAt) newest[event.pubKey] = event }
             if (newest.isEmpty()) return

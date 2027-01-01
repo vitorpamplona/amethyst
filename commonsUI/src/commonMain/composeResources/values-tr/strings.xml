@@ -1738,6 +1738,20 @@
     <string name="my_emoji_list_title">Emoji Listem</string>
     <string name="my_emoji_list_explainer">Seçiminize eklediğiniz emoji paketleri (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Henüz listenize hiç emoji paketi eklemediniz</string>
+    <string name="emoji_packs_in_use">Kullanımda</string>
+    <string name="emoji_packs_in_use_explainer">Emoji seçicide ve : yazdığında hazır</string>
+    <string name="emoji_packs_not_in_use">Kullanımda değil</string>
+    <string name="emoji_packs_not_in_use_explainer">Paketlerin ve az önce kapattığın paketler</string>
+    <string name="emoji_individual_title">Tekil emojiler</string>
+    <string name="emoji_individual_explainer">Emoji listende kayıtlı</string>
+    <string name="reaction_choices_more">Daha fazla emoji</string>
+    <string name="emoji_pack_use">Kullan</string>
+    <string name="emoji_pack_yours">Senin</string>
+    <string name="emoji_packs_discover">Keşfet</string>
+    <string name="emoji_packs_discover_explainer">Bir paket ekle, yukarıda seninkilere katılsın</string>
+    <string name="emoji_packs_discover_empty">Eşleşen paket yok</string>
+    <string name="emoji_packs_search_hint">Ad, yapan veya kısa kodla ara</string>
+    <string name="emoji_packs_search_relays">Rölelerde “%1$s” ara</string>
     <string name="my_emoji_list_by_author">%1$s tarafından</string>
     <string name="add_emoji_fab">Emoji ekle</string>
     <string name="emoji_add_dialog_title">Özel emoji ekle</string>
@@ -4671,6 +4685,22 @@
         <item quantity="other">%1$d / %2$d relay</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Uygulama, kendi listelerinizin yanı sıra takip ettiğiniz kişilerin paylaşım yaptığı relay'lere de bağlanır.</string>
+    <string name="connection_limit_brave_title">Brave Shields relay'lerinizi sınırlıyor</string>
+    <string name="connection_limit_browser_title">Tarayıcınız relay'lerinizi sınırlıyor</string>
+    <string name="connection_limit_effect">Bazı gönderiler gecikebilir veya eksik olabilir.</string>
+    <string name="connection_limit_how_to_fix">Nasıl düzeltilir</string>
+    <string name="connection_limit_brave_step_lion">Adres çubuğundaki turuncu aslana tıklayın.</string>
+    <string name="connection_limit_brave_step_options">“Gelişmiş seçenekler” bölümünü açın.</string>
+    <string name="connection_limit_brave_step_fingerprinting">“Parmak izi kontrolünü engelle” seçeneğini kapatın.</string>
+    <string name="connection_limit_brave_note">Sayfa kendiliğinden yeniden yüklenir. Reklam engelleme açık kalır.</string>
+    <string name="connection_limit_firefox_step_open">Bu sayfayı yeni bir sekmede açın:</string>
+    <string name="connection_limit_firefox_step_raise">Bu ayarı yükseltin, örneğin 1000 yapın:</string>
+    <string name="connection_limit_firefox_step_reload">Buraya dönüp sayfayı yeniden yükleyin.</string>
+    <string name="connection_limit_other_fix">Android ve masaüstü bilgisayarlar için Amethyst daha fazla relay'e bağlanabilir.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay bağlanmak için sırasını bekliyor.</item>
+        <item quantity="other">%1$d relay bağlanmak için sırasını bekliyor.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Bir relay'e görev vermek veya görevini geri almak için bir hücreye tıklayın. Çerçeveli hücreler uygulamanın varsayılanlarıdır.</string>
     <string name="assistant_card_sync_between">Yalnızca %1$s ile %2$s arasındaki etkinlikler</string>
@@ -6437,6 +6467,22 @@
     <string name="git_repo_push_first_get_ngit">ngit'i edinin</string>
     <string name="profile_tab_repos">Depolar</string>
     <string name="profile_tab_lists">Listeler</string>
+    <string name="profile_tab_more">Daha fazla</string>
+    <string name="profile_stat_zapped">%1$s zaplendi</string>
+    <string name="profile_followed_by_one">%1$s takip ediyor</string>
+    <string name="profile_followed_by_two">%1$s ve %2$s takip ediyor</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">%1$s, %2$s ve takip ettiğin %3$d kişi daha takip ediyor</item>
+        <item quantity="other">%1$s, %2$s ve takip ettiğin %3$d kişi daha takip ediyor</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">%1$s ve takip ettiğin %2$d kişi daha takip ediyor</item>
+        <item quantity="other">%1$s ve takip ettiğin %2$d kişi daha takip ediyor</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Takip ettiğin %1$d kişi takip ediyor</item>
+        <item quantity="other">Takip ettiğin %1$d kişi takip ediyor</item>
+    </plurals>
     <string name="draft">Taslak</string>
     <string name="bounty_label">Ödül</string>
     <string name="add_follow_set_to_favorites">Takip setini favori akışlara ekle</string>
@@ -6544,8 +6590,8 @@
     <string name="emoji_list_not_loaded_description">Emoji listeniz relay'lerinizden henüz gelmedi ve şimdi paket eklemek onun yerini alabilir. Relay'leriniz bağlandığında tekrar deneyin.</string>
     <string name="mute_set_subscriptions_not_loaded_description">Abonelikleriniz relay'lerinizden henüz gelmedi ve şimdi değiştirmek onların yerini alabilir. Relay'leriniz bağlandığında tekrar deneyin.</string>
     <string name="emoji_from_pack">Paket: %1$s</string>
-    <string name="emoji_pack_add">Paketi ekle</string>
-    <string name="emoji_pack_added">Eklendi</string>
+    <string name="emoji_pack_add">Paketi kullan</string>
+    <string name="emoji_pack_added">Kullanımda</string>
     <string name="search_emojis_header">Emojiler</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">%1$d emojiyi göster</item>
@@ -13270,7 +13316,6 @@
     <string name="composer_option_pow">İş kanıtı</string>
     <string name="zap_split_you">Sen</string>
     <string name="zap_split_keep_share">Kendine bir pay ayır</string>
-    <string name="zap_split_keep_share_subtitle">Kapalı: her zap listelenen kişilere gider</string>
     <string name="zap_split_add_mentioned">Metinde bahsedilen herkesi ekle</string>
     <string name="zap_split_summary_empty">Zaplerin kime gideceğini ekle</string>
     <string name="zap_split_summary_you">Sen %1$s</string>

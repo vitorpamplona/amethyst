@@ -44,15 +44,18 @@ fun customEmojiTagsIn(
 
 /**
  * The emojis of the account's selected [packs] (kind:30030, in the kind:10030 list's order), with
- * the private ones of the packs [signer] authored, one per code with the first pack winning: what
+ * the private ones of the packs [signer] authored, after the list's own [looseEmojis], one per code with the first pack winning: what
  * [EmojiPackState.myEmojis] holds once every pack has loaded, for a front end without that state
  * (amy).
  */
 suspend fun selectedPackEmojis(
     packs: List<EmojiPackEvent>,
     signer: NostrSigner,
+    looseEmojis: List<EmojiPackState.EmojiMedia> = emptyList(),
 ): List<EmojiPackState.EmojiMedia> =
-    packs
-        .distinctBy { it.addressTag() }
-        .flatMap { pack -> pack.allEmojis(signer).map { EmojiPackState.EmojiMedia(it.code, it.url) } }
-        .distinctBy { it.code }
+    (
+        looseEmojis +
+            packs
+                .distinctBy { it.addressTag() }
+                .flatMap { pack -> pack.allEmojis(signer).map { EmojiPackState.EmojiMedia(it.code, it.url) } }
+    ).distinctBy { it.code }

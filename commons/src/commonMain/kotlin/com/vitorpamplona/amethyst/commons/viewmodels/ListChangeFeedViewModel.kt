@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.launch
 
 @Stable
@@ -48,12 +49,12 @@ abstract class ListChangeFeedViewModel(
 
     init {
         Log.d("Init") { "Starting new Model: ${this::class.simpleName}" }
-        // Trigger initial load so empty rooms show Empty instead of Loading
         viewModelScope.launch(Dispatchers.IO) {
-            feedState.invalidateData(ignoreIfDoing = false)
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            localFilter.changesFlow().collect {
+            // Trigger initial load so empty rooms show Empty instead of Loading. Once listening: the
+            // changes replay nothing, so a message landing between the load and the subscription would
+            // stay out of the open chat.
+            val changes = localFilter.changesFlow().onSubscription { feedState.invalidateData(ignoreIfDoing = false) }
+            changes.collect {
                 Log.d("Init") { "Collecting changes to: ${this@ListChangeFeedViewModel::class.simpleName}" }
                 when (it) {
                     is ListChange.Addition -> feedState.updateFeedWith(setOf(it.item))

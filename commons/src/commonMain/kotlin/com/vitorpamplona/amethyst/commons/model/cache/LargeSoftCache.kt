@@ -46,8 +46,15 @@ import com.vitorpamplona.quartz.utils.cache.ICacheOperations
  * nor a weak-valued one in their standard library, so their actual is a
  * [SortedConcurrentMap] (our own skip list) of weak references — see
  * `LargeSoftCache.nonJvm.kt`.
+ *
+ * Pass `sorted = false` for a cache that is only read by key and walked whole, as the notes and
+ * users are: ordering 64-character ids costs ~17 string comparisons per lookup, each on memory the
+ * CPU has to fetch, and an arriving event takes several lookups. Then 2. does not hold: iteration
+ * order is unspecified, and a ranged operation is a programming error. An actual may stay sorted.
  */
-expect class LargeSoftCache<K : Any, V : Any>() : ICacheOperations<K, V> {
+expect class LargeSoftCache<K : Any, V : Any>(
+    sorted: Boolean = true,
+) : ICacheOperations<K, V> {
     fun keys(): Set<K>
 
     fun get(key: K): V?

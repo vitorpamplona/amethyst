@@ -2198,6 +2198,20 @@
     <string name="my_emoji_list_title">我的表情列表</string>
     <string name="my_emoji_list_explainer">您添加到您选择的表情包 (NIP-51 类型10030)</string>
     <string name="my_emoji_list_empty">您还没有将任何表情包添加到列表</string>
+    <string name="emoji_packs_in_use">使用中</string>
+    <string name="emoji_packs_in_use_explainer">可在表情选择器中以及输入 : 时使用</string>
+    <string name="emoji_packs_not_in_use">未使用</string>
+    <string name="emoji_packs_not_in_use_explainer">你的表情包，以及你刚关闭的表情包</string>
+    <string name="emoji_individual_title">单个表情</string>
+    <string name="emoji_individual_explainer">保存在你的表情列表中</string>
+    <string name="reaction_choices_more">更多表情</string>
+    <string name="emoji_pack_use">使用</string>
+    <string name="emoji_pack_yours">你的</string>
+    <string name="emoji_packs_discover">发现</string>
+    <string name="emoji_packs_discover_explainer">添加表情包后，它会加入上方你的表情包</string>
+    <string name="emoji_packs_discover_empty">没有匹配的表情包</string>
+    <string name="emoji_packs_search_hint">按名称、作者或短代码搜索</string>
+    <string name="emoji_packs_search_relays">在中继上搜索“%1$s”</string>
     <string name="my_emoji_list_by_author">作者：%1$s</string>
     <string name="add_emoji_fab">添加表情</string>
     <string name="emoji_add_dialog_title">添加自定义表情</string>
@@ -5106,8 +5120,8 @@
     <string name="emoji_list_not_loaded_title">表情列表尚未加载</string>
     <string name="emoji_list_not_loaded_description">您的表情列表尚未从中继送达，现在添加表情包可能会覆盖它。请在中继连接后重试。</string>
     <string name="emoji_from_pack">来自 %1$s</string>
-    <string name="emoji_pack_add">添加表情包</string>
-    <string name="emoji_pack_added">已添加</string>
+    <string name="emoji_pack_add">使用表情包</string>
+    <string name="emoji_pack_added">使用中</string>
     <string name="search_emojis_header">表情</string>
     <plurals name="search_emojis_show_all">
         <item quantity="other">显示全部 %1$d 个表情</item>
@@ -11409,6 +11423,21 @@
         <item quantity="other">%1$d/%2$d 个中继</item>
     </plurals>
     <string name="relay_settings_connected_explainer">除了你自己列表中的中继，应用还会连接你关注的人发帖所用的中继。</string>
+    <string name="connection_limit_brave_title">Brave Shields 正在限制你的中继</string>
+    <string name="connection_limit_browser_title">你的浏览器正在限制你的中继</string>
+    <string name="connection_limit_effect">部分帖子可能会延迟或缺失。</string>
+    <string name="connection_limit_how_to_fix">如何解决</string>
+    <string name="connection_limit_brave_step_lion">点击地址栏中的橙色狮子。</string>
+    <string name="connection_limit_brave_step_options">打开“高级选项”。</string>
+    <string name="connection_limit_brave_step_fingerprinting">关闭“阻止指纹识别”。</string>
+    <string name="connection_limit_brave_note">页面会自动重新加载。广告拦截会保持开启。</string>
+    <string name="connection_limit_firefox_step_open">在新标签页中打开此页面：</string>
+    <string name="connection_limit_firefox_step_raise">调高此设置，例如 1000：</string>
+    <string name="connection_limit_firefox_step_reload">回到这里并重新加载页面。</string>
+    <string name="connection_limit_other_fix">Android 版和桌面版 Amethyst 可以连接更多中继。</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="other">%1$d 个中继正在排队等待连接。</item>
+    </plurals>
     <string name="relay_settings_board_relay">中继</string>
     <string name="relay_settings_board_hint">点击单元格可为中继指定或取消用途。带边框的单元格是应用的默认设置。</string>
     <string name="assistant_card_sync_between">仅限 %1$s 至 %2$s 的事件</string>
@@ -11570,6 +11599,19 @@
         <item quantity="other">已应用为 %1$d 个提交</item>
     </plurals>
     <string name="profile_tab_lists">列表</string>
+    <string name="profile_tab_more">更多</string>
+    <string name="profile_stat_zapped">已打赏 %1$s</string>
+    <string name="profile_followed_by_one">%1$s 关注了</string>
+    <string name="profile_followed_by_two">%1$s 和 %2$s 关注了</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="other">%1$s、%2$s 和你关注的另外 %3$d 人关注了</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="other">%1$s 和你关注的另外 %2$d 人关注了</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="other">你关注的 %1$d 人关注了</item>
+    </plurals>
     <string name="local_network_permission_title">允许访问本地网络？</string>
     <string name="local_network_permission_message">%1$s 位于您的本地网络中。在您允许 Amethyst 访问网络中的设备之前，Android 会阻止该连接。</string>
     <string name="local_network_permission_allow">允许</string>
@@ -12776,7 +12818,6 @@
     <string name="composer_option_pow">工作量证明</string>
     <string name="zap_split_you">你</string>
     <string name="zap_split_keep_share">为自己保留一份</string>
-    <string name="zap_split_keep_share_subtitle">关闭：每笔打闪都发给列出的人</string>
     <string name="zap_split_add_mentioned">添加正文中提到的所有人</string>
     <string name="zap_split_summary_empty">添加打闪的接收者</string>
     <string name="zap_split_summary_you">你 %1$s</string>

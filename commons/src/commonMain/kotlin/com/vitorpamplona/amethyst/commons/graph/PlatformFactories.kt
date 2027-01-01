@@ -42,11 +42,13 @@ import com.vitorpamplona.amethyst.commons.service.georelay.GeoRelay
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
+import com.vitorpamplona.amethyst.commons.tor.SignerRelayRouting
 import com.vitorpamplona.amethyst.commons.tor.TorRelayState
 import com.vitorpamplona.cordn.client.CordnBlobCipher
 import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqSeedStore
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip03Timestamp.OtsResolver
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Client
@@ -98,6 +100,12 @@ interface PlatformFactories {
     fun baseRelayClient(): INostrClient
 
     /**
+     * Whether [url] may be dialed now: false while its route isn't up (it goes through Tor, and Tor
+     * hasn't connected). True everywhere on a front end that runs no Tor.
+     */
+    fun canDialRelay(url: NormalizedRelayUrl): Boolean = true
+
+    /**
      * A throwaway pool for each bulk sync (Web of Trust, local relay), on the same sockets but never
      * filed into the cache. Null turns both syncs off.
      */
@@ -108,6 +116,9 @@ interface PlatformFactories {
      * comparisons. Null: this front end runs no Tor, and every relay is direct.
      */
     val torRelayState: TorRelayState?
+
+    /** Hears which relays a sign-in with a remote signer talks through, while it runs. */
+    val signerRelayRouting: SignerRelayRouting get() = torRelayState ?: SignerRelayRouting.None
 
     /** The relays' NIP-11 documents, each fetched over the relay's own route. */
     val nip11Cache: Nip11CachedRetriever

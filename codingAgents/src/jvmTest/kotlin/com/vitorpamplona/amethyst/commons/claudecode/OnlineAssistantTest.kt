@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.claudecode
 
 import com.vitorpamplona.agents.AgentEvent
+import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.agents.ImageInput
 import com.vitorpamplona.agents.fromImage
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
@@ -34,13 +35,18 @@ import com.vitorpamplona.quartz.nipFAAgentKeys.tags.AgentKeyTag
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 import kotlinx.serialization.json.JsonPrimitive
 import okio.Path.Companion.toOkioPath
@@ -68,6 +74,7 @@ class OnlineAssistantTest {
     /** Answers each request with the next scripted response, and keeps what was sent. */
     private class ScriptedProvider(
         vararg responses: String,
+        private val answerAfterMs: Long = 0,
     ) : ChatCompletionsApi {
         private val left = ArrayDeque(responses.toList())
         val sent = CopyOnWriteArrayList<String>()
@@ -79,6 +86,7 @@ class OnlineAssistantTest {
             body: String,
         ): String {
             sent.add(body)
+            delay(answerAfterMs)
             return left.removeFirstOrNull() ?: throw IOException("no more scripted answers")
         }
     }
@@ -111,6 +119,22 @@ class OnlineAssistantTest {
             assistantDir = File(root, "assistant"),
             online = OnlineAgentBackend(OnlineSessionStore(File(root, "online").toOkioPath())),
         )
+
+    private fun connectionInMemory(
+        api: ChatCompletionsApi,
+        tools: List<HostToolServer>,
+    ) = OnlineAgentConnection(
+        session = OnlineSession("s1", null, root.path, 0L, "vendor/claude-sonnet-9", emptyList()),
+        key = key,
+        api = api,
+        store = OnlineSessionStore(File(root, "online").toOkioPath()),
+        tools = tools,
+        preApproved = emptySet(),
+        instructions = null,
+        models = emptyList(),
+        persist = false,
+        scope = scope,
+    )
 
     private suspend fun waitFor(condition: () -> Boolean) =
         withTimeout(10_000) {
@@ -277,6 +301,41 @@ class OnlineAssistantTest {
             )
         }
 
+    /** Stops a turn that waits for an approval and sends the next message as it ends: whether that one is answered. */
+    private suspend fun isAnsweredAfterAStop(): Boolean {
+        // The answers take a moment: a stop that comes late still finds the second one under way.
+        val provider = ScriptedProvider(postCall, done, answerAfterMs = 2)
+        val connection = connectionInMemory(provider, listOf(BoundToolServer(AccountToolServer.NAME, emptyList())))
+        connection.send("post gm", emptyList())
+        withTimeout(10_000) { connection.events.first { it is AgentEvent.ApprovalRequested } }
+        // Unconfined: the next message goes out on the thread that ends the turn, as soon as it can.
+        val answered =
+            scope.async(Dispatchers.Unconfined) {
+                connection.events.first { it is AgentEvent.TurnEnded }
+                connection.send("never mind", emptyList())
+                !connection.events
+                    .filterIsInstance<AgentEvent.TurnEnded>()
+                    .first()
+                    .interrupted
+            }
+        connection.interrupt()
+        // A turn cancelled before it started never says it ended.
+        return withTimeoutOrNull(10_000) { answered.await() } ?: false
+    }
+
+    /**
+     * Stop used to take the message sent right after it down too: it ended the turn first and looked
+     * up what to cancel second. The gap is short, so it takes many tries.
+     */
+    @Test
+    fun aMessageSentAsTheStoppedTurnEndsIsAnswered() =
+        runBlocking(Dispatchers.Default) {
+            repeat(30) {
+                val answered = List(50) { async { isAnsweredAfterAStop() } }.awaitAll()
+                assertEquals(0, answered.count { !it }, "messages lost, of ${answered.size}")
+            }
+        }
+
     /**
      * A new chat names its session as the first turn starts: the rename runs on another thread
      * while the turn appends the model's reply, and must not put back the history it read (CI once
@@ -287,20 +346,8 @@ class OnlineAssistantTest {
         runBlocking {
             val turns = 200
             val provider = ScriptedProvider(*Array(turns) { done })
-            val connection =
-                OnlineAgentConnection(
-                    session = OnlineSession("s1", null, root.path, 0L, "vendor/claude-sonnet-9", emptyList()),
-                    key = key,
-                    api = provider,
-                    store = OnlineSessionStore(File(root, "online").toOkioPath()),
-                    tools = emptyList(),
-                    preApproved = emptySet(),
-                    instructions = null,
-                    models = emptyList(),
-                    // In memory only: a rename then is a bare read-copy-write, as fast as it can race.
-                    persist = false,
-                    scope = scope,
-                )
+            // In memory only: a rename then is a bare read-copy-write, as fast as it can race.
+            val connection = connectionInMemory(provider, emptyList())
             val ended = AtomicInteger(0)
             val events = scope.launch { connection.events.collect { if (it is AgentEvent.TurnEnded) ended.incrementAndGet() } }
             val renaming =

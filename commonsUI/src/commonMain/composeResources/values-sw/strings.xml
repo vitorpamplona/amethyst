@@ -1724,6 +1724,20 @@
     <string name="my_emoji_list_title">Orodha Yangu ya Emoji</string>
     <string name="my_emoji_list_explainer">Pakiti za emoji ulizoziongeza kwenye uteuzi wako (NIP-51 aina 10030)</string>
     <string name="my_emoji_list_empty">Bado hujaongeza pakiti zozote za emoji kwenye orodha yako</string>
+    <string name="emoji_packs_in_use">Zinatumika</string>
+    <string name="emoji_packs_in_use_explainer">Tayari kwenye kichagua emoji na unapoandika :</string>
+    <string name="emoji_packs_not_in_use">Hazitumiki</string>
+    <string name="emoji_packs_not_in_use_explainer">Vifurushi vyako, na vile ulivyozima sasa hivi</string>
+    <string name="emoji_individual_title">Emoji moja moja</string>
+    <string name="emoji_individual_explainer">Zimehifadhiwa kwenye orodha yako ya emoji</string>
+    <string name="reaction_choices_more">Emoji zaidi</string>
+    <string name="emoji_pack_use">Tumia</string>
+    <string name="emoji_pack_yours">Chako</string>
+    <string name="emoji_packs_discover">Gundua</string>
+    <string name="emoji_packs_discover_explainer">Ongeza kifurushi nacho kitajiunga na vyako hapo juu</string>
+    <string name="emoji_packs_discover_empty">Hakuna kifurushi kinacholingana</string>
+    <string name="emoji_packs_search_hint">Tafuta kwa jina, mwandishi au msimbo mfupi</string>
+    <string name="emoji_packs_search_relays">Tafuta “%1$s” kwenye relay</string>
     <string name="my_emoji_list_by_author">na %1$s</string>
     <string name="add_emoji_fab">Ongeza emoji</string>
     <string name="emoji_add_dialog_title">Ongeza emoji maalum</string>
@@ -4578,6 +4592,22 @@
         <item quantity="other">Relay %1$d kati ya %2$d</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Mbali na orodha zako mwenyewe, programu huunganishwa na relay ambako watu unaowafuata huchapisha.</string>
+    <string name="connection_limit_brave_title">Brave Shields inawekea relay zako kikomo</string>
+    <string name="connection_limit_browser_title">Kivinjari chako kinawekea relay zako kikomo</string>
+    <string name="connection_limit_effect">Baadhi ya machapisho yanaweza kuchelewa au kukosekana.</string>
+    <string name="connection_limit_how_to_fix">Jinsi ya kurekebisha</string>
+    <string name="connection_limit_brave_step_lion">Bofya simba wa rangi ya chungwa kwenye upau wa anwani.</string>
+    <string name="connection_limit_brave_step_options">Fungua “Chaguo za juu”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Zima “Zuia kukusanya maelezo kuhusu kifaa changu”.</string>
+    <string name="connection_limit_brave_note">Ukurasa unajipakia upya wenyewe. Uzuiaji wa matangazo unaendelea kuwashwa.</string>
+    <string name="connection_limit_firefox_step_open">Fungua ukurasa huu katika kichupo kipya:</string>
+    <string name="connection_limit_firefox_step_raise">Ongeza mpangilio huu, kwa mfano hadi 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Rudi hapa na upakie ukurasa upya.</string>
+    <string name="connection_limit_other_fix">Amethyst ya Android na ya kompyuta inaweza kuunganishwa na relay nyingi zaidi.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">Relay %1$d inasubiri zamu yake ya kuunganishwa.</item>
+        <item quantity="other">Relay %1$d zinasubiri zamu yao ya kuunganishwa.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Bofya kisanduku ili kuipa relay kazi au kuiondolea. Visanduku vyenye mpaka ni chaguo-msingi za programu.</string>
     <string name="assistant_card_sync_between">Matukio ya kuanzia %1$s hadi %2$s pekee</string>
@@ -6383,6 +6413,22 @@
     <string name="git_repo_push_first_get_ngit">Pata ngit</string>
     <string name="profile_tab_repos">Hazina</string>
     <string name="profile_tab_lists">Orodha</string>
+    <string name="profile_tab_more">Zaidi</string>
+    <string name="profile_stat_zapped">%1$s zap</string>
+    <string name="profile_followed_by_one">Anafuatwa na %1$s</string>
+    <string name="profile_followed_by_two">Anafuatwa na %1$s na %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Anafuatwa na %1$s, %2$s na mwingine %3$d unayemfuata</item>
+        <item quantity="other">Anafuatwa na %1$s, %2$s na wengine %3$d unaowafuata</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Anafuatwa na %1$s na mwingine %2$d unayemfuata</item>
+        <item quantity="other">Anafuatwa na %1$s na wengine %2$d unaowafuata</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Anafuatwa na mtu %1$d unayemfuata</item>
+        <item quantity="other">Anafuatwa na watu %1$d unaowafuata</item>
+    </plurals>
     <string name="draft">Rasimu</string>
     <string name="bounty_label">Zawadi</string>
     <string name="add_follow_set_to_favorites">Ongeza orodha ya kufuata kwenye milisho unayoipenda</string>
@@ -6503,8 +6549,8 @@
     <string name="emoji_list_not_loaded_description">Orodha yako ya emoji haijafika kutoka kwenye relay zako, na kuongeza pakiti sasa kunaweza kuibadilisha. Jaribu tena relay zako zikiunganishwa.</string>
     <string name="mute_set_subscriptions_not_loaded_description">Usajili wako haujafika kutoka kwenye relay zako, na kuubadilisha sasa kunaweza kuufuta. Jaribu tena relay zako zikiunganishwa.</string>
     <string name="emoji_from_pack">Kutoka %1$s</string>
-    <string name="emoji_pack_add">Ongeza pakiti</string>
-    <string name="emoji_pack_added">Imeongezwa</string>
+    <string name="emoji_pack_add">Tumia kifurushi</string>
+    <string name="emoji_pack_added">Zinatumika</string>
     <string name="search_emojis_header">Emoji</string>
     <plurals name="search_emojis_show_all">
         <item quantity="one">Onyesha emoji %1$d</item>
@@ -13270,7 +13316,6 @@
     <string name="composer_option_pow">Uthibitisho wa kazi</string>
     <string name="zap_split_you">Wewe</string>
     <string name="zap_split_keep_share">Baki na sehemu yako</string>
-    <string name="zap_split_keep_share_subtitle">Imezimwa: kila zap inaenda kwa watu walioorodheshwa</string>
     <string name="zap_split_add_mentioned">Ongeza wote waliotajwa kwenye maandishi</string>
     <string name="zap_split_summary_empty">Ongeza zap zinaenda kwa nani</string>
     <string name="zap_split_summary_you">Wewe %1$s</string>

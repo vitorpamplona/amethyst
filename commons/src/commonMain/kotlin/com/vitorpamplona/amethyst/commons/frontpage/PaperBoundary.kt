@@ -62,5 +62,5 @@ fun interface PaperBoundary {
     ): CheckedPage
 }
 
-/** The platform's boundary (jsoup on Android and desktop), or null where there is none yet. */
-expect fun paperBoundary(): PaperBoundary?
+/** The boundary every platform checks a page with ([HtmlPaperBoundary]); nullable so a test can run without one. */
+fun paperBoundary(): PaperBoundary? = HtmlPaperBoundary
