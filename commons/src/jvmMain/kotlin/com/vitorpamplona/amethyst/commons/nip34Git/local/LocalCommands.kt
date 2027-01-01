@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.nip34Git.local
 
+import com.vitorpamplona.amethyst.commons.util.endWithChildren
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit

@@ -18,7 +18,7 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.commons.nip34Git.local
+package com.vitorpamplona.amethyst.commons.util
 
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -33,7 +33,7 @@ private const val END_MILLIS = 2_000L
  * stopped, while they are still its own. An interrupt doesn't cut the wait short: the caller finds it
  * still set after this returns.
  */
-internal fun endWithChildren(processes: Iterable<Process>) {
+fun endWithChildren(processes: Iterable<Process>) {
     val killed =
         processes.flatMap { process ->
             val children = process.descendants().toList()
