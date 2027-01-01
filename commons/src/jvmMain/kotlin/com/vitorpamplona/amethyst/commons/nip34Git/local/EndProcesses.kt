@@ -28,10 +28,10 @@ private const val END_MILLIS = 2_000L
 
 /**
  * Kills [processes] and everything they started, and waits until they are gone, [END_MILLIS] at most
- * for all of them: Windows deletes no folder one of them still runs in. The parent goes first: a shell or a git that sees its
- * running child die moves on to its next step, so stopping the children first let a cancelled
- * `sleep 3; touch …` touch anyway. Its children are listed before it is stopped, while they are still
- * its own.
+ * for all of them: Windows deletes no folder one of them still runs in. The parent goes first: a
+ * shell or a git that sees its running child die moves on to its next step, so stopping the children
+ * first let a cancelled `sleep 3; touch …` touch anyway. Its children are listed before it is
+ * stopped, while they are still its own.
  */
 internal fun endWithChildren(processes: Iterable<Process>) {
     val killed =

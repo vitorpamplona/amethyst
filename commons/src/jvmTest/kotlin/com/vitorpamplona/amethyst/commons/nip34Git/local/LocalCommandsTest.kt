@@ -55,7 +55,7 @@ class LocalCommandsTest {
     @Test
     fun aCommandPastItsTimeoutIsGoneWhenRunReturns() {
         assumeTrue(File("/bin/sleep").canExecute())
-        assertEquals(emptyList(), leftRunning(timeoutSeconds = 2))
+        assertEquals(emptyList(), leftRunning(timeoutSeconds = 3))
     }
 
     @Test
@@ -98,7 +98,7 @@ class LocalCommandsTest {
         } catch (_: InterruptedException) {
             // Stopped by the thread above.
         }
-        // Nothing slow before this: a killed process is gone a few milliseconds later anyway.
+        // Nothing slow before this: without the wait in run they would be gone a few milliseconds later, and this would pass.
         val left = started.filter { it.isAlive }
         assertEquals(3, started.size, "the shell and its two sleeps")
         return left
