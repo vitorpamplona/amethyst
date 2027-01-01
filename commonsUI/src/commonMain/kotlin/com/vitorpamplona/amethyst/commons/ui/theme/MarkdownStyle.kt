@@ -110,19 +110,14 @@ val DefaultHeadingStyle: HeadingStyle = { level, textStyle ->
 }
 
 /**
- * Headings for markdown that sits inside a card under its own title (a git issue, pull request or
- * patch): close to the 16sp body and never larger than that title, so `## Summary` reads as a
- * section, not a page headline.
+ * Headings for markdown read as a reply or a report rather than a page: a `##` is a section, not a
+ * page title. The coding-agent chat and git issues, pull requests and patches share them.
  */
-val CompactHeadingStyle: HeadingStyle = { level, textStyle ->
+val CompactHeadingStyle: HeadingStyle = { level, base ->
     when (level) {
-        1 -> Typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
-        2 -> Typography.titleMedium.copy(fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold)
-        3 -> Typography.titleMedium.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
-        4 -> Typography.titleSmall.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)
-        5 -> Typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
-        6 -> Typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
-        else -> textStyle
+        0, 1 -> base.copy(fontSize = 19.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold)
+        2 -> base.copy(fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
+        else -> base.copy(fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -260,14 +255,20 @@ val ColorScheme.markdownStyle: RichTextStyle
 
 private fun RichTextStyle.compact(): RichTextStyle =
     copy(
-        paragraphSpacing = 12.sp,
+        paragraphSpacing = CompactParagraphSpacing,
         headingStyle = CompactHeadingStyle,
-        listStyle = listStyle?.copy(itemSpacing = 6.sp),
+        listStyle = listStyle?.copy(itemSpacing = CompactListItemSpacing),
+        // Code a step under the 15sp text, as in the chat.
+        codeBlockStyle = codeBlockStyle?.copy(textStyle = codeBlockStyle?.textStyle?.copy(fontSize = 13.sp, lineHeight = 19.sp)),
+        stringStyle = stringStyle?.copy(codeStyle = stringStyle?.codeStyle?.copy(fontSize = 13.5.sp)),
     )
 
 private val CompactMarkDownStyleOnDark = MarkDownStyleOnDark.compact()
 private val CompactMarkDownStyleOnLight = MarkDownStyleOnLight.compact()
 
-/** [markdownStyle] with smaller headings and tighter spacing, for markdown inside a card. */
+/**
+ * [markdownStyle] with the coding-agent chat's sizes ([CompactMarkdownTextStyle], [CompactHeadingStyle]),
+ * for markdown under its own title: git issues, pull requests and patches.
+ */
 val ColorScheme.compactMarkdownStyle: RichTextStyle
     get() = if (isLight) CompactMarkDownStyleOnLight else CompactMarkDownStyleOnDark

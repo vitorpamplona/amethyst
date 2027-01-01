@@ -119,6 +119,7 @@ import com.vitorpamplona.amethyst.commons.ui.richtext.LocalRichTextSegmentRender
 import com.vitorpamplona.amethyst.commons.ui.richtext.RichTextInteractions
 import com.vitorpamplona.amethyst.commons.ui.richtext.RichTextSegmentRenderer
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.CompactMarkdownTextStyle
 import com.vitorpamplona.amethyst.commons.ui.theme.MarkdownTextStyle
 import com.vitorpamplona.amethyst.commons.ui.theme.compactMarkdownStyle
 import com.vitorpamplona.amethyst.commons.ui.theme.markdownStyle
@@ -237,12 +238,13 @@ fun RenderDocument(
         LocalRichTextSegmentRenderer provides segments,
         LocalRichTextInteractions provides interactions,
     ) {
-        ProvideTextStyle(MarkdownTextStyle) {
+        val compact = LocalCompactMarkdown.current
+        ProvideTextStyle(if (compact) CompactMarkdownTextStyle else MarkdownTextStyle) {
             // One group for the document's media, so the viewer closes into whichever one it ends on.
             ProvideZoomSourceGroup {
                 // Only media on the document's own top-level lines runs past the column (see TopLevel).
                 ProvideMediaBleed(0.dp) {
-                    val richTextStyle = if (LocalCompactMarkdown.current) MaterialTheme.colorScheme.compactMarkdownStyle else MaterialTheme.colorScheme.markdownStyle
+                    val richTextStyle = if (compact) MaterialTheme.colorScheme.compactMarkdownStyle else MaterialTheme.colorScheme.markdownStyle
                     RichText(modifier = modifier, style = richTextStyle) {
                         var headings = 0
                         document.blocks.forEach { block ->
