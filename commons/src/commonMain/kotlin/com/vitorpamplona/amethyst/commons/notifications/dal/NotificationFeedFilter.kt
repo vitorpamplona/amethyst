@@ -637,7 +637,8 @@ class NotificationFeedFilter(
         val marmotSettings = account.marmotChatSettings.state.value
         val marmotMessages =
             account.marmotGroupList.rooms.mapFlatten { _, chatroom ->
-                if (marmotSettings.isMuted(chatroom.nostrGroupId)) {
+                // A chat's mute is its newest group's: a ReInit's predecessor keeps its messages too.
+                if (marmotSettings.isMuted(account.marmotGroupList.headOf(chatroom.nostrGroupId))) {
                     emptyList()
                 } else {
                     chatroom.messages.filter { it.author?.pubkeyHex != loggedInUserHex }
@@ -696,7 +697,8 @@ class NotificationFeedFilter(
             if (!inCurrentAccount) return false
             // A chat muted on this device (or on a linked one, through the device group) stays quiet.
             val settings = account.marmotChatSettings.state.value
-            if (marmotGatherers.all { room -> settings.isMuted(room.nostrGroupId) }) return false
+            // The chat's mute is its newest group's: a message a ReInit carried names its predecessor too.
+            if (marmotGatherers.all { room -> settings.isMuted(account.marmotGroupList.headOf(room.nostrGroupId)) }) return false
             return it.author?.pubkeyHex != loggedInUserHex
         }
 

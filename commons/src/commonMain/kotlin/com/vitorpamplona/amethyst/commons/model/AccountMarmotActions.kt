@@ -1572,8 +1572,9 @@ class AccountMarmotActions(
     ) {
         if (!MarmotGroupNotifier.notifies(innerEvent)) return
         if (account.marmotGroupList.isAdminRemoved(nostrGroupId, innerEvent.id)) return
+        // The chat's setting is its newest group's: a message still in flight in a predecessor counts too.
         if (account.marmotChatSettings.state.value
-                .isMuted(nostrGroupId)
+                .isMuted(account.marmotGroupList.headOf(nostrGroupId))
         ) {
             return
         }
@@ -1617,6 +1618,36 @@ class AccountMarmotActions(
             val route = marmotGroupLastReadRoute(nostrId)
             if (read.at > account.loadLastRead(route)) account.markAsRead(route, read.at)
         }
+    }
+
+    /**
+     * A ReInit moved [predecessor] to [successor]: its pin, mute and archive move to the successor
+     * ([MarmotChatSettings.carry]), whose id the lists, filters and notifications read. With device
+     * groups on and this device linked, the carried values go to the account's other devices as a
+     * seed; a value the device group already holds for the successor (a sibling followed first, or
+     * the user changed it there) wins, here too. Each sibling that follows the lineage carries its
+     * own copy, which matches, so the chat keeps its settings wherever the successor arrives first.
+     */
+    suspend fun carryMarmotChatSettings(
+        predecessor: HexKey,
+        successor: HexKey,
+    ) {
+        val devices = account.marmotDevices?.takeIf { it.state.value.linked }
+        val settled =
+            if (devices == null) {
+                emptySet()
+            } else {
+                val mlsId =
+                    account.marmotManager
+                        ?.groupManager
+                        ?.getGroup(successor)
+                        ?.groupId
+                        ?.toHexKey()
+                val held = devices.groups.smallState()
+                if (mlsId == null) emptySet() else MarmotChatSetting.entries.filterTo(HashSet()) { held.held("$mlsId/${it.wireName}") != null }
+            }
+        val carried = account.marmotChatSettings.carry(predecessor, successor, settled)
+        if (devices != null && carried.isNotEmpty()) devices.seedSmallState(carried)
     }
 
     /** `Starting`: this device's own pins, mutes and archives, given to the device group it now trusts. */

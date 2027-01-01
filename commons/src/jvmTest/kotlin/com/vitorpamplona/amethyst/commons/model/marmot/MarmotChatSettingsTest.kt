@@ -143,4 +143,35 @@ class MarmotChatSettingsTest {
 
             assertEquals(listOf(a, a, b), withTimeout(5_000) { settings.newlyMuted.take(3).toList() })
         }
+
+    @Test
+    fun aReInitSuccessorTakesThePredecessorsPinMuteAndArchive() =
+        runBlocking {
+            val blobs = MemoryBlobs()
+            val settings = MarmotChatSettings(blobs)
+            settings.load()
+            val c = "cc".repeat(32)
+            val d = "dd".repeat(32)
+            val until = TimeUtils.now() + 3600
+            settings.set(a, MarmotChatSetting.PIN, true)
+            settings.applyRemote(a, MarmotChatSetting.MUTE, until.toString())
+            settings.set(c, MarmotChatSetting.ARCHIVE, true)
+
+            val carried = settings.carry(a, b)
+            val s = settings.state.value
+            assertTrue(s.isPinned(b))
+            assertEquals("the mute keeps its end", until, s.muted[b])
+            assertFalse("the predecessor's settings go with it, so a restart does not carry them again", s.isPinned(a) || a in s.muted)
+            assertEquals(setOf(Triple(b, MarmotChatSetting.PIN, "true"), Triple(b, MarmotChatSetting.MUTE, until.toString())), carried.toSet())
+
+            // A value a linked device already gave the successor wins over the carried one.
+            settings.carry(c, d, settledElsewhere = setOf(MarmotChatSetting.ARCHIVE))
+            assertFalse(settings.state.value.isArchived(d))
+            assertFalse(settings.state.value.isArchived(c))
+
+            val reloaded = MarmotChatSettings(blobs)
+            reloaded.load()
+            assertTrue(reloaded.state.value.isPinned(b))
+            assertTrue(reloaded.state.value.isMuted(b))
+        }
 }

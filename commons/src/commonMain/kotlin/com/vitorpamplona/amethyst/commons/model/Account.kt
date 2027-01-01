@@ -2347,13 +2347,18 @@ class Account(
     }
 
     /** Joins [predecessor]'s room to the [successor] a ReInit moved it to ([MarmotGroupList.linkSuccessor]). */
-    private fun followMarmotSuccessor(
+    private suspend fun followMarmotSuccessor(
         manager: MarmotManager,
         predecessor: HexKey,
         successor: HexKey,
     ) {
         if (marmotGroupList.successorOf(predecessor) == successor) return
         manager.syncMetadataTo(successor, marmotGroupList.getOrCreateGroup(successor))
+        // Pin, mute and archive first: once linked, the successor stands for the chat in every list.
+        if (!marmotGroupList.isHidden(predecessor) && !marmotGroupList.isHidden(successor)) {
+            runCatchingCancellable { marmot.carryMarmotChatSettings(predecessor, successor) }
+                .onFailure { Log.w("Account", "the chat settings of ${predecessor.take(8)}… did not carry to its successor", it) }
+        }
         if (!marmotGroupList.linkSuccessor(predecessor, successor)) return
         // What was read in the old group is read in the new one.
         val read = loadLastRead(marmotGroupLastReadRoute(predecessor))
