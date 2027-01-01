@@ -27,6 +27,7 @@ import com.vitorpamplona.geode.server.HttpCommandSettings
 import com.vitorpamplona.geode.server.Nip11HttpRoute
 import com.vitorpamplona.geode.server.Nip86HttpRoute
 import com.vitorpamplona.geode.server.NipFEHttpRoute
+import com.vitorpamplona.geode.server.OnionLocation
 import com.vitorpamplona.geode.server.RelayHttpExtension
 import com.vitorpamplona.geode.server.WebSocketSessionPump
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.NoticeMessage
@@ -202,6 +203,9 @@ class KtorRelay(
 
     private val allRoutes = listOf(MountRoutes(path, relay)) + mounts.map { MountRoutes(it.path, it.relay) }
 
+    /** Where [OnionLocation] sends browsers: the first .onion among the configured addresses, if any. */
+    private val onionRoot = OnionLocation.rootOf(alternateUrls + httpCommands?.alternateUrls.orEmpty())
+
     private var engine: CIOApplicationEngine? = null
     private var resolvedPort: Int = -1
     private var fanoutThreads: FanoutThreads? = null
@@ -255,6 +259,7 @@ class KtorRelay(
                 rootConfig =
                     serverConfig {
                         module {
+                            onionRoot?.let { install(OnionLocation.plugin(it)) }
                             install(WebSockets) {
                                 maxFrameSize = this@KtorRelay.maxFrameSize
                                 channels {

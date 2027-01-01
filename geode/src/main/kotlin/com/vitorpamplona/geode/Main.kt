@@ -397,6 +397,7 @@ private fun serve(args: Array<String>) {
             callGroupSize = config.network.call_group_size,
             maxFrameSize = config.limits.maxFrameSize(),
             httpCommands = config.http.toSettings(),
+            alternateUrls = config.http.alternateUrls(),
             // Websockets count per client too, so the proxy settings apply even with NIP-FE off.
             clientAddresses = ClientAddresses(config.http.trusted_proxies.toSet(), config.http.client_address_header),
         ).start()
@@ -576,6 +577,7 @@ private fun servePersonal(
             workerGroupSize = config.network.worker_group_size,
             callGroupSize = config.network.call_group_size,
             httpCommands = config.http.toSettings(),
+            alternateUrls = config.http.alternateUrls(),
             clientAddresses = ClientAddresses(config.http.trusted_proxies.toSet(), config.http.client_address_header),
             mounts = personal.mounts,
             extensions = personal.extensions,

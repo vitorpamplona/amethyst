@@ -298,6 +298,9 @@ data class StaticConfig(
         val trusted_proxies: List<String> = emptyList(),
         val client_address_header: String = "X-Forwarded-For",
     ) {
+        /** [alternate_urls], normalized: they apply with commands over HTTP off too (NIP-86, NIP-42, the onion header). */
+        fun alternateUrls() = alternate_urls.map { it.normalizeRelayUrl() }
+
         /** The transport settings, or null when commands over HTTP are off. */
         fun toSettings(): HttpCommandSettings? =
             if (!enabled) {
@@ -311,7 +314,7 @@ data class StaticConfig(
                     maxBodyBytes = max_body_bytes,
                     compress = gzip,
                     retryAfterSeconds = retry_after_seconds,
-                    alternateUrls = alternate_urls.map { it.normalizeRelayUrl() },
+                    alternateUrls = alternateUrls(),
                     trustedProxies = trusted_proxies.toSet(),
                     clientAddressHeader = client_address_header,
                 )

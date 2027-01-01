@@ -32,6 +32,9 @@ package com.vitorpamplona.amethyst.commons.hosting
  *    the host's storage volume when it attached one, [DATA_DISK]), and
  *    the memory settings that keep geode inside 512 MB (`MALLOC_ARENA_MAX=2`,
  *    `MaxRAMPercentage=50`);
+ *  - runs a Tor onion service for the relay ([TORRC]): geode answers at its `.onion` too, over
+ *    plain `ws://` (the address is the service's key and Tor encrypts end to end, so it needs no
+ *    certificate and no open port), and its clearnet answers carry `Onion-Location` for browsers;
  *  - puts Caddy in front for HTTPS, with a Let's Encrypt certificate for the address itself
  *    (the short-lived profile, the one that covers IP addresses; Caddy renews it), and one for the
  *    owner's own domain, on demand, once they set one;
@@ -55,6 +58,12 @@ object SetupScript {
 
     /** Where the address goes in the config files; the script swaps it for the one it finds. */
     private const val ADDRESS = "@ADDRESS@"
+
+    /** Where the onion name goes in geode's config; the script swaps it for the one Tor made, or drops the line. */
+    private const val ONION = "@ONION@"
+
+    /** Tor's folder for the relay's onion service: its keys and `hostname`. */
+    const val ONION_DIR = "/var/lib/tor/amethyst"
 
     /**
      * The setup for [recipe] with [settings]. [dataDevice] is the block device of a storage volume
@@ -80,6 +89,7 @@ object SetupScript {
             .replace("@PROXY_IMAGE@", recipe.proxyImage)
             .replace("@GEODE_TOML@", geodeToml(settings))
             .replace("@CADDYFILE@", CADDYFILE)
+            .replace("@TORRC@", TORRC)
             .replace("@UPDATE_UNITS@", UPDATE_UNITS)
             .replace("@REPORT_SH@", REPORT_SCRIPT)
             .replace("@REPORT_UNITS@", REPORT_UNITS)
@@ -151,8 +161,22 @@ object SetupScript {
             appendLine("domain_ask_port = $ASK_PORT")
             settings.trustProvider?.let { appendLine("trust_provider = \"$it\"") }
             settings.trustRelay?.let { appendLine("trust_relay = \"$it\"") }
-            append("min_rank = ${settings.minRank}")
+            appendLine("min_rank = ${settings.minRank}")
+            appendLine()
+            appendLine("[http]")
+            append("alternate_urls = [\"ws://$ONION/\"]")
         }
+
+    /**
+     * The relay's onion service: Tor hands its port 80 to geode's loopback port, the one
+     * [RUN_GEODE] publishes for the update's health check. Replaces Ubuntu's torrc, which sets
+     * nothing. Tor only dials out, so the firewall stays as it is.
+     */
+    private val TORRC =
+        """
+        HiddenServiceDir $ONION_DIR/
+        HiddenServicePort 80 127.0.0.1:7447
+        """.trimIndent()
 
     /** Where geode answers Caddy's on-demand `ask` for the owner's domain: on the Docker network only, never published. */
     private const val ASK_PORT = 7448
@@ -423,6 +447,9 @@ object SetupScript {
      *    and `host_escape` also caught the line with `command -v`, so python3 is found by its path,
      *    and any `/run` followed by a word break (`/var/run/reboot-required`, `/opt/amethyst/run-geode.sh`), so the
      *    reboot check asks `needrestart` and geode starts from `start-geode.sh`.
+     *  - Tor writes the onion's `hostname` as it starts, before it reaches the network, so the
+     *    setup waits for the file, not for Tor to connect. A machine whose Tor never writes it still
+     *    gets its relay, at the IP address only: the onion is a second door, not the way in.
      *  - Caddy takes port 80 over from the small server, and serves the report from then on.
      *  - The update script backs up the databases, not the files: a newer geode may migrate them,
      *    and an older one can't read that.
@@ -484,7 +511,7 @@ object SetupScript {
         AMETHYST_EOF
         stage packages
         apt-get update -q
-        apt-get install -y -q docker.io unattended-upgrades ufw curl
+        apt-get install -y -q docker.io unattended-upgrades ufw curl tor
 
         if [[ "§ADDR" =~ ^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.) ]]; then
           PUBLIC="§(curl -fs --max-time 10 http://169.254.169.254/latest/meta-data/public-ipv4 || true)"
@@ -518,6 +545,26 @@ object SetupScript {
         @CADDYFILE@
         AMETHYST_EOF
         sed -i "s/$ADDRESS/§ADDR/g" /opt/amethyst/geode/geode.toml /opt/amethyst/caddy/Caddyfile
+
+        stage onion
+        cat > /etc/tor/torrc <<'AMETHYST_EOF'
+        @TORRC@
+        AMETHYST_EOF
+        systemctl restart tor || true
+        ONION=
+        for _ in §(seq 1 30); do
+          ONION="§(cat $ONION_DIR/hostname 2>>$QUIET || true)"
+          [[ "§ONION" =~ ^[a-z2-7]{56}\.onion§ ]] && break
+          ONION=
+          sleep 2
+        done
+        if [ -n "§ONION" ]; then
+          echo "setup: onion §ONION"
+          sed -i "s/$ONION/§ONION/g" /opt/amethyst/geode/geode.toml
+        else
+          echo "setup: no onion address, the relay answers at §ADDR only"
+          sed -i "/$ONION/d" /opt/amethyst/geode/geode.toml
+        fi
         chmod 644 /opt/amethyst/geode/geode.toml /opt/amethyst/caddy/Caddyfile
 
         stage images
