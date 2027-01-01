@@ -188,7 +188,7 @@ class MarmotDevicesViewModel(
 
     private val _backupBusy = MutableStateFlow(false)
 
-    /** A restore or a backup is running. */
+    /** A backup action (turning backups on, a backup, a restore) is running. */
     val backupBusy: StateFlow<Boolean> = _backupBusy.asStateFlow()
 
     /** Step 1 of turning backups on (or replacing the words): new words to write down. */
@@ -207,7 +207,8 @@ class MarmotDevicesViewModel(
     /** Steps 2 to 4: [typed] are the words at the setup's positions; on a match the recovery key is saved. */
     fun confirmBackupSetup(typed: List<String>) {
         val setup = _backupSetup.value ?: return
-        run(DeviceActionFailure.BACKUP) {
+        // Busy: a second tap while the first is saving would find the entry changed and report a failure.
+        busy(DeviceActionFailure.BACKUP) {
             when (it.enableBackups(setup, typed)) {
                 BackupEnableResult.MISMATCH -> {
                     _backupNotice.value = BackupNotice.MISMATCH
@@ -249,15 +250,20 @@ class MarmotDevicesViewModel(
         _backupNotice.value = null
     }
 
+    /** [run] for a backup action, one at a time: a call while another runs (a double tap) is ignored. */
     private fun busy(
         failure: DeviceActionFailure,
         block: suspend (MarmotDevices) -> Unit,
-    ) = run(failure) {
-        _backupBusy.value = true
-        try {
-            block(it)
-        } finally {
-            _backupBusy.value = false
+    ) {
+        if (devices == null) return
+        // Taken before the launch, so a second tap before the first's coroutine starts is ignored too.
+        if (!_backupBusy.compareAndSet(expect = false, update = true)) return
+        run(failure) {
+            try {
+                block(it)
+            } finally {
+                _backupBusy.value = false
+            }
         }
     }
 

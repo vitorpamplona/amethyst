@@ -69,9 +69,9 @@ fun MarmotGroupChatScreen(
     // A chat a ReInit moved to a successor opens as that successor, which carries its messages: a
     // route, a notification or an open screen of the old group lands in the conversation that goes on.
     val groups = accountViewModel.account.marmotGroupList
-    val opened = remember(nostrGroupId) { groups.getOrCreateGroup(nostrGroupId) }
-    val successor by opened.successorGroupId.collectAsStateWithLifecycle()
-    val shown = remember(nostrGroupId, successor) { successor?.let { groups.headOf(nostrGroupId) } ?: nostrGroupId }
+    // Followed as it changes: a successor reinitialized again moves the screen on once more.
+    val head = remember(nostrGroupId) { groups.headFlowOf(nostrGroupId) }
+    val shown by head.collectAsStateWithLifecycle(remember(nostrGroupId) { groups.headOf(nostrGroupId) })
     key(shown) {
         MarmotGroupChatContent(shown, draftMessage, replyToInnerNote, accountViewModel, nav)
     }

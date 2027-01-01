@@ -600,6 +600,21 @@ class MarmotDevicesTest {
             assertEquals(60_000, runtime.nextTickDelayMs(60_000))
         }
 
+    @Test
+    fun anUnlinkedDeviceTicksAtTheFullInterval() =
+        runBlocking<Unit> {
+            val (existing, fresh) = linked()
+            val slot = checkNotNull(fresh.devices.state.value.ownSlot)
+            assertTrue(existing.devices.removeDevice(slot))
+            pump()
+            assertTrue(fresh.devices.state.value.unlinked)
+            // The first sign-in check comes due, but an unlinked device never runs it: no tick acts on it.
+            clock += SignInCheckSchedule.STARTUP_MAX_SECS + 1
+            assertEquals(60_000, fresh.devices.nextTickDelayMs(60_000))
+            fresh.devices.tick()
+            assertEquals(60_000, fresh.devices.nextTickDelayMs(60_000))
+        }
+
     /** A chat the existing device had with someone else before the link, with one message in it. */
     private val earlierChat = "c9".repeat(32)
 

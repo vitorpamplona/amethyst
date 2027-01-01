@@ -27,11 +27,15 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.cache.LargeCache
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
 import kotlin.coroutines.CoroutineContext
@@ -89,6 +93,25 @@ class MarmotGroupList(
         // Bounded: a lineage is a chain, and a loop in a stored one must not hang the UI.
         repeat(MAX_LINEAGE) { current = successors.get(current) ?: return current }
         return current
+    }
+
+    /**
+     * [headOf] as it changes: follows the successor of each group down the lineage, so a screen
+     * opened on [nostrGroupId] moves on with every ReInit, not only the first.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun headFlowOf(nostrGroupId: HexKey): Flow<HexKey> = headFlowOf(nostrGroupId, 0).distinctUntilChanged()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun headFlowOf(
+        nostrGroupId: HexKey,
+        depth: Int,
+    ): Flow<HexKey> {
+        // Bounded like [headOf]: a loop in a stored lineage must not recurse forever.
+        if (depth >= MAX_LINEAGE) return flowOf(nostrGroupId)
+        return getOrCreateGroup(nostrGroupId).successorGroupId.flatMapLatest { next ->
+            if (next == null) flowOf(nostrGroupId) else headFlowOf(next, depth + 1)
+        }
     }
 
     /**

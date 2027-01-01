@@ -89,6 +89,7 @@ import com.vitorpamplona.quartz.nip56Reports.ReportType
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -109,6 +110,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.io.encoding.Base64
 import kotlin.random.Random
@@ -979,21 +982,30 @@ class AccountMarmotActions(
         } ?: keyPackagePublishRelays()
     }
 
-    /** The pending post-Welcome replacement ([publishMarmotKeyPackagesAfterWelcome]), so several joins share one. */
-    private var postWelcomeReplacement: Job? = null
+    /**
+     * The pending post-Welcome replacement ([publishMarmotKeyPackagesAfterWelcome]), so several joins
+     * share one. Atomic: Welcomes are ingested on many IO coroutines at once.
+     */
+    @OptIn(ExperimentalAtomicApi::class)
+    private val postWelcomeReplacement = AtomicReference<Job?>(null)
 
     /**
      * The KeyPackage a Welcome consumed, replaced 5 to 25 s later (MDK #4459) rather than at once,
      * so relays cannot pair the join with the replacement's publication by its timing. Joins inside
      * the window share one replacement. In memory: a restart replaces at its next start instead.
      */
+    @OptIn(ExperimentalAtomicApi::class)
     fun publishMarmotKeyPackagesAfterWelcome() {
-        if (postWelcomeReplacement?.isActive == true) return
-        postWelcomeReplacement =
-            account.scope.launch(Dispatchers.IO) {
+        val current = postWelcomeReplacement.load()
+        // Not completed, rather than active: a replacement another caller just set is not started yet.
+        if (current != null && !current.isCompleted) return
+        val next =
+            account.scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
                 delay(Random.nextLong(POST_WELCOME_REPLACEMENT_MIN_MS, POST_WELCOME_REPLACEMENT_MAX_MS + 1))
                 publishMarmotKeyPackages()
             }
+        // Only one of two Welcomes ingested together sets its replacement; the other's never runs.
+        if (postWelcomeReplacement.compareAndSet(current, next)) next.start() else next.cancel()
     }
 
     /**
@@ -1104,12 +1116,17 @@ class AccountMarmotActions(
      * [account]'s scope is cancelled.
      */
     suspend fun runMarmotKeyPackageRefresher() {
-        while (true) {
+        // Whether the last pass refreshed something: a pass that refreshed nothing leaves the due
+        // time where it was (a dropped suite's slot, a read-only account, no relays), and going
+        // straight round again would spin.
+        var refreshedLastPass = true
+        while (currentCoroutineContext().isActive) {
             val manager = account.marmotManager ?: return
-            val due = manager.nextKeyPackageRefreshAt()
-            val waitMs = if (due == null) KEY_PACKAGE_REFRESH_LOOK_MS else ((due - TimeUtils.now()) * 1000).coerceIn(0, KEY_PACKAGE_REFRESH_LOOK_MS)
-            delay(waitMs)
-            if (!account.isWriteable()) continue
+            // An unlinked device mints no KeyPackage (`MarmotDeviceUnlinkedException`): look again later.
+            val unlinked = manager.isUnlinkedDevice()
+            delay(keyPackageRefreshWaitMs(if (unlinked) null else manager.nextKeyPackageRefreshAt(), TimeUtils.now(), refreshedLastPass))
+            refreshedLastPass = false
+            if (unlinked || !account.isWriteable()) continue
             try {
                 val relays = keyPackagePublishRelays()
                 if (relays.isEmpty()) continue
@@ -1117,11 +1134,13 @@ class AccountMarmotActions(
                 if (refreshed.isNotEmpty()) Log.d("MarmotDbg") { "refreshing ${refreshed.size} KeyPackage(s) that reached their weekly refresh" }
                 val publisher = keyPackagePublisher(manager)
                 refreshed.forEach { publisher.publishKeyPackage(it, relays) }
-                if (refreshed.isNotEmpty()) lastOwnerCheck = null
+                if (refreshed.isNotEmpty()) {
+                    lastOwnerCheck = null
+                    refreshedLastPass = true
+                }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.w("MarmotDbg", "KeyPackage refresh failed; tried again later", e)
-                delay(KEY_PACKAGE_RETRY_FIRST_MS)
             }
         }
     }
@@ -2100,6 +2119,22 @@ class AccountMarmotActions(
     private val pollResponseMutex = Mutex()
 
     companion object {
+        /**
+         * How long the KeyPackage refresher sleeps before its next pass: until [due] (epoch seconds;
+         * null, nothing to refresh or nothing it can do, waits the longest look), at most a look.
+         * After a pass that refreshed nothing, at least [KEY_PACKAGE_RETRY_FIRST_MS]: a due time such
+         * a pass left in the past would otherwise send it straight round again.
+         */
+        internal fun keyPackageRefreshWaitMs(
+            due: Long?,
+            now: Long,
+            refreshedLastPass: Boolean,
+        ): Long {
+            if (due == null) return KEY_PACKAGE_REFRESH_LOOK_MS
+            val floor = if (refreshedLastPass) 0L else KEY_PACKAGE_RETRY_FIRST_MS
+            return ((due - now) * 1000).coerceIn(floor, KEY_PACKAGE_REFRESH_LOOK_MS)
+        }
+
         /**
          * [target], when an authorized admin removal in [nostrGroupId] may drop it from the cache:
          * only a chat message of that same group. Null for anything else, a message of another
