@@ -27,6 +27,8 @@ import com.vitorpamplona.amethyst.commons.model.UserContext
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -111,4 +113,19 @@ class MarmotGroupLineageTest {
         assertFalse(msg in list.getOrCreateGroup(new).messages)
         assertNull(list.successorOf(new))
     }
+
+    @Test
+    fun `the head of a lineage follows every later ReInit`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val list = MarmotGroupList(owner)
+            val seen = ArrayList<String>()
+            // One collection for the screen's whole life, as a screen opened on the first group holds it.
+            backgroundScope.launch { list.headFlowOf(old).collect { seen += it } }
+            assertEquals(listOf(old), seen)
+            list.linkSuccessor(old, new)
+            assertEquals(new, seen.last())
+            // The screen moves on when the successor is reinitialized too, not only on the first hop.
+            list.linkSuccessor(new, newer)
+            assertEquals(newer, seen.last())
+        }
 }
