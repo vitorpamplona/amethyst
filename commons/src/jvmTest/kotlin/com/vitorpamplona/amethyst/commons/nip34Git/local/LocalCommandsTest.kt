@@ -21,11 +21,19 @@
 package com.vitorpamplona.amethyst.commons.nip34Git.local
 
 import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class LocalCommandsTest {
+    @get:Rule val temp = TemporaryFolder()
+
     private val here = File(".").absoluteFile
 
     @Test
@@ -42,5 +50,57 @@ class LocalCommandsTest {
     fun aCommandThatNeverReadsStillTimesOut() {
         assumeTrue(File("/bin/sleep").canExecute())
         assertEquals(-1, LocalCommands.run(here, listOf("sleep", "30"), timeoutSeconds = 1, input = "x".repeat(1_000_000)).code)
+    }
+
+    @Test
+    fun aCommandPastItsTimeoutIsGoneWhenRunReturns() {
+        assumeTrue(File("/bin/sleep").canExecute())
+        assertEquals(emptyList(), leftRunning(timeoutSeconds = 3))
+    }
+
+    @Test
+    fun anInterruptedCommandIsGoneWhenRunReturns() {
+        assumeTrue(File("/bin/sleep").canExecute())
+        assertEquals(emptyList(), leftRunning(timeoutSeconds = 20, interrupt = true))
+    }
+
+    /** Windows deletes no folder a program still runs in. Elsewhere this passes whether or not the command is gone. */
+    @Test
+    fun theFolderOfACommandPastItsTimeoutCanBeDeleted() {
+        val windows = System.getProperty("os.name").startsWith("Windows")
+        val slow = if (windows) listOf("cmd", "/c", "ping -n 30 127.0.0.1") else listOf("sleep", "30")
+        val folder = temp.newFolder()
+        val result = LocalCommands.run(folder, slow, timeoutSeconds = 1)
+        assertTrue("timed out" in result.output, result.output)
+        assertTrue(folder.deleteRecursively())
+    }
+
+    /**
+     * Runs a shell with two children, which a stopped command leaves behind as much as itself, until
+     * its timeout or, with [interrupt], until all three run. Gives those still there right after.
+     */
+    private fun leftRunning(
+        timeoutSeconds: Long,
+        interrupt: Boolean = false,
+    ): List<ProcessHandle> {
+        val pids = File(temp.root, "pids")
+        val command = listOf("sh", "-c", "sleep 30 & echo $! >> pids; sleep 30 & echo $! >> pids; echo $$ >> pids; wait")
+        val started = CopyOnWriteArrayList<ProcessHandle>()
+        val caller = Thread.currentThread()
+        thread(isDaemon = true) {
+            while (!pids.exists() || pids.readText().count { it == '\n' } < 3) Thread.sleep(10)
+            pids.readLines().mapTo(started) { ProcessHandle.of(it.toLong()).orElseThrow() }
+            if (interrupt) caller.interrupt()
+        }
+        try {
+            LocalCommands.run(temp.root, command, timeoutSeconds)
+            assertFalse(interrupt, "the interrupt ended nothing")
+        } catch (_: InterruptedException) {
+            // Stopped by the thread above.
+        }
+        // Nothing slow before this: without the wait in run they would be gone a few milliseconds later, and this would pass.
+        val left = started.filter { it.isAlive }
+        assertEquals(3, started.size, "the shell and its two sleeps")
+        return left
     }
 }
