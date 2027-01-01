@@ -385,10 +385,12 @@ sealed class Route {
 
     /**
      * Orders the kind-30402 listing [address] from its seller. [quantity] is where its field starts.
+     * [placedBefore] tells a new checkout from one that is finished and still open in a tab.
      */
     @Serializable data class Checkout(
         val address: String,
         val quantity: Long = 1,
+        val placedBefore: Int = 0,
     ) : Route()
 
     /** The user's own shop: their listings, collections, shipping options and how they are paid. */

@@ -302,6 +302,11 @@ class CheckoutViewModel(
                 val key = send(before)
                 rememberOrForget(before)
                 _state.update { it.copy(step = CheckoutStep.PLACED, order = key) }
+                PlacedCheckouts.add(before.listing.address())
+                before.selected
+                    ?.address()
+                    ?.takeIf { it != before.listing.address() }
+                    ?.let(PlacedCheckouts::add)
                 val direct = before.directPayment
                 if (payNow && direct != null) payDirectly(key, direct)
             } catch (e: CancellationException) {

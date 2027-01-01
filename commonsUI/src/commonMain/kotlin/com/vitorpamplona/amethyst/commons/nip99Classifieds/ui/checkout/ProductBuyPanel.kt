@@ -57,6 +57,7 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeToMessage
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.MarketFactLine
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.AskReason
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.PlacedCheckouts
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ProductAction
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ProductState
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ProductViewModel
@@ -258,7 +259,7 @@ fun ProductMainButton(
 fun INav.buy(
     product: ClassifiedsEvent,
     quantity: Long,
-) = nav(Route.Checkout(product.address().toValue(), quantity))
+) = nav(Route.Checkout(product.address().toValue(), quantity, PlacedCheckouts.of(product.address())))
 
 /**
  * The main button of a product page on a phone, always within reach: price, ask, buy. With options

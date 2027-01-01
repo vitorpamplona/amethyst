@@ -245,6 +245,22 @@ class CheckoutViewModelTest {
         }
 
     @Test
+    fun buyingAgainOpensANewCheckoutOnlyOnceTheLastOneIsPlaced() =
+        runTest {
+            val setup = Setup()
+            val product = product("again", tag("type", "simple", "digital"))
+            val before = PlacedCheckouts.of(product.address())
+            val model = setup.open(this, product)
+            setup.queued = true
+            model.submit()
+            assertEquals(before, PlacedCheckouts.of(product.address()), "a form that still has to go out is the one to come back to")
+            setup.queued = false
+            model.submit()
+            assertEquals(CheckoutStep.PLACED, model.state.value.step)
+            assertEquals(before + 1, PlacedCheckouts.of(product.address()))
+        }
+
+    @Test
     fun aFailedOrderGoesAgainUnderTheSameId() =
         runTest {
             val setup = Setup()
