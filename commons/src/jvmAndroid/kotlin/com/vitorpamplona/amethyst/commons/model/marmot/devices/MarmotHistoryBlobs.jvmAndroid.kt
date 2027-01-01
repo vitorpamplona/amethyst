@@ -107,9 +107,12 @@ class BlossomHistoryBlobs(
         bytes: ByteArray,
         before: suspend (server: String) -> Unit,
     ): String? {
+        val targets = servers().map { it.trimEnd('/') }.distinct()
+        // No server: nothing to authorize, so a remote or external signer is not asked to sign.
+        if (targets.isEmpty()) return null
         val hash = sha256(bytes).toHexKey()
         val auth = BlossomAuth.createUploadAuth(hash, bytes.size.toLong(), "Uploading $hash", signer)
-        for (server in servers().map { it.trimEnd('/') }.distinct()) {
+        for (server in targets) {
             before(server)
             uploadTo(server, bytes, hash, auth)?.let { return it }
         }

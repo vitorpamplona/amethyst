@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.marmot.devices
 
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.RefusingSigner
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -210,5 +211,15 @@ class BlossomHistoryBlobsTest {
             assertEquals(two, upload.await())
             assertEquals(account.pubKey, authorPubKey(taken()))
             assertEquals("each server named before a request reached it", listOf(one to 0, two to 1), recorded)
+        }
+
+    /** With no server to upload to, a backup asks the account's signer for nothing: a remote signer would prompt for it. */
+    @Test
+    fun aBackupUploadWithNoServersSignsNothing() =
+        runBlocking {
+            val signer = RefusingSigner(account)
+            val none = BlossomHistoryBlobs({ emptyList() }, signer) { client }
+            assertNull(none.uploadAsAccount(ByteArray(64)) { error("no server to name") })
+            assertEquals(0, signer.signed)
         }
 }
