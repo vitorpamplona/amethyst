@@ -50,6 +50,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -116,7 +117,9 @@ class ShopAccountTest {
                     account.signer.sign<Event>(1_700_000_000L + n, ClassifiedsEvent.KIND, arrayOf(arrayOf("d", "item$n"), arrayOf("title", "Item $n"), arrayOf("price", "1", "USD")), "")
                 }
             val relay =
-                account.outboxRelays.flow.value
+                // Empty until the account has read its relay list on another thread.
+                account.outboxRelays.flow
+                    .first { it.isNotEmpty() }
                     .first()
             stored[relay] = items
             val shop = assertNotNull(ShopCatalog.fetch(account))
