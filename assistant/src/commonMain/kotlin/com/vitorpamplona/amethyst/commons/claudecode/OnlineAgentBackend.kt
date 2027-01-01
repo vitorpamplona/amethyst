@@ -691,8 +691,9 @@ class OnlineAgentConnection(
     }
 
     override suspend fun interrupt() {
-        val pending = answersLock.withLock { answers.values.toList().also { answers.clear() } }
-        pending.forEach { it.complete(PermissionDecision.Deny("Stopped by the user.", interrupt = true)) }
+        // Forgotten first, so an approval that comes after Stop runs nothing. Not answered: that would end
+        // the turn before the snapshot, and the next message, sent as it ends, would be cancelled with it.
+        answersLock.withLock { answers.clear() }
         jobs.snapshot().forEach { it.cancel() }
     }
 
