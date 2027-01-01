@@ -205,10 +205,10 @@ class BlossomHistoryBlobsTest {
                 async(Dispatchers.Default) {
                     backups.upload(bytes) { target -> recorded += target to synchronized(accepted) { accepted.size } }
                 }
-            refused()
+            assertEquals("a backup blob is the account's", account.pubKey, authorPubKey(refused()))
             val taken = serveUpload(hash)
             assertEquals(two, upload.await())
-            taken()
+            assertEquals(account.pubKey, authorPubKey(taken()))
             assertEquals("each server named before a request reached it", listOf(one to 0, two to 1), recorded)
         }
 }
