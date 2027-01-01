@@ -270,8 +270,10 @@ object MarmotDevicesCommands {
                 Output.error("not_due", "no backup is due")
             }
 
+            // Not a failure, as in the app: there is simply no chat history to write yet.
             BackupWriteOutcome.NothingToBackUp -> {
-                Output.error("nothing_to_back_up", "no chat history to back up")
+                Output.emit(backupRender(devices.state.value) + mapOf("written" to null, "status" to "nothing_to_back_up"))
+                0
             }
 
             BackupWriteOutcome.UploadFailed -> {
