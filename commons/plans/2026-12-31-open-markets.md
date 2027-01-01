@@ -57,3 +57,7 @@ Known limits:
 - Old orders appear as the message history loads.
 - Taking a listing off sale shows buyers "Sold": NIP-99 has no other word for it.
 - A listing's picture can still be fetched from a public name that resolves to a private address.
+- A buyer can close an order the seller confirmed by backdating a cancellation, if they never sent a
+  receipt: cancelling an unpaid order is final, and the dates are all the order's reader has to go by.
+- The first order of an unknown buyer shows in My Orders without a system notification, as a message
+  request does. Notifying needs its own rate limit: a shop's address is public.

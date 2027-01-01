@@ -304,6 +304,7 @@ class PayOrderViewModelTest {
             shop.request()
             shop.answer = { InvoiceOutcome.Unclear(PayerFailure.Unexpected("timeout")) }
             val pay = shop.open(this)
+            pay.selectWallet(PayWith.Wallet(SECOND.id))
             pay.pay()
             assertTrue(assertIs<PayOrderStage.Unclear>(pay.stage()).mayPayNow)
             shop.cancel()

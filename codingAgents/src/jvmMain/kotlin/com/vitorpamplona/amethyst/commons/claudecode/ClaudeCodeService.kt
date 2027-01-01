@@ -45,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitWorkItem
 import com.vitorpamplona.amethyst.commons.util.appDataDir
 import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
 import com.vitorpamplona.claudecode.ClaudeBackend
+import com.vitorpamplona.claudecode.session.ClaudeSessionStore
 import com.vitorpamplona.codex.CodexBackend
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
@@ -177,7 +178,7 @@ fun containerModeOf(agent: AgentBackend): PermissionMode =
  */
 class ClaudeCodeService(
     /** The agents the chats can talk to; the first is the default. */
-    val backends: List<AgentBackend> = listOf(ClaudeBackend(), CodexBackend()),
+    val backends: List<AgentBackend> = listOf(ClaudeBackend(ClaudeSessionStore(indexFile = File(appDataDir, SESSION_INDEX_FILE))), CodexBackend()),
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     /** Each session's own clones of a group of repositories. */
     val agentWorkspaces: AgentWorkspaces = AgentWorkspaces(),
@@ -2351,6 +2352,9 @@ class ClaudeCodeService(
 
         /** How long after its last pull request closes a workspace is kept: time to look back. */
         const val CLEANUP_AFTER_MS = 24 * 60 * 60_000L
+
+        /** What the list read of Claude Code's session files, so a launch reads only what changed. */
+        private const val SESSION_INDEX_FILE = "claude-session-index.json"
 
         /** The settings assistant's folder under the app's data: its sessions are the ones saved there. */
         const val ASSISTANT_FOLDER = "claude-settings-assistant"

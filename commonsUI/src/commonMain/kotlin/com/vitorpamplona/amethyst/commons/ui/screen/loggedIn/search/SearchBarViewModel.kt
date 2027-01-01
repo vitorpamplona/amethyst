@@ -59,6 +59,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.namecoin.namecoinLookupT
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.userUriPrefixes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.relaySetupInfoBuilder
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.quartz.buzz.invite.BuzzInviteLink
 import com.vitorpamplona.quartz.experimental.ephemChat.chat.EphemeralChatEvent
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -109,7 +110,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -187,7 +187,7 @@ class SearchBarViewModel(
             ).filter { bundle ->
                 val kinds = watchedKinds(state.debounced.value.query)
                 bundle.any { it.event?.kind in kinds }
-            }.sample(RESCAN_INTERVAL_MS),
+            }.sampleOnChange(RESCAN_INTERVAL_MS),
         ).scan(0) { count, _ -> count + 1 }
             .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
@@ -202,7 +202,7 @@ class SearchBarViewModel(
                 account.cache.getEventStream().newEventBundles,
                 account.cache.getEventStream().deletedEventBundles,
             ).filter { bundle -> bundle.any { it.event?.kind == EmojiPackEvent.KIND } }
-                .sample(RESCAN_INTERVAL_MS),
+                .sampleOnChange(RESCAN_INTERVAL_MS),
         ).scan(0) { count, _ -> count + 1 }
             .stateIn(viewModelScope, WhileSubscribed(5000), 0)
 

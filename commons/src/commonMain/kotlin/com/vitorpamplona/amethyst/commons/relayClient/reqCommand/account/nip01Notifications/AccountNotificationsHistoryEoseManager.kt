@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.Account
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
@@ -46,11 +47,9 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 
 /**
@@ -187,7 +186,6 @@ class AccountNotificationsHistoryEoseManager(
 
     private val userJobMap = mutableMapOf<User, List<Job>>()
 
-    @OptIn(FlowPreview::class)
     override fun newSub(key: AccountQueryState): Subscription {
         // The pager was bound to this account's feed set by updateFilter, which runs first.
         val user = user(key)
@@ -198,20 +196,20 @@ class AccountNotificationsHistoryEoseManager(
                 // so a newly-added relay can be armed and a removed one drops out.
                 key.account.scope.launch(Dispatchers.IO) {
                     key.account.notificationRelays.flow
-                        .sample(1000)
+                        .sampleOnChange(1000)
                         .collectLatest { invalidateFilters() }
                 },
                 key.account.scope.launch(Dispatchers.IO) {
                     key.account.relayGroupList.liveRelayGroupList
-                        .sample(1000)
+                        .sampleOnChange(1000)
                         .collectLatest { invalidateFilters() }
                 },
                 // A Buzz DM discovered/hidden adds or drops its host relay from the paged set.
                 key.account.scope.launch(Dispatchers.IO) {
-                    BuzzDmChannels.flow.sample(1000).collectLatest { invalidateFilters() }
+                    BuzzDmChannels.flow.sampleOnChange(1000).collectLatest { invalidateFilters() }
                 },
                 key.account.scope.launch(Dispatchers.IO) {
-                    BuzzDmRegistry.hidden.sample(1000).collectLatest { invalidateFilters() }
+                    BuzzDmRegistry.hidden.sampleOnChange(1000).collectLatest { invalidateFilters() }
                 },
             )
 

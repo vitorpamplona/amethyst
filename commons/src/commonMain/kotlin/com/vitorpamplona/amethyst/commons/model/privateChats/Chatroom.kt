@@ -36,6 +36,9 @@ import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
 import com.vitorpamplona.quartz.nip14Subject.subject
 import com.vitorpamplona.quartz.nip17Dm.base.BaseDMGroupEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
+import kotlinx.collections.immutable.PersistentSet
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,7 +54,13 @@ private fun Note.roomSubject(): String? = event?.roomSubject()
 @Stable
 class Chatroom : NotesGatherer {
     var activeSenders: Set<User> = setOf()
-    var messages: Set<Note> = setOf()
+
+    /**
+     * The room's messages in arrival order, an immutable snapshot that readers iterate without the
+     * lock. A persistent set, so adding one message shares the rest instead of copying the whole set:
+     * a conversation paged in one message at a time was quadratic.
+     */
+    var messages: PersistentSet<Note> = persistentSetOf()
     var subject = MutableStateFlow<String?>(null)
     var subjectCreatedAt: Long? = null
     var ownerSentMessage: Boolean = false
@@ -89,7 +98,7 @@ class Chatroom : NotesGatherer {
     fun addMessageSync(msg: Note): Boolean =
         syncLock.withLock {
             if (msg !in messages) {
-                messages = messages + msg
+                messages = messages.adding(msg)
                 msg.addGatherer(this)
 
                 msg.author?.let { author ->
@@ -127,7 +136,7 @@ class Chatroom : NotesGatherer {
             val added = msgs.filterTo(HashSet()) { it !in messages }
             if (added.isEmpty()) return@withLock emptySet()
 
-            messages = messages + added
+            messages = messages.addingAll(added)
             added.forEach { msg ->
                 msg.addGatherer(this)
                 msg.author?.let { if (it !in activeSenders) activeSenders = activeSenders + it }
@@ -146,7 +155,7 @@ class Chatroom : NotesGatherer {
     fun removeMessageSync(msg: Note): Boolean =
         syncLock.withLock {
             if (msg in messages) {
-                messages = messages - msg
+                messages = messages.removing(msg)
                 msg.removeGatherer(this)
 
                 if (msg == newestMessage) {
@@ -191,7 +200,7 @@ class Chatroom : NotesGatherer {
             val toRemove = messages.filterTo(HashSet(), predicate)
             if (toRemove.isEmpty()) return@withLock emptySet()
 
-            messages = messages - toRemove
+            messages = messages.removingAll(toRemove)
             toRemove.forEach { it.removeGatherer(this) }
 
             newestMessage = messages.maxByOrNull { it.createdAt() ?: 0L }
@@ -232,7 +241,7 @@ class Chatroom : NotesGatherer {
         // they can be paged again later (see LocalCache.pruneOldMessages + RelayLoadingCursors.rewindTo).
 
         val toRemove = messages.minus(toKeep)
-        messages = toKeep
+        messages = toKeep.toPersistentSet()
 
         changesFlow?.get()?.tryEmit(ListChange.SetDeletion<Note>(toRemove))
 

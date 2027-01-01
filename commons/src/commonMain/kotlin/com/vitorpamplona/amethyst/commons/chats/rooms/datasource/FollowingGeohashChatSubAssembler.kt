@@ -27,15 +27,14 @@ import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHo
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.amethyst.commons.service.georelay.GeohashRelays
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.client.subscriptions.Subscription
 import com.vitorpamplona.quartz.utils.concurrent.ConcurrentMap
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 
 /**
@@ -70,7 +69,6 @@ class FollowingGeohashChatSubAssembler(
 
     private val userJobMap = ConcurrentMap<User, List<Job>>()
 
-    @OptIn(FlowPreview::class)
     override fun newSub(key: ChatroomListState): Subscription {
         val user = key.account.userProfile()
         userJobMap.remove(user)?.forEach { it.cancel() }
@@ -78,7 +76,7 @@ class FollowingGeohashChatSubAssembler(
             listOf(
                 // Rebuild when the joined set changes.
                 key.account.scope.launch(Dispatchers.IO) {
-                    key.account.geohashList.flow.sample(500).collectLatest {
+                    key.account.geohashList.flow.sampleOnChange(500).collectLatest {
                         invalidateFilters()
                     }
                 },

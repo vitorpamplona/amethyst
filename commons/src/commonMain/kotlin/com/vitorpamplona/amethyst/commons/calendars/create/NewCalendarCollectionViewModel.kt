@@ -28,6 +28,7 @@ import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.calendars.actions.CalendarTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.cache.filter
 import com.vitorpamplona.amethyst.commons.model.composer.EditedEvent
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -37,6 +38,7 @@ import com.vitorpamplona.quartz.nip52Calendar.calendar.CalendarCollectionEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.launch
 
 /**
@@ -85,8 +87,6 @@ class NewCalendarCollectionViewModel : ViewModel() {
             }
         }
 
-        availableAppointments.value = loadOwnedAppointments()
-
         // Reactively re-scan when new events arrive in LocalCache. Without this, an appointment
         // the user publishes from another screen (or that arrives from a relay) while the editor
         // is open wouldn't appear in the picker until the screen reopens. The Job is stored so
@@ -95,7 +95,7 @@ class NewCalendarCollectionViewModel : ViewModel() {
         liveScanJob?.cancel()
         liveScanJob =
             viewModelScope.launch(Dispatchers.IO) {
-                LocalCache.live.newEventBundles.collect {
+                LocalCache.live.newEventBundles.onSubscription { availableAppointments.value = loadOwnedAppointments() }.collect {
                     availableAppointments.value = loadOwnedAppointments()
                 }
             }
@@ -140,11 +140,9 @@ class NewCalendarCollectionViewModel : ViewModel() {
     private fun loadOwnedAppointments(): List<OwnedAppointmentSummary> {
         val mePubKey = account.userProfile().pubkeyHex
         val results =
-            LocalCache.notes
-                .filterIntoSet { _, note ->
-                    val e = note.event
-                    (e is CalendarTimeSlotEvent || e is CalendarDateSlotEvent) && e.pubKey == mePubKey
-                }.mapNotNull { note ->
+            LocalCache.addressables
+                .filter(listOf(CalendarTimeSlotEvent.KIND, CalendarDateSlotEvent.KIND), mePubKey)
+                .mapNotNull { note ->
                     when (val e = note.event) {
                         is CalendarTimeSlotEvent -> {
                             OwnedAppointmentSummary(

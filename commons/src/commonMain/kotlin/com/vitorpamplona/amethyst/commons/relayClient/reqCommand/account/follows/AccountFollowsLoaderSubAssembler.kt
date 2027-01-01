@@ -31,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.relays.EOSEAccountFast
 import com.vitorpamplona.amethyst.commons.service.BundledUpdate
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.isDebug
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
@@ -47,13 +48,11 @@ import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 
 /**
@@ -232,7 +231,6 @@ class AccountFollowsLoaderSubAssembler(
 
     private val accountUpdatesJobMap = mutableMapOf<User, Job>()
 
-    @OptIn(FlowPreview::class)
     fun newWatcher(
         user: User,
         followList: Flow<Set<HexKey>>,
@@ -240,7 +238,7 @@ class AccountFollowsLoaderSubAssembler(
         accountUpdatesJobMap[user]?.cancel()
         accountUpdatesJobMap[user] =
             scope.launch(Dispatchers.IO) {
-                followList.sample(1000).collectLatest {
+                followList.sampleOnChange(1000).collectLatest {
                     invalidateFilters(true)
                 }
             }

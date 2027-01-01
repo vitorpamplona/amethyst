@@ -57,16 +57,15 @@ import com.vitorpamplona.amethyst.commons.ui.theme.ShowMoreRelaysButtonBoxModife
 import com.vitorpamplona.amethyst.commons.ui.theme.Size17Modifier
 import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.sample
 
-@OptIn(ExperimentalLayoutApi::class, FlowPreview::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RenderAllRelayList(
     baseNote: Note,
@@ -82,7 +81,7 @@ fun RenderAllRelayList(
     val flow =
         remember(baseNote) {
             flow { emitAll(baseNote.flow().relays.stateFlow) }
-                .sample(500)
+                .sampleOnChange(500)
                 .map { it.note.relays }
                 .distinctUntilChanged()
         }
@@ -96,7 +95,6 @@ fun RenderAllRelayList(
 
 // Single sampled subscription instead of one per slot: emits the first 3 relays from the note.
 // Throttled to 500ms because relay arrivals can churn a list of an actively-fanned-out note.
-@OptIn(FlowPreview::class)
 @Composable
 fun RenderClosedRelayList(
     baseNote: Note,
@@ -109,7 +107,7 @@ fun RenderClosedRelayList(
     val flow =
         remember(baseNote) {
             flow { emitAll(baseNote.flow().relays.stateFlow) }
-                .sample(500)
+                .sampleOnChange(500)
                 .map { it.note.relays.take(3) }
                 .distinctUntilChanged()
         }

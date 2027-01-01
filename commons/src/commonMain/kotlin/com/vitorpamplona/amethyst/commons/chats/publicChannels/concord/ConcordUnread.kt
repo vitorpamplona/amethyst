@@ -20,8 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.chats.publicChannels.concord
 
+import com.vitorpamplona.amethyst.commons.feeds.newestByDefaultFeedOrder
 import com.vitorpamplona.amethyst.commons.model.Account
-import com.vitorpamplona.amethyst.commons.model.Channel
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordChannel
@@ -131,10 +131,7 @@ fun isConcordTimelineMessage(
  * (the raw newest note of any kind), this skips thread replies and hidden authors so the preview
  * matches what the channel feed renders and the unread badge counts.
  */
-fun ConcordChannel.newestTimelineNote(account: Account): Note? =
-    notes
-        .filter { _, note -> isConcordTimelineMessage(note, account) }
-        .minWithOrNull(Channel.DefaultFeedOrder)
+fun ConcordChannel.newestTimelineNote(account: Account): Note? = notes.newestByDefaultFeedOrder { isConcordTimelineMessage(it, account) }
 
 /** The number of this channel's timeline messages created strictly after [sinceSecs] (0 if none). */
 private fun ConcordChannel.newMessagesSince(

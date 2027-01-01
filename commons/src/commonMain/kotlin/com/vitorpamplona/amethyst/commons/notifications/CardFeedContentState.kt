@@ -586,7 +586,8 @@ class CardFeedContentState(
             (oldNotesState is CardFeedState.Loaded || oldNotesState is CardFeedState.Empty) &&
             lastFeedKey == localFilter.feedKey()
         ) {
-            val filteredNewList = localFilter.applyFilter(newItems)
+            // Its deletion may have come first: they travel in separate bundles.
+            val filteredNewList = localFilter.applyFilter(newItems).filterNotTo(LinkedHashSet()) { note -> note.event?.let { LocalCache.hasBeenDeleted(it) } == true }
 
             if (filteredNewList.isEmpty()) return
 

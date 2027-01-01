@@ -20,7 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup
 
-import com.vitorpamplona.amethyst.commons.feeds.sortedByDefaultFeedOrder
+import com.vitorpamplona.amethyst.commons.feeds.newestByDefaultFeedOrder
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
@@ -106,11 +106,7 @@ fun isRelayGroupTimelineMessage(
  * The newest timeline message in this group (see [isRelayGroupTimelineMessage]), or null if none —
  * the note the Messages row shows as the group's "last message".
  */
-fun RelayGroupChannel.newestTimelineNote(account: Account): Note? =
-    notes
-        .filter { _, note -> isRelayGroupTimelineMessage(note, account) }
-        .sortedByDefaultFeedOrder()
-        .firstOrNull()
+fun RelayGroupChannel.newestTimelineNote(account: Account): Note? = notes.newestByDefaultFeedOrder { isRelayGroupTimelineMessage(it, account) }
 
 /** Whether this group's message store holds any acceptable timeline message created after [sinceSecs]. */
 private fun RelayGroupChannel.hasChatNewerThan(

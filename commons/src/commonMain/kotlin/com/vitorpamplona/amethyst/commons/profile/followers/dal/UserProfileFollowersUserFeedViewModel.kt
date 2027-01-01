@@ -40,7 +40,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlin.reflect.KClass
@@ -66,11 +65,11 @@ class UserProfileFollowersUserFeedViewModel(
     fun Set<HexKey>.toNonHiddenUsers(): List<User> = filterNot { account.isHidden(it) }.map { account.cache.getOrCreateUser(it) }
 
     // Authors only: keeping the follow lists themselves filled the heap (#5032).
-    @OptIn(kotlinx.coroutines.FlowPreview::class)
     private val followerKeys =
         account.cache
-            .observeAuthors(followerFilter)
-            .sample(500)
+            .observeAuthors(followerFilter, sampleMs = 500)
+            // Building the set walks every follower: not on the main thread, where shareIn collects.
+            .flowOn(Dispatchers.IO)
             .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000), replay = 1)
 
     val followersFlow: StateFlow<List<User>> =

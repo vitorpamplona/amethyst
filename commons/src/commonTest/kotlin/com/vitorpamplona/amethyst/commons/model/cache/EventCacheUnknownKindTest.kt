@@ -88,9 +88,9 @@ class EventCacheUnknownKindTest {
         assertEquals(e.id, cache.getAddressableNoteIfExists(address)?.event?.id)
     }
 
-    /** An order carries an address and a phone number: a sealed rumor of one is neither stored nor drawn. */
+    /** An order carries an address and a phone number: it is kept for the chat and My Orders, and never quoted in the log. */
     @Test
-    fun openMarketsOrderRumorsAreNotKept() {
+    fun openMarketsOrderRumorsAreKeptAndNeverLogged() {
         val cache = EventCache()
         val order = arrayOf("order", "o-1")
 
@@ -98,16 +98,22 @@ class EventCacheUnknownKindTest {
             idSeed: Char,
             kind: Int,
             vararg tags: Array<String>,
-        ): Event = EventFactory.create(idSeed.toString().repeat(64), alice, 1_000, kind, arrayOf(order, *tags), "", "")
+        ): Event = EventFactory.create(idSeed.toString().repeat(64), alice, 1_000, kind, arrayOf(order, *tags), "SECRET", "")
 
         val creation = rumor('5', 16, arrayOf("type", "1"))
         val receipt = rumor('6', 17, arrayOf("payment", "lightning", "lnbc1", "00"))
         assertIs<OrderMessageEvent>(creation)
         assertIs<PaymentReceiptEvent>(receipt)
-        assertFalse(cache.justConsume(creation, null, true))
-        assertFalse(cache.justConsume(receipt, null, true))
-        assertNull(cache.getNoteIfExists(creation.id)?.event)
-        assertNull(cache.getNoteIfExists(receipt.id)?.event)
+        val log =
+            LogCapture().apply {
+                capture {
+                    assertTrue(cache.justConsume(creation, null, true))
+                    assertTrue(cache.justConsume(receipt, null, true))
+                }
+            }
+        assertIs<OrderMessageEvent>(cache.getNoteIfExists(creation.id)?.event)
+        assertIs<PaymentReceiptEvent>(cache.getNoteIfExists(receipt.id)?.event)
+        assertFalse(log.lines.any { "SECRET" in it.toString() }, log.lines.toString())
     }
 
     /** A sealed rumor's text is private, whatever its kind: the "not supported" line must not quote it. */

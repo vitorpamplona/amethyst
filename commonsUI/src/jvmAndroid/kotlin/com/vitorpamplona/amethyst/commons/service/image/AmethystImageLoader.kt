@@ -80,15 +80,18 @@ fun buildAmethystImageLoader(
     // by their sha256 instead (see BlossomFetcher.diskCacheKey).
     val concurrentRequests = DeDupeConcurrentRequestStrategy()
 
+    val memory = lazy(memoryCache)
+
     return ImageLoader
         .Builder(context)
         .diskCache(diskCache)
-        .memoryCache(memoryCache)
+        .memoryCache { memory.value }
         .precision(Precision.INEXACT)
         .logger(logger)
         .components {
             // A local-only run asks no public host for an image at all.
             add(LocalOnlyImageInterceptor)
+            add(OneDecodeAtATimeInterceptor { memory.value })
             decoders()
             add(Base64Fetcher.Factory)
             add(BlurHashFetcher.Factory)

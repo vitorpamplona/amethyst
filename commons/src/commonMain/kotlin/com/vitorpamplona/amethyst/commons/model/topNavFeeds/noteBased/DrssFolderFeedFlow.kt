@@ -42,7 +42,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.onSubscription
 
 /**
  * A drss.io river: everyone followed by the follow sets, starter packs and feed lists under a list
@@ -60,9 +60,10 @@ class DrssFolderFeedFlow(
 
     private val authorsFlow: Flow<Set<HexKey>> =
         cache.live.newEventBundles
-            .filter { notes -> notes.any { it is AddressableNote && it.address.kind in TREE_KINDS } }
+            // Empty: read the tree, once listening, so that a list landing in between is not missed.
+            .onSubscription { emit(emptySet()) }
+            .filter { notes -> notes.isEmpty() || notes.any { it is AddressableNote && it.address.kind in TREE_KINDS } }
             .map { authors() }
-            .onStart { emit(authors()) }
             .distinctUntilChanged()
 
     private fun filterFor(

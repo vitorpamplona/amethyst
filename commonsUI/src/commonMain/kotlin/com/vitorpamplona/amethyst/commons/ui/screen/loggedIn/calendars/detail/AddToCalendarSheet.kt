@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.calendars.actions.CalendarTemplates
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.calendar_add_to_calendar_none
 import com.vitorpamplona.amethyst.commons.resources.calendar_add_to_calendar_title
@@ -58,6 +59,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip52Calendar.calendar.CalendarCollectionEvent
+import kotlinx.coroutines.flow.onSubscription
 
 /**
  * Bottom sheet that lists the current user's own kind-31924 calendars as a card of checkbox
@@ -79,7 +81,7 @@ fun AddToCalendarSheet(
     val myPubKey = accountViewModel.userProfile().pubkeyHex
 
     val ownCalendars by produceState<List<CalendarCollectionEvent>>(initialValue = ownCalendars(myPubKey), myPubKey) {
-        LocalCache.live.newEventBundles.collect {
+        LocalCache.live.newEventBundles.onSubscription { value = ownCalendars(myPubKey) }.collect {
             value = ownCalendars(myPubKey)
         }
     }
@@ -147,10 +149,8 @@ fun AddToCalendarSheet(
 
 private fun ownCalendars(myPubKey: String): List<CalendarCollectionEvent> =
     LocalCache.addressables
-        .filterIntoSet { _, note ->
-            val e = note.event
-            e is CalendarCollectionEvent && e.pubKey == myPubKey
-        }.mapNotNull { it.event as? CalendarCollectionEvent }
+        .filterIntoSet(CalendarCollectionEvent.KIND, myPubKey)
+        .mapNotNull { it.event as? CalendarCollectionEvent }
         .sortedBy { it.title()?.lowercase() ?: "" }
 
 private fun toggleMembership(

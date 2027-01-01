@@ -35,8 +35,12 @@ import com.vitorpamplona.quartz.utils.cache.ICacheOperations
  * and the `from`/`to` overloads delegate to it — so the ranged scans behind
  * `LargeSoftCacheAddressExt.kt` walk only their sub-range, as on the JVM. Like the
  * JVM actual, a scan that meets a collected referent drops that entry.
+ *
+ * It is sorted whatever [sorted] says: there is no concurrent hash map here to trade it for.
  */
-actual class LargeSoftCache<K : Any, V : Any> : ICacheOperations<K, V> {
+actual class LargeSoftCache<K : Any, V : Any> actual constructor(
+    @Suppress("UNUSED_PARAMETER") sorted: Boolean,
+) : ICacheOperations<K, V> {
     private val cache = SortedConcurrentMap<K, WeakReference<V>>()
 
     /** Visits the live entries in key order within `[from, to]`; a null bound is open. */
