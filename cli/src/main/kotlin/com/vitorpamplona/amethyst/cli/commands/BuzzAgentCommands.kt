@@ -25,6 +25,8 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.SecureFileIO
+import com.vitorpamplona.amethyst.cli.awaitInterruptedVerb
+import com.vitorpamplona.amethyst.cli.closingOnInterrupt
 import com.vitorpamplona.amethyst.cli.withoutKeys
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzJobAggregator
 import com.vitorpamplona.amethyst.commons.model.buzz.JobState
@@ -44,9 +46,12 @@ import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMembersEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
@@ -109,8 +114,8 @@ object BuzzAgentCommands {
 
     private val worktreeMutex = Mutex() // git worktree add/remove touch shared repo metadata
 
-    // (worktreePath, branch) for jobs currently executing — a JVM shutdown hook force-removes
-    // these on Ctrl-C/kill, when coroutine `finally` blocks don't run.
+    // (worktreePath, branch) for jobs currently executing — a JVM shutdown hook force-removes what is
+    // left of these on Ctrl-C/kill, when the jobs didn't get to it in time.
     private val activeWorktrees = Collections.synchronizedSet(mutableSetOf<Pair<String, String>>())
 
     suspend fun dispatch(
@@ -124,7 +129,8 @@ object BuzzAgentCommands {
             mapOf(
                 "up" to { rest -> up(dataDir, rest) },
                 "doctor" to { rest -> doctor(dataDir, rest) },
-                "serve" to { rest -> serve(dataDir, rest) },
+                // A Ctrl-C or `kill` cancels the jobs, which stops their commands.
+                "serve" to { rest -> closingOnInterrupt { serve(dataDir, rest) } },
                 "grant" to { rest -> BuzzAgentGrantCommands.grant(dataDir, rest) },
                 "retire" to { rest -> BuzzAgentGrantCommands.retire(dataDir, rest) },
                 "grants" to { rest -> BuzzAgentGrantCommands.grants(dataDir, rest) },
@@ -396,11 +402,13 @@ object BuzzAgentCommands {
                 return Output.error("bad_args", "--worktree is not a git repo: $worktreeBase")
             }
 
-            // Coroutine `finally` blocks don't run on a hard kill, so a Ctrl-C mid-job would leak
-            // its worktree + branch. Force-remove any still-active ones on JVM shutdown.
+            // An interrupted run has only so long to close ([closingOnInterrupt]), and removing many
+            // big worktrees can take longer. Force-remove any still-active ones on JVM shutdown, after
+            // it: not before, while a command still works in them.
             if (worktreeBase != null) {
                 Runtime.getRuntime().addShutdownHook(
                     Thread {
+                        awaitInterruptedVerb()
                         activeWorktrees.toList().forEach { (path, branch) ->
                             val _ = runCatching { ProcessBuilder("git", "-C", worktreeBase, "worktree", "remove", "--force", path).withoutKeys().start().waitFor() }
                             val _ = runCatching { ProcessBuilder("git", "-C", worktreeBase, "branch", "-D", branch).withoutKeys().start().waitFor() }
@@ -575,6 +583,7 @@ object BuzzAgentCommands {
         val branch = opts.branchPrefix + short
         var workdir: String? = null
         var worktreePath: String? = null
+        var stopped = false
         try {
             if (opts.worktreeBase != null) {
                 val wt = File(System.getProperty("java.io.tmpdir"), "buzz-worktrees/$short")
@@ -618,20 +627,31 @@ object BuzzAgentCommands {
 
             return if (run.exit == 0) {
                 val body = run.stdout.ifBlank { "(no output)" }
-                publish(ctx, opts.relay, JobResultEvent.build(job.jobId, body.take(MAX_BODY), channel, job.requester, "completed"))
+                // Done is done: a stop that comes now doesn't undo the job.
+                withContext(NonCancellable) { publish(ctx, opts.relay, JobResultEvent.build(job.jobId, body.take(MAX_BODY), channel, job.requester, "completed")) }
                 mapOf("job_id" to job.jobId, "state" to "completed", "exit" to 0, "branch" to if (opts.worktreeBase != null) branch else null)
             } else {
                 val body = (run.stderr.ifBlank { run.stdout }).ifBlank { "exited ${run.exit}" }
                 publish(ctx, opts.relay, JobErrorEvent.build(job.jobId, body.take(MAX_BODY), channel, job.requester, "error"))
                 mapOf("job_id" to job.jobId, "state" to "failed", "exit" to run.exit)
             }
+        } catch (e: CancellationException) {
+            // Not for a timeout, which is one of these too.
+            stopped = !currentCoroutineContext().isActive
+            throw e
         } finally {
             // Drop the worktree; the branch stays in the base repo (the exec pushed it). Runs on
             // normal completion AND on a failed/early-return worktree setup (removal no-ops if the
-            // worktree was never created).
+            // worktree was never created), and when the job is stopped: then the branch goes too, since
+            // nobody picks a stopped job up again.
             if (worktreePath != null) {
-                worktreeMutex.withLock { git(opts.worktreeBase!!, "worktree", "remove", "--force", worktreePath) }
-                activeWorktrees.remove(worktreePath to branch)
+                withContext(NonCancellable) {
+                    worktreeMutex.withLock {
+                        git(opts.worktreeBase!!, "worktree", "remove", "--force", worktreePath)
+                        if (stopped) git(opts.worktreeBase, "branch", "-D", branch)
+                    }
+                    activeWorktrees.remove(worktreePath to branch)
+                }
             }
         }
     }
