@@ -2,6 +2,7 @@
 
 Release notes for Amethyst, one file per version. Files are named with zero-padded version numbers so they sort correctly in any file browser. Use [`TEMPLATE.md`](TEMPLATE.md) as the starting point for the next release.
 
+- [v1.23.0 — Amethyst on the Web, Open Markets, Your Own Server, and Relay Checkup](v1.23.00.md)
 - [v1.22.2 — Linux Portable Crash Fix, Hidden Replies Out of the Count, and Tor in the Background](v1.22.02.md)
 - [v1.22.1 — Desktop Startup Fix, Local Relays on Android 17, and the Assistant on Android](v1.22.01.md)
 - [v1.22.0 — Media Studio, Agentic Coding, The Observer, and iOS](v1.22.00.md)
