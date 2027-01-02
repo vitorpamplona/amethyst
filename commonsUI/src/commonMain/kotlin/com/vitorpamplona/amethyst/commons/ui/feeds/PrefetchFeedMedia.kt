@@ -70,6 +70,7 @@ import com.vitorpamplona.quartz.nip73ExternalIds.urls.UrlId
 import com.vitorpamplona.quartz.nip84Highlights.HighlightEvent
 import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
 import com.vitorpamplona.quartz.nip92IMeta.imetas
+import com.vitorpamplona.quartz.nip94FileMetadata.FileMetadataEvent
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.MimeTypeTag
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.UrlTag
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
@@ -255,7 +256,7 @@ fun PrefetchLoadedFeedMedia(
 }
 
 /** A video a note shows, with its mime type when the note gives one (HLS can hide behind a bare hash). */
-private data class FeedVideo(
+internal data class FeedVideo(
     val url: String,
     val mimeType: String?,
 )
@@ -373,7 +374,7 @@ private fun Note.warm(
 }
 
 /** The set of URLs worth warming ahead of a note scrolling into view. */
-private class WarmTargets {
+internal class WarmTargets {
     // image URL -> a video URL whose layout box should also be seeded from this
     // image's (poster's) decoded aspect ratio, or null for a plain image.
     private val images = LinkedHashMap<String, String?>()
@@ -481,7 +482,7 @@ private class WarmTargets {
  * warms the renderer and yields a fully classified body — while every other kind
  * gets a cheap URL scan. Returns null only when the note has no event.
  */
-private fun Note.collectWarmTargets(): WarmTargets? {
+internal fun Note.collectWarmTargets(): WarmTargets? {
     val ev = event ?: return null
     val targets = WarmTargets()
 
@@ -519,10 +520,13 @@ private fun Note.collectWarmTargets(): WarmTargets? {
 
     // Free-text body. The reproducible-key kinds parse through the shared cache
     // (which also warms the render); everything else is scanned for URLs only.
+    // A kind-1063 body is only ever shown as a plain-text caption, never as rich text, so its
+    // URLs are never rendered: scanning them would fetch previews nobody sees (gifdex's JSON body
+    // carries a Tenor `pageUrl`, one HTML fetch per card).
     val rendered = warmRenderCache(ev)
     if (rendered != null) {
         targets.harvest(rendered)
-    } else {
+    } else if (ev !is FileMetadataEvent) {
         targets.harvestContentUrls(ev.content)
     }
     if (ev is ClassifiedsEvent) targets.keepImages(::isPublicPicture)
