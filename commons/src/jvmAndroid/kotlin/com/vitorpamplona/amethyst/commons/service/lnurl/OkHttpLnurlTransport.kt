@@ -20,22 +20,41 @@
  */
 package com.vitorpamplona.amethyst.commons.service.lnurl
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.coroutines.executeAsync
+import okhttp3.Response
+import java.io.IOException
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /** [LnurlHttpTransport] over OkHttp. [okHttpClient] picks the client for each URL (Tor, proxies). */
 class OkHttpLnurlTransport(
     private val okHttpClient: (String) -> OkHttpClient,
 ) : LnurlHttpTransport {
+    /** Cancellable until the body is in: `executeAsync` stops listening once the headers are. */
     override suspend fun get(url: String): LnurlHttpResponse {
-        val request = Request.Builder().url(url).build()
-        return okHttpClient(url).newCall(request).executeAsync().use { response ->
-            withContext(Dispatchers.IO) {
-                LnurlHttpResponse(response.code, response.message, response.body.string())
-            }
+        val call = okHttpClient(url).newCall(Request.Builder().url(url).build())
+        return suspendCancellableCoroutine { continuation ->
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(
+                object : Callback {
+                    override fun onFailure(
+                        call: Call,
+                        e: IOException,
+                    ) = continuation.resumeWithException(e)
+
+                    override fun onResponse(
+                        call: Call,
+                        response: Response,
+                    ) {
+                        val result = runCatching { response.use { LnurlHttpResponse(it.code, it.message, it.body.string()) } }
+                        result.fold(continuation::resume, continuation::resumeWithException)
+                    }
+                },
+            )
         }
     }
 }

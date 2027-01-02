@@ -409,6 +409,16 @@ class AccountFeedContentStates(
             }
         }
 
+        // A zap receipt has no card until the recipient's LNURL provider vouched for it, which can
+        // be long after it came in as a new note.
+        scope.launch(Dispatchers.IO) {
+            LocalCache.lateZapCredits.collect { receipts ->
+                notifications.updateFeedWith(receipts)
+                notificationsFollowing.updateFeedWith(receipts)
+                notificationsEveryone.updateFeedWith(receipts)
+            }
+        }
+
         // Pinning, muting or archiving a Marmot chat (here or on a linked device) moves its row
         // between the lists and reorders them, and none of it flows through LocalCache.
         scope.launch(Dispatchers.IO) {

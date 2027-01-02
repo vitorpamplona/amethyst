@@ -27,18 +27,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import java.net.InetAddress
+import java.net.ServerSocket
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -120,6 +126,30 @@ class OkHttpLnurlTransportResolverTest {
             assertEquals(1, interceptor.calls.get(), "20 concurrent callers must share one request")
             assertNotNull(results.first(), "the shared fetch resolved")
             assertTrue(results.all { it == results.first() }, "every caller gets the same result")
+        }
+
+    @Test
+    fun `a server that stalls after its headers can be given up on`() =
+        runBlocking {
+            ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+                val serving =
+                    launch(Dispatchers.IO) {
+                        val socket = server.accept()
+                        socket.getOutputStream().apply {
+                            write("HTTP/1.1 200 OK\r\nContent-Length: 50\r\n\r\n{".encodeToByteArray())
+                            flush()
+                        }
+                        // Returns once the client hangs up.
+                        while (socket.getInputStream().read() != -1) continue
+                    }
+                val started = System.nanoTime()
+                val answer = withTimeoutOrNull(500) { OkHttpLnurlTransport { OkHttpClient() }.get("http://127.0.0.1:${server.localPort}/") }
+
+                assertNull(answer)
+                // OkHttp's own read timeout is 10 s.
+                assertTrue(System.nanoTime() - started < 5_000_000_000L, "the stalled body must not hold the caller")
+                withTimeout(5_000) { serving.join() }
+            }
         }
 
     private companion object {

@@ -184,9 +184,10 @@ class CardFeedContentState(
 
             val oldNotesState = _feedContent.value
             if (lastNotesCopy != null && oldNotesState is CardFeedState.Loaded) {
-                val newCards = convertToCard(notes.minus(lastNotesCopy))
+                val uncredited = HashSet<Note>()
+                val newCards = convertToCard(notes.minus(lastNotesCopy), uncredited = uncredited)
                 if (newCards.isNotEmpty()) {
-                    lastNotes = notes.toSet()
+                    lastNotes = notes.toSet() - uncredited
                     builtGeneration = gen
                     lastAccount = (localFilter as? NotificationFeedFilter)?.account
 
@@ -202,11 +203,13 @@ class CardFeedContentState(
                     }
                 }
             } else {
-                lastNotes = notes.toSet()
+                val uncredited = HashSet<Note>()
+                val cards = buildAllCards(notes, uncredited)
+                lastNotes = notes.toSet() - uncredited
                 builtGeneration = gen
                 lastAccount = (localFilter as? NotificationFeedFilter)?.account
 
-                updateFeed(buildAllCards(notes))
+                updateFeed(cards)
             }
         } finally {
             isRefreshing.value = false
@@ -222,11 +225,14 @@ class CardFeedContentState(
      * reactions builds the last few days instead of all of them. The standing questions (pending
      * invites), which sort first whatever their date, are always converted.
      */
-    internal fun buildAllCards(notes: Collection<Note>): ImmutableList<Card> {
+    internal fun buildAllCards(
+        notes: Collection<Note>,
+        uncredited: MutableSet<Note>? = null,
+    ): ImmutableList<Card> {
         val limit = localFilter.limit()
         val invites = pendingInvites
         if (notes.size <= limit) {
-            return convertToCard(notes, invites).sortedWith(NotificationFeedOrderCard).take(limit).toImmutableList()
+            return convertToCard(notes, invites, uncredited).sortedWith(NotificationFeedOrderCard).take(limit).toImmutableList()
         }
 
         val dayCounter = LocalClock.epochDayCounter()
@@ -244,17 +250,24 @@ class CardFeedContentState(
         var datedCards = 0
         for (day in byDay.keys.sortedDescending()) {
             if (datedCards >= limit) break
-            val dayCards = convertToCard(byDay.getValue(day), invites)
+            val dayCards = convertToCard(byDay.getValue(day), invites, uncredited)
             datedCards += dayCards.size
             cards.addAll(dayCards)
         }
         return cards.sortedWith(NotificationFeedOrderCard).take(limit).toImmutableList()
     }
 
-    /** The cards [notes] make, in no particular order: every caller sorts what it keeps. */
+    /**
+     * The cards [notes] make, in no particular order: every caller sorts what it keeps.
+     *
+     * A zap receipt makes none until its post has the zap, which waits for the recipient's LNURL
+     * provider. Those go to [uncredited], and callers keep them out of [lastNotes], which says a
+     * note is done: in there, a receipt credited later would never show.
+     */
     internal fun convertToCard(
         notes: Collection<Note>,
         invites: Map<HexKey, BuzzChannelInvite> = pendingInvites,
+        uncredited: MutableSet<Note>? = null,
     ): List<Card> {
         val reactionsPerEvent = mutableMapOf<Note, MutableList<Note>>()
         notes
@@ -295,6 +308,8 @@ class CardFeedContentState(
                         zapsPerEvent
                             .getOrPut(zappedPost) { mutableListOf() }
                             .add(CombinedZap(zapRequest, zapEvent))
+                    } else {
+                        uncredited?.add(zapEvent)
                     }
                 } else {
                     val event = (zapEvent.event as ZapReceiptEvent)
@@ -595,10 +610,11 @@ class CardFeedContentState(
 
             if (actuallyNew.isEmpty()) return
 
-            val newCards = convertToCard(actuallyNew)
+            val uncredited = HashSet<Note>()
+            val newCards = convertToCard(actuallyNew, uncredited = uncredited)
 
             if (newCards.isNotEmpty()) {
-                lastNotes = lastNotesCopy + actuallyNew
+                lastNotes = lastNotesCopy + (actuallyNew - uncredited)
                 lastAccount = (localFilter as? NotificationFeedFilter)?.account
 
                 val oldCards: ImmutableList<Card> = (oldNotesState as? CardFeedState.Loaded)?.feed?.value?.list ?: persistentListOf()
