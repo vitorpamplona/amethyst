@@ -72,6 +72,13 @@ class PrivateRelayListEditTest {
     private val signer = RefusingSigner(NostrSignerInternal(harness.keyPair))
     private val account = harness.account(signer)
 
+    /**
+     * The account's flows read the lists too, on threads of their own, and one that was about to ask as
+     * the first refusal came asks once more. Answered by then, it would show the relays a test needs the
+     * user not to have seen, so once a list is seeded the signer answers this thread only, which the edits run on.
+     */
+    private val answerOnlyTheEdits = Thread.currentThread().let { edits -> { _: String -> if (Thread.currentThread() !== edits) throw signer.decryptRefusal() } }
+
     private val first = RelayUrlNormalizer.normalize("wss://first.example.com")
     private val second = RelayUrlNormalizer.normalize("wss://second.example.com")
     private val fresh = RelayUrlNormalizer.normalize("wss://fresh.example.com")
@@ -145,6 +152,7 @@ class PrivateRelayListEditTest {
         val content = PrivateTagsInContent.encryptNip44(arrayOf(RelayTag.assemble(first), RelayTag.assemble(second)), signer)
         val held: Event = signer.sign(clock, kind, emptyArray(), content)
         signer.refuseDecrypt = true
+        signer.onDecrypt = answerOnlyTheEdits
         LocalCache.justConsumeMyOwnEvent(held)
         val list = current(kind)
         assertEquals(held.id, list.id)
@@ -199,7 +207,8 @@ class PrivateRelayListEditTest {
             // While the save waits for the signer, a version with both relays in the open arrives.
             val newer: Event = signer.sign(held.createdAt + 1, kind, arrayOf(RelayTag.assemble(first), RelayTag.assemble(second)), "")
             signer.onDecrypt = {
-                signer.onDecrypt = {}
+                answerOnlyTheEdits(it)
+                signer.onDecrypt = answerOnlyTheEdits
                 LocalCache.justConsumeMyOwnEvent(newer)
                 runBlocking { withTimeout(30_000) { while (account.relaysIn(RelayRole.BROADCAST).size < 2) delay(10) } }
             }

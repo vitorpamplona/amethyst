@@ -29,6 +29,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withTimeout
 import java.io.File
 import java.io.IOException
 import java.net.URI
@@ -45,6 +46,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
 
 /** Workspaces against real git, with local bare repositories standing in for GitHub. */
 class AgentWorkspacesTest {
@@ -828,16 +831,22 @@ class AgentWorkspacesTest {
     @Test
     fun aCancelledCommandStopsItsProcess() {
         if (System.getProperty("os.name").orEmpty().startsWith("Windows")) return
+        val pid = File(tmp, "pid")
         val marker = File(tmp, "still-running")
-        val started = System.currentTimeMillis()
-        runBlocking {
-            val search = launch(Dispatchers.IO) { runInterruptible { GitWorkspace.run(tmp, listOf("sh", "-c", "sleep 2; touch ${marker.absolutePath}")) } }
-            delay(300)
-            search.cancelAndJoin()
-        }
-        assertTrue(System.currentTimeMillis() - started < 1_500, "the cancel waited for the command")
-        Thread.sleep(2_500)
-        assertFalse(marker.exists(), "the command kept running after its caller gave up")
+        // Far longer than the 2 s a cancel may wait for what it killed to be gone: a container without an init takes most of them.
+        val script = "echo $$ > ${pid.absolutePath}; sleep 60; touch ${marker.absolutePath}"
+        val cancelTook =
+            runBlocking {
+                val search = launch(Dispatchers.IO) { runInterruptible { GitWorkspace.run(tmp, listOf("sh", "-c", script)) } }
+                withTimeout(30_000) { while (!pid.exists() || !pid.readText().endsWith("\n")) delay(10) }
+                measureTime { search.cancelAndJoin() }
+            }
+        assertTrue(cancelTook < 30.seconds, "the cancel waited for the command")
+        val shell = ProcessHandle.of(pid.readText().trim().toLong())
+        assertFalse(shell.isPresent && shell.get().isAlive, "the command kept running after its caller gave up")
+        // A shell that outlived its sleep would touch it right away.
+        Thread.sleep(500)
+        assertFalse(marker.exists(), "the command went on to its next step")
     }
 
     /** Moves the remote's main on by one commit, as someone else's merge does. */

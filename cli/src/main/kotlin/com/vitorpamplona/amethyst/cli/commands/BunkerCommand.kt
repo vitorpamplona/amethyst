@@ -252,18 +252,22 @@ object BunkerCommand {
         // Not an account yet: opening it says so, and binding would leave an empty folder of that name.
         if (!dataDir.identityExists()) return Context.open(dataDir).use { Output.error("runtime", "no account") }
         val control = BunkerSocket.claim(dataDir) ?: return running()
+        // Both the run and the hook close it, and the second close returns at once even while the first is at
+        // it: without the lock, the hook let the JVM go before the run had removed the socket file.
+        val closing = Any()
+        val close = { synchronized(closing) { control.close() } }
         // Given up any earlier, the account could be opened by the next amy while this run still saves it. A
         // run that is stuck is waited for only so long, and then the socket file goes all the same.
         val cleanup =
             Thread {
                 awaitInterruptedVerb()
-                control.close()
+                close()
             }
         Runtime.getRuntime().addShutdownHook(cleanup)
         return try {
             held(control)
         } finally {
-            control.close()
+            close()
             val _ = runCatching { Runtime.getRuntime().removeShutdownHook(cleanup) }
         }
     }
