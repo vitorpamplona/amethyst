@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.observables
 
+import com.vitorpamplona.amethyst.commons.feeds.DatedNote
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.util.KmpLock
@@ -56,6 +57,9 @@ class NoteSetMatchingFilter(
     RelaySeenObserver {
     private val lock = KmpLock()
     private val strong = HashSet<Note>()
+
+    // [strong] in date order, from the first [newestFirst] on: most sets are never asked.
+    private var byDate: NotesByDate? = null
     private val weakRefs = HashMap<HexKey, WeakReference<Note>>()
 
     /** False until the first walk of the cache has finished; [snapshot] is incomplete before. */
@@ -81,6 +85,15 @@ class NoteSetMatchingFilter(
                 strong.toHashSet()
             }
         }
+    }
+
+    /**
+     * The current set, newest first, or null while the first walk is still running. Also null for a
+     * [weak] set: keeping its order would keep its notes alive. The list never changes.
+     */
+    fun newestFirst(): List<DatedNote>? {
+        if (weak || !ready) return null
+        return lock.withLock { (byDate ?: NotesByDate(strong).also { byDate = it }).list() }
     }
 
     /** For the first walk: [note] as it is in the cache now. */
@@ -117,7 +130,7 @@ class NoteSetMatchingFilter(
             if (weak) {
                 if (weakRefs[note.idHex]?.get() === note) weakRefs.remove(note.idHex)
             } else {
-                strong.remove(note)
+                if (strong.remove(note)) byDate?.remove(note)
             }
         }
     }
@@ -135,8 +148,10 @@ class NoteSetMatchingFilter(
                     addsSinceSweep = 0
                     weakRefs.values.removeAll { it.get() == null }
                 }
+            } else if (strong.add(note)) {
+                byDate?.add(note)
             } else {
-                strong.add(note)
+                byDate?.update(note)
             }
         }
     }

@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.prodbench
 import com.vitorpamplona.amethyst.commons.feeds.AdditiveFeedFilter
 import com.vitorpamplona.amethyst.commons.feeds.Card
 import com.vitorpamplona.amethyst.commons.feeds.CardFeedState
+import com.vitorpamplona.amethyst.commons.feeds.NewestFirstFeed
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.InMemoryGeohashIdentityStore
@@ -263,6 +264,13 @@ class NotificationGroupingLatencyBenchmark {
             }
             val filter = feed.localFilter
             val notes = filter.feed()
+            stage("newest first, 1000 notes") {
+                (filter as NewestFirstFeed)
+                    .newestFirst()!!
+                    .dated
+                    .take(1_000)
+                    .count()
+            }
             stage("filter.feed()") { filter.feed().size }
             // What Curated and the follow lists check on top of Everyone.
             stage("tagsAnEventByUser") { notes.count { NotificationFeedFilter.tagsAnEventByUser(it, me) } }
@@ -301,6 +309,8 @@ class NotificationGroupingLatencyBenchmark {
                 delay(3_000)
                 val times = (0 until 5).map { measureTimedValue { feed.localFilter.feed() } }
                 println("GroupingLatency viral post, $total likes: filter.feed() ${times.map { it.duration.inWholeMilliseconds }} ms, ${times.last().value.size} out")
+                val walks = (0 until 5).map { measureTimedValue { (feed.localFilter as NewestFirstFeed).newestFirst()!!.dated.count() } }
+                println("GroupingLatency viral post, $total likes: newest first, all read ${walks.map { it.duration.inWholeMilliseconds }} ms, ${walks.last().value} out")
             }
             lease.release()
         }

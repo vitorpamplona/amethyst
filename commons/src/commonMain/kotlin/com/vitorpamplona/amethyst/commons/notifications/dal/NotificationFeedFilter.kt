@@ -21,8 +21,13 @@
 package com.vitorpamplona.amethyst.commons.notifications.dal
 
 import com.vitorpamplona.amethyst.commons.feeds.AdditiveFeedFilter
+import com.vitorpamplona.amethyst.commons.feeds.DatedNote
+import com.vitorpamplona.amethyst.commons.feeds.DatedNoteOrder
 import com.vitorpamplona.amethyst.commons.feeds.FilterByListParams
+import com.vitorpamplona.amethyst.commons.feeds.NewestFirstFeed
+import com.vitorpamplona.amethyst.commons.feeds.NewestFirstNotes
 import com.vitorpamplona.amethyst.commons.feeds.UniverseFeedFilter
+import com.vitorpamplona.amethyst.commons.feeds.mergedNewestFirst
 import com.vitorpamplona.amethyst.commons.feeds.rebuildFeed
 import com.vitorpamplona.amethyst.commons.feeds.sortedByDefaultFeedOrder
 import com.vitorpamplona.amethyst.commons.frontpage.AssistantPaper
@@ -127,7 +132,8 @@ class NotificationFeedFilter(
     /** Where a full rebuild looks: the account's candidates when given, else the whole cache. */
     override val candidates: CandidateSet? = null,
 ) : AdditiveFeedFilter<Note>(),
-    UniverseFeedFilter {
+    UniverseFeedFilter,
+    NewestFirstFeed {
     override val universe: IFilter = universeFor(account)
 
     // Pin to modeOverride for split-tab mode; otherwise follow the spinner.
@@ -632,29 +638,60 @@ class NotificationFeedFilter(
                     }
             }
 
-        // Include marmot group messages as notifications (like DMs)
+        return sort(notifications + marmotMessages() + concordDirectInvites())
+    }
+
+    /**
+     * What [feed] returns, newest first, each candidate checked only when the walk reaches it: the
+     * check is most of what a rebuild costs, and a full screen needs a few hundred of them.
+     */
+    override fun newestFirst(): NewestFirstNotes? {
+        val dated = candidates?.newestFirst() ?: return null
+        val filterParams = buildFilterParams(account)
+
+        // Asked for as they are in [feed]: a pending invite passes acceptableEvent by being pending.
+        val invites =
+            account.channelInvites.pendingByEventId.value.keys
+                .mapNotNull { LocalCache.getNoteIfExists(it) }
+                .filter { acceptableEvent(it, filterParams) }
+        val standing = invites + concordDirectInvites()
+
+        // Marmot messages are on the feed without acceptableEvent, as in [feed].
+        val marmot = marmotMessages()
+        if (marmot.isEmpty()) return NewestFirstNotes(standing, dated.asSequence().filter { acceptableEvent(it.note, filterParams) })
+
+        val accepted = marmot.toHashSet()
+        val marmotDated = accepted.map { DatedNote(it, it.createdAt() ?: 0L) }.sortedWith(DatedNoteOrder)
+        return NewestFirstNotes(
+            standing,
+            mergedNewestFirst(dated, marmotDated).asSequence().filter { it.note in accepted || acceptableEvent(it.note, filterParams) },
+        )
+    }
+
+    /** Marmot group messages are notifications too, like DMs. */
+    private fun marmotMessages(): List<Note> {
         val loggedInUserHex = account.userProfile().pubkeyHex
         val marmotSettings = account.marmotChatSettings.state.value
-        val marmotMessages =
-            account.marmotGroupList.rooms.mapFlatten { _, chatroom ->
-                // A chat's mute is its newest group's: a ReInit's predecessor keeps its messages too.
-                if (marmotSettings.isMuted(account.marmotGroupList.headOf(chatroom.nostrGroupId))) {
-                    emptyList()
-                } else {
-                    chatroom.messages.filter { it.author?.pubkeyHex != loggedInUserHex }
-                }
+        return account.marmotGroupList.rooms.mapFlatten { _, chatroom ->
+            // A chat's mute is its newest group's: a ReInit's predecessor keeps its messages too.
+            if (marmotSettings.isMuted(account.marmotGroupList.headOf(chatroom.nostrGroupId))) {
+                emptyList()
+            } else {
+                chatroom.messages.filter { it.author?.pubkeyHex != loggedInUserHex }
             }
+        }
+    }
 
-        // Concord Direct Invites waiting on an answer. Like a "you were added to a channel" (44100) they
-        // are a standing question, not a chat message, so they ignore the Messages toggle. They are not
-        // events in the cache (see ConcordDirectInviteNote), so they are appended here and rebuilt by
-        // AccountFeedContentStates when the pending set moves. Blocked communities never surface.
+    /**
+     * Concord Direct Invites waiting on an answer. Like a "you were added to a channel" (44100) they
+     * are a standing question, not a chat message, so they ignore the Messages toggle. They are not
+     * events in the cache (see ConcordDirectInviteNote), so they are appended here and rebuilt by
+     * AccountFeedContentStates when the pending set moves. Blocked communities never surface.
+     */
+    private fun concordDirectInvites(): List<Note> {
         val blockedConcordCommunities = account.concordInboxStates.blocked.value
-        val concordDirectInvites =
-            account.concord.pendingConcordDirectInviteNotes.value
-                .filter { it.invite.communityId !in blockedConcordCommunities }
-
-        return sort(notifications + marmotMessages + concordDirectInvites)
+        return account.concord.pendingConcordDirectInviteNotes.value
+            .filter { it.invite.communityId !in blockedConcordCommunities }
     }
 
     override fun applyFilter(newItems: Set<Note>): Set<Note> = innerApplyFilter(newItems)
