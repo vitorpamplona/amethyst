@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.observables
 
+import com.vitorpamplona.amethyst.commons.feeds.DatedNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.util.IO
@@ -63,6 +64,12 @@ class CandidateSet(
     fun snapshot(): Set<Note>? {
         startHere()
         return observer.snapshot()
+    }
+
+    /** The candidates, newest first: see [NoteSetMatchingFilter.newestFirst]. Starts the set as [snapshot] does. */
+    fun newestFirst(): List<DatedNote>? {
+        startHere()
+        return observer.newestFirst()
     }
 
     val size: Int get() = observer.size

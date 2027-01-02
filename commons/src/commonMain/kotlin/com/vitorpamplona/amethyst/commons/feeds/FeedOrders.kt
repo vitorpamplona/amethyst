@@ -67,17 +67,36 @@ fun Iterable<Note>.sortedByDefaultFeedOrder(): List<Note> {
     return keyed.map { it.note }
 }
 
-// A primitive date, where a Pair<Note, Long> boxed one per note.
-private class DatedNote(
+/** A note and the date it had when this was made: a primitive, where a Pair<Note, Long> boxed one per note. */
+class DatedNote(
     val note: Note,
     val createdAt: Long,
 )
 
-private val DatedNoteOrder: Comparator<DatedNote> =
+/** [DefaultFeedMergeOrder] over dates that can't move. */
+val DatedNoteOrder: Comparator<DatedNote> =
     Comparator { a, b ->
         val byDate = b.createdAt.compareTo(a.createdAt)
         if (byDate != 0) byDate else a.note.idHex.compareTo(b.note.idHex)
     }
+
+/** Two lists in [DatedNoteOrder] as one. */
+fun mergedNewestFirst(
+    a: List<DatedNote>,
+    b: List<DatedNote>,
+): List<DatedNote> {
+    if (a.isEmpty()) return b
+    if (b.isEmpty()) return a
+    val merged = ArrayList<DatedNote>(a.size + b.size)
+    var i = 0
+    var j = 0
+    while (i < a.size && j < b.size) {
+        if (DatedNoteOrder.compare(a[i], b[j]) <= 0) merged.add(a[i++]) else merged.add(b[j++])
+    }
+    while (i < a.size) merged.add(a[i++])
+    while (j < b.size) merged.add(b[j++])
+    return merged
+}
 
 /**
  * The first note of [sortedByDefaultFeedOrder] in one pass, without sorting or copying: newest

@@ -194,6 +194,9 @@ class SovereignHybridProvider(
                 put("hostname", request.name)
                 request.regionId.toLongOrNull()?.let { put("module_group_id", it) }
                 putJsonObject("config_options") { put(plan.templateOption, IMAGE) }
+                // The order form's terms (https://blesta.sovereignhybridcompute.com/tos): the host
+                // refuses an order without this. Ordering through its API is accepting them.
+                put("tos_accepted", true)
             }.toString()
         val order = confirmed(token, "POST", "/ordering/submit", body, idempotencyHeader = true).obj("data")
         val serviceId =

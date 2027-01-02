@@ -135,6 +135,18 @@ class PersonalServer(
     /** The owner's own domain, when they set one ([PersonalDomain]): every address below also answers there. */
     val domain = PersonalDomain(section.data_dir?.let { File(it, PersonalDomain.FILE) })
 
+    /**
+     * The server's other addresses from `[http].alternate_urls` (its .onion, which the setup's Tor
+     * hidden service serves), at the server's root: each relay also answers at its path there.
+     */
+    private val alternates = config.http.alternateUrls()
+
+    /** [url] at each of [alternates] and at the owner's domain: what a client that reached it there signs in for. */
+    private fun aliases(url: NormalizedRelayUrl): List<NormalizedRelayUrl> {
+        val path = URI(url.url).rawPath.ifEmpty { "/" }
+        return domain.aliases(url) + alternates.map { it.withPath(path) }
+    }
+
     val dmUrl = inboxUrl.withPath(section.dm_path)
     val privateUrl = inboxUrl.withPath(section.private_path)
 
@@ -178,7 +190,7 @@ class PersonalServer(
         route: PersonalRelayInfo,
         policy: () -> IRelayPolicy,
     ) = RelayEngine(
-        aliases = { domain.aliases(url) },
+        aliases = { aliases(url) },
         url = url,
         store = store(name, url, search),
         // The owner's bans, event removals (NIP-86, e.g. a spam DM) and this relay's name, description
@@ -230,14 +242,17 @@ class PersonalServer(
 
     val private = engine(privateUrl, "private", fullTextSearch, PersonalRelayInfo.PRIVATE) { stack(OptionalSignInPolicy(addresses(privateUrl)), OwnerOnlyOrGrantedPolicy(owner, grants)) }
 
-    /** [url] and the same address at the owner's domain: what a client may sign in for, read per connection. */
-    private fun addresses(url: NormalizedRelayUrl): Set<NormalizedRelayUrl> = setOf(url) + domain.aliases(url)
+    /** [url] and the same address at the owner's domain and the alternates: what a client may sign in for, read per connection. */
+    private fun addresses(url: NormalizedRelayUrl): Set<NormalizedRelayUrl> = setOf(url) + aliases(url)
 
     val mounts =
         listOf(
             KtorRelay.RelayMount(section.dm_path, dm),
             KtorRelay.RelayMount(section.private_path, private),
         )
+
+    /** The hosts of [alternates] (the .onion): a Blossom token may name them too. */
+    private val alternateHosts = alternates.mapNotNull { URI(it.url).host?.lowercase() }
 
     /** Where the Blossom files live, in `[personal].data_dir`; null when it serves none. */
     private val blobStore: FileBlobStore? = section.data_dir?.takeIf { section.blossom }?.let { FileBlobStore(File(it, "blobs")) }
@@ -252,7 +267,7 @@ class PersonalServer(
                 policy = OwnerBlossomPolicy(owner, grants::isGranted),
                 // Links name the domain once the owner set one: it outlives a move to another machine.
                 publicBase = { domain.current?.let { "https://$it" } ?: base },
-                verifier = BlossomAuthVerifier(serverDomains = { listOfNotNull(ownHost, domain.current) }),
+                verifier = BlossomAuthVerifier(serverDomains = { listOfNotNull(ownHost, domain.current) + alternateHosts }),
             )
         }
 
@@ -317,7 +332,7 @@ class PersonalServer(
      */
     internal fun importFrom(params: JsonArray): JsonElement {
         val source = requireNotNull(RelayTransfer.relayParam(RelayTransfer.stringAt(params, 0))) { "invalid: expected [\"wss://<old server>/\", dm?, private?, files?]" }
-        require(source != inboxUrl && source !in domain.aliases(inboxUrl)) { "invalid: that is this server" }
+        require(source != inboxUrl && source !in aliases(inboxUrl)) { "invalid: that is this server" }
         val dmSource = RelayTransfer.stringAt(params, 1)?.let { requireNotNull(RelayTransfer.relayParam(it)) { "invalid: dm" } } ?: source.withPath(section.dm_path)
         val privateSource = RelayTransfer.stringAt(params, 2)?.let { requireNotNull(RelayTransfer.relayParam(it)) { "invalid: private" } } ?: source.withPath(section.private_path)
         val filesSource = RelayTransfer.stringAt(params, 3)?.let { requireNotNull(RelayTransfer.filesParam(it)) { "invalid: files" } } ?: source.httpBase()

@@ -26,9 +26,13 @@ import androidx.compose.runtime.mutableStateOf
 import com.vitorpamplona.amethyst.commons.feeds.AdditiveFeedFilter
 import com.vitorpamplona.amethyst.commons.feeds.Card
 import com.vitorpamplona.amethyst.commons.feeds.CardFeedState
+import com.vitorpamplona.amethyst.commons.feeds.DatedNote
+import com.vitorpamplona.amethyst.commons.feeds.DatedNoteOrder
 import com.vitorpamplona.amethyst.commons.feeds.FeedFilter
 import com.vitorpamplona.amethyst.commons.feeds.InvalidatableContent
 import com.vitorpamplona.amethyst.commons.feeds.LoadedFeedState
+import com.vitorpamplona.amethyst.commons.feeds.NewestFirstFeed
+import com.vitorpamplona.amethyst.commons.feeds.NewestFirstNotes
 import com.vitorpamplona.amethyst.commons.feeds.NotificationFeedOrderCard
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.CombinedZap
@@ -129,6 +133,11 @@ class CardFeedContentState(
     private var lastAccount: Account? = null
     private var lastNotes: Set<Note>? = null
 
+    // The oldest local day the last full build turned into cards, when a full list stopped it there;
+    // null when it reached the oldest note. Older notes are not in [lastNotes] but are not new either:
+    // [trimToSize] shortens the list, and adding them under it would leave a hole in between.
+    private var builtDownTo: Long? = null
+
     // [clear] says "rebuild from scratch", but a refresh already computing from the old answers
     // (verdicts, mutes) would otherwise write its notes back after the clear, and the next refresh
     // would only add to them. Each clear starts a generation; [lastNotes] counts as the base for
@@ -176,18 +185,23 @@ class CardFeedContentState(
 
             // Read before the filter runs: a clear after this point marks the result stale.
             val gen = generation.load()
-            val notes = localFilter.feed()
-            builtWithKey(localFilter.feedKey())
+            val key = localFilter.feedKey()
+            val notes = newestFirst()
+            // The notes of another list are no base to add to, and once this build's key is recorded
+            // [checkKeysInvalidateDataAndSendToTop] has nothing left to notice.
+            val sameFeed = lastFeedKey == key
+            builtWithKey(key)
 
             val thisAccount = (localFilter as? NotificationFeedFilter)?.account
-            val lastNotesCopy = if (thisAccount == lastAccount && builtGeneration == gen) lastNotes else null
+            val lastNotesCopy = if (sameFeed && thisAccount == lastAccount && builtGeneration == gen) lastNotes else null
 
             val oldNotesState = _feedContent.value
             if (lastNotesCopy != null && oldNotesState is CardFeedState.Loaded) {
+                val current = notesSince(builtDownTo, notes)
                 val uncredited = HashSet<Note>()
-                val newCards = convertToCard(notes.minus(lastNotesCopy), uncredited = uncredited)
+                val newCards = convertToCard(current.minus(lastNotesCopy), uncredited = uncredited)
                 if (newCards.isNotEmpty()) {
-                    lastNotes = notes.filterNotTo(HashSet(notes.size)) { it in uncredited }
+                    lastNotes = current.filterNotTo(HashSet(current.size)) { it in uncredited }
                     builtGeneration = gen
                     lastAccount = (localFilter as? NotificationFeedFilter)?.account
 
@@ -203,58 +217,116 @@ class CardFeedContentState(
                     }
                 }
             } else {
-                val uncredited = HashSet<Note>()
-                val cards = buildAllCards(notes, uncredited)
-                lastNotes = notes.filterNotTo(HashSet(notes.size)) { it in uncredited }
+                val built = build(notes)
+                lastNotes = built.notes
+                builtDownTo = built.downTo
                 builtGeneration = gen
                 lastAccount = (localFilter as? NotificationFeedFilter)?.account
 
-                updateFeed(cards)
+                updateFeed(built.cards)
             }
         } finally {
             isRefreshing.value = false
         }
     }
 
+    /** The feed's notes to build from: checked as they are reached when the filter can, else all of them. */
+    private fun newestFirst(): NewestFirstNotes = (localFilter as? NewestFirstFeed)?.newestFirst() ?: newestFirstOf(localFilter.feed())
+
+    private fun newestFirstOf(notes: Collection<Note>): NewestFirstNotes {
+        val invites = pendingInvites
+        val (standing, others) = notes.partition { isStanding(it, invites) }
+        val dated = others.map { DatedNote(it, it.createdAt() ?: 0L) }.sortedWith(DatedNoteOrder)
+        return NewestFirstNotes(standing, dated.asSequence())
+    }
+
+    /** What a full build read of the feed, and the cards it made. */
+    private class Built(
+        val cards: ImmutableList<Card>,
+        /** The notes it read, less the receipts not credited yet: see [convertToCard]. */
+        val notes: Set<Note>,
+        /** See [builtDownTo]. */
+        val downTo: Long?,
+    )
+
+    internal fun buildAllCards(notes: Collection<Note>): ImmutableList<Card> = build(newestFirstOf(notes)).cards
+
     /**
-     * The full build: the first [FeedFilter.limit] cards [notes] make, in feed order.
+     * The full build: the first [FeedFilter.limit] cards [source] makes, in feed order.
      *
      * Every card is made from one local day's notes and is dated inside that day, so the cards of
      * a newer day all sort ahead of an older day's. Days are converted newest first, and once they
-     * made a limit's worth of cards no older day can reach the list: a feed of months of
-     * reactions builds the last few days instead of all of them. The standing questions (pending
-     * invites), which sort first whatever their date, are always converted.
+     * made a limit's worth of cards no older day can reach the list, and no older note is read: a
+     * feed of months of reactions builds the last few days instead of all of them. The standing
+     * questions (pending invites), which sort first whatever their date, are always converted.
      */
-    internal fun buildAllCards(
-        notes: Collection<Note>,
-        uncredited: MutableSet<Note>? = null,
-    ): ImmutableList<Card> {
+    private fun build(source: NewestFirstNotes): Built {
         val limit = localFilter.limit()
         val invites = pendingInvites
-        if (notes.size <= limit) {
-            return convertToCard(notes, invites, uncredited).sortedWith(NotificationFeedOrderCard).take(limit).toImmutableList()
-        }
-
         val dayCounter = LocalClock.epochDayCounter()
-        val standing = ArrayList<Note>()
-        val byDay = HashMap<Long, ArrayList<Note>>()
-        notes.forEach { note ->
-            if (note is ConcordDirectInviteNote || (note.event is MemberAddedNotificationEvent && invites[note.idHex] != null)) {
-                standing.add(note)
-            } else {
-                byDay.getOrPut(dayCounter.epochDay(note.createdAt() ?: 0L)) { ArrayList() }.add(note)
-            }
-        }
 
-        val cards = ArrayList<Card>(convertToCard(standing, invites))
+        val read = LinkedHashSet<Note>(source.standing)
+        val uncredited = HashSet<Note>()
+        val cards = ArrayList<Card>(convertToCard(source.standing, invites))
         var datedCards = 0
-        for (day in byDay.keys.sortedDescending()) {
-            if (datedCards >= limit) break
-            val dayCards = convertToCard(byDay.getValue(day), invites, uncredited)
+        var day: Long? = null
+        var stoppedAt: Long? = null
+        val ofDay = ArrayList<Note>()
+
+        fun convertDay() {
+            val dayCards = convertToCard(ofDay, invites, uncredited)
             datedCards += dayCards.size
             cards.addAll(dayCards)
+            ofDay.clear()
         }
-        return cards.sortedWith(NotificationFeedOrderCard).take(limit).toImmutableList()
+
+        for (dated in source.dated) {
+            val noteDay = dayCounter.epochDay(dated.createdAt)
+            if (noteDay != day) {
+                convertDay()
+                if (datedCards >= limit) {
+                    stoppedAt = day
+                    break
+                }
+                day = noteDay
+            }
+            if (read.add(dated.note)) ofDay.add(dated.note)
+        }
+        convertDay()
+        read.removeAll(uncredited)
+
+        return Built(cards.sortedWith(NotificationFeedOrderCard).take(limit).toImmutableList(), read, stoppedAt)
+    }
+
+    /**
+     * Whether a note is from before [builtDownTo], where the last full build stopped reading. Such a
+     * note can't be told from a new one by [lastNotes], and has no place on a list that ends above it.
+     */
+    private fun olderThanBuilt(): (Note) -> Boolean {
+        val oldestDay = builtDownTo ?: return { false }
+        val dayCounter = LocalClock.epochDayCounter()
+        val invites = pendingInvites
+        return { !isStanding(it, invites) && dayCounter.epochDay(it.createdAt() ?: 0L) < oldestDay }
+    }
+
+    /** A question waiting on an answer: it sorts first whatever its date. */
+    private fun isStanding(
+        note: Note,
+        invites: Map<HexKey, BuzzChannelInvite>,
+    ) = note is ConcordDirectInviteNote || (note.event is MemberAddedNotificationEvent && invites[note.idHex] != null)
+
+    /** The notes of [source] no older than the local day [oldestDay]; all of them when null. */
+    private fun notesSince(
+        oldestDay: Long?,
+        source: NewestFirstNotes,
+    ): Set<Note> {
+        val dayCounter = LocalClock.epochDayCounter()
+        val notes = LinkedHashSet<Note>(source.standing)
+        for (dated in source.dated) {
+            if (oldestDay != null && dayCounter.epochDay(dated.createdAt) < oldestDay) break
+            notes.add(dated.note)
+        }
+        return notes
     }
 
     /**
@@ -606,7 +678,7 @@ class CardFeedContentState(
 
             if (filteredNewList.isEmpty()) return
 
-            val actuallyNew = filteredNewList.minus(lastNotesCopy)
+            val actuallyNew = filteredNewList.minus(lastNotesCopy).filterNotTo(LinkedHashSet(), olderThanBuilt())
 
             if (actuallyNew.isEmpty()) return
 
@@ -647,14 +719,29 @@ class CardFeedContentState(
         }
     }
 
-    fun invalidateDataAndSendToTop(ignoreIfDoing: Boolean) {
+    // Whether a rebuild the user asked for is still waiting to start.
+    @OptIn(ExperimentalAtomicApi::class)
+    private val userRebuildQueued = AtomicBoolean(false)
+
+    /**
+     * The user asked for it (Notifications tapped again, the panel's refresh button): rebuilds at
+     * once, merging the cards that came in separately, and goes to the top.
+     *
+     * It does not go through [bundler]. For 1 s after any rebuild, such as the one a newly hidden
+     * account causes, the bundler would hold the press back or drop it. Presses made before the
+     * rebuild starts share it; one made while it runs gets its own, as it may have missed notes.
+     */
+    @OptIn(ExperimentalAtomicApi::class)
+    fun rebuildAndSendToTop() {
         if (!isActive()) return
-        clear()
-        bundler.invalidate(ignoreIfDoing) {
-            // adds the time to perform the refresh into this delay
-            // holding off new updates in case of heavy refresh routines.
-            logTime("${this::class.simpleName} Card update") {
-                refreshSuspended()
+        if (!userRebuildQueued.compareAndSet(expectedValue = false, newValue = true)) return
+        viewModelScope.launch(Dispatchers.IO) {
+            logTime("${this@CardFeedContentState::class.simpleName} Card update: asked by the user") {
+                refreshLock.withLock {
+                    userRebuildQueued.store(false)
+                    clear()
+                    refreshLocked()
+                }
                 sendToTop()
             }
         }
@@ -728,4 +815,4 @@ class CardFeedContentState(
     }
 }
 
-private fun Note.isInMarmotGroup(): Boolean = inGatherers?.any { it is MarmotGroupChatroom } == true
+private fun Note.isInMarmotGroup(): Boolean = roomGatherers().any { it is MarmotGroupChatroom }
