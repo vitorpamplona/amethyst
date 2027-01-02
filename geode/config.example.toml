@@ -209,8 +209,13 @@ max_body_bytes = 524288
 # found. Turn off if a proxy in front already compresses.
 gzip = true
 retry_after_seconds = 1
-# Other addresses this relay is reachable at: a NIP-98 token may name
-# any of them, as well as [info].relay_url.
+# Other addresses this relay is reachable at: NIP-42, NIP-86 and NIP-98
+# tokens may name any of them, as well as [info].relay_url. They apply with
+# commands over HTTP off too. With a .onion here every answer at another
+# address carries Onion-Location, so Tor Browser offers the onion (plain
+# http://: an onion needs no certificate). Point a Tor hidden service at
+# this port (HiddenServicePort 80 127.0.0.1:<port>); the personal server's
+# VPS setup does it itself.
 # alternate_urls = ["ws://youraddress.onion/"]
 # Behind a reverse proxy every request comes from the proxy's address.
 # List the proxies here and the per-client cap counts the address the

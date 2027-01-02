@@ -378,4 +378,24 @@ class StaticConfigTest {
             }
         }
     }
+
+    @Test
+    fun aBadAlternateUrlIsAConfigErrorThatNamesTheKey() {
+        // Checked with commands over HTTP off too: the onion header and sign-in read the list anyway.
+        val error =
+            assertFailsWith<IllegalArgumentException> {
+                StaticConfig.fromToml("[http]\nenabled = false\nalternate_urls = [\"tor:abc.onion\"]").validate()
+            }
+        assertTrue(error.message!!.startsWith("[http].alternate_urls"), error.message)
+        val onion = "ws://${"a".repeat(56)}.onion/"
+        StaticConfig.fromToml("[http]\nalternate_urls = [\"$onion\"]").validate()
+        assertEquals(
+            listOf(onion),
+            StaticConfig
+                .fromToml("[http]\nalternate_urls = [\"$onion\"]")
+                .http
+                .alternateUrls()
+                .map { it.url },
+        )
+    }
 }

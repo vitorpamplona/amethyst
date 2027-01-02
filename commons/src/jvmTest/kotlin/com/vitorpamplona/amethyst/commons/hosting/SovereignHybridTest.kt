@@ -388,6 +388,8 @@ class SovereignHybridTest {
             assertTrue(awaiting.deployment.installPending)
             val order = shc.calls.first { it.second.endsWith("/ordering/submit") }.third!!
             assertTrue("\"module_group_id\":3" in order && "\"44\":\"ubuntu2404-cloud\"" in order, order)
+            // The host refuses an order that doesn't accept its terms.
+            assertTrue("\"tos_accepted\":true" in order, order)
 
             // Paid: the host provisions, then the app puts the setup on and reinstalls.
             shc.paid = true

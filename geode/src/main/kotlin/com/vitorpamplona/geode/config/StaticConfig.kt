@@ -29,6 +29,7 @@ import com.vitorpamplona.geode.RelayInfo
 import com.vitorpamplona.geode.server.HttpCommandSettings
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrlOrNull
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.RateLimiter
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.RelayLimits
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
@@ -298,6 +299,9 @@ data class StaticConfig(
         val trusted_proxies: List<String> = emptyList(),
         val client_address_header: String = "X-Forwarded-For",
     ) {
+        /** [alternate_urls], normalized: they apply with commands over HTTP off too (NIP-86, NIP-42, the onion header). */
+        fun alternateUrls() = alternate_urls.map { it.normalizeRelayUrl() }
+
         /** The transport settings, or null when commands over HTTP are off. */
         fun toSettings(): HttpCommandSettings? =
             if (!enabled) {
@@ -311,7 +315,7 @@ data class StaticConfig(
                     maxBodyBytes = max_body_bytes,
                     compress = gzip,
                     retryAfterSeconds = retry_after_seconds,
-                    alternateUrls = alternate_urls.map { it.normalizeRelayUrl() },
+                    alternateUrls = alternateUrls(),
                     trustedProxies = trusted_proxies.toSet(),
                     clientAddressHeader = client_address_header,
                 )
@@ -565,6 +569,9 @@ data class StaticConfig(
      * the store.
      */
     fun validate() {
+        http.alternate_urls.forEach { url ->
+            require(url.normalizeRelayUrlOrNull() != null) { "[http].alternate_urls: not a ws:// or wss:// relay URL: $url" }
+        }
         require(http.max_concurrent_requests >= 0) { "[http].max_concurrent_requests must be >= 0 (0 = no limit), got ${http.max_concurrent_requests}" }
         require(http.max_requests_per_client >= 0) { "[http].max_requests_per_client must be >= 0 (0 = no limit), got ${http.max_requests_per_client}" }
         require(http.body_timeout_seconds > 0) { "[http].body_timeout_seconds must be > 0, got ${http.body_timeout_seconds}" }

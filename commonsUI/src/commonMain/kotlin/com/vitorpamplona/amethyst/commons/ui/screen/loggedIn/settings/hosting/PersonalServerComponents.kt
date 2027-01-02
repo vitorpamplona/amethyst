@@ -62,9 +62,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.hosting.HostingPlan
@@ -220,13 +227,50 @@ internal fun HostingBanner(
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = iconTint)
-                Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                // A host's message may name a page to read (its terms, a billing screen): each
+                // address in it opens in the browser.
+                val linked = remember(text) { withWebLinks(text) }
+                Text(linked, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 action?.invoke()
             }
             if (actions != null) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically, content = actions)
             }
         }
+    }
+}
+
+/** An `http(s)://` address in a message, up to the next space or quote. */
+private val WEB_LINK = Regex("""https?://[^\s<>"']+""")
+
+/** Punctuation that ends the sentence around an address, not the address itself. */
+private const val TRAILING = ".,;:!?)]}"
+
+/** Where the web addresses in [text] are, without the punctuation that follows them in a sentence. */
+internal fun webLinkRanges(text: String): List<IntRange> =
+    WEB_LINK
+        .findAll(text)
+        .mapNotNull { match ->
+            var end = match.range.last
+            while (end > match.range.first && text[end] in TRAILING) end--
+            // "https://" alone is no address.
+            (match.range.first..end).takeIf { text.substring(it).substringAfter("://").isNotEmpty() }
+        }.toList()
+
+/** [text] with each web address in it a link that opens it, underlined. */
+private fun withWebLinks(text: String): AnnotatedString {
+    val ranges = webLinkRanges(text)
+    if (ranges.isEmpty()) return AnnotatedString(text)
+    val style = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
+    return buildAnnotatedString {
+        var at = 0
+        ranges.forEach { range ->
+            append(text, at, range.first)
+            val url = text.substring(range)
+            withLink(LinkAnnotation.Url(url, style)) { append(url) }
+            at = range.last + 1
+        }
+        append(text, at, text.length)
     }
 }
 
