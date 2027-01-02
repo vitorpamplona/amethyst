@@ -5131,7 +5131,9 @@ class Account(
      * from every account and community that ever touched them, so membership is checked here.
      */
     fun isInJoinedConcordCommunity(note: Note?): Boolean =
-        note?.inGatherers?.any { g ->
+        // Not inGatherers: a post's likes, boosts, zaps and replies are all in that, and the
+        // notifications ask this about the liked post for each like, so a viral post was quadratic.
+        note?.roomGatherers()?.any { g ->
             g is ConcordChannel && concordSessions.sessionFor(g.channelId.communityId) != null
         } == true
 
@@ -5276,7 +5278,7 @@ class Account(
         val event = note.event ?: return null
         if (event.pubKey == signer.pubKey || event.pubKey in followingKeySet()) return null
         val parentId = TooFastReplies.directParentId(event) ?: return null
-        if (note.inGatherers?.any { it is MarmotGroupChatroom } == true) return null
+        if (note.roomGatherers().any { it is MarmotGroupChatroom }) return null
         if (event is ChatEvent && LocalCache.getRelayGroupChannelForContent(note)?.event?.isBuzzDm() == true) return null
         return parentId
     }

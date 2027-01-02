@@ -631,14 +631,29 @@ class CardFeedContentState(
         }
     }
 
-    fun invalidateDataAndSendToTop(ignoreIfDoing: Boolean) {
+    // Whether a rebuild the user asked for is still waiting to start.
+    @OptIn(ExperimentalAtomicApi::class)
+    private val userRebuildQueued = AtomicBoolean(false)
+
+    /**
+     * The user asked for it (Notifications tapped again, the panel's refresh button): rebuilds at
+     * once, merging the cards that came in separately, and goes to the top.
+     *
+     * It does not go through [bundler]. For 1 s after any rebuild, such as the one a newly hidden
+     * account causes, the bundler would hold the press back or drop it. Presses made before the
+     * rebuild starts share it; one made while it runs gets its own, as it may have missed notes.
+     */
+    @OptIn(ExperimentalAtomicApi::class)
+    fun rebuildAndSendToTop() {
         if (!isActive()) return
-        clear()
-        bundler.invalidate(ignoreIfDoing) {
-            // adds the time to perform the refresh into this delay
-            // holding off new updates in case of heavy refresh routines.
-            logTime("${this::class.simpleName} Card update") {
-                refreshSuspended()
+        if (!userRebuildQueued.compareAndSet(expectedValue = false, newValue = true)) return
+        viewModelScope.launch(Dispatchers.IO) {
+            logTime("${this@CardFeedContentState::class.simpleName} Card update: asked by the user") {
+                refreshLock.withLock {
+                    userRebuildQueued.store(false)
+                    clear()
+                    refreshLocked()
+                }
                 sendToTop()
             }
         }
@@ -712,4 +727,4 @@ class CardFeedContentState(
     }
 }
 
-private fun Note.isInMarmotGroup(): Boolean = inGatherers?.any { it is MarmotGroupChatroom } == true
+private fun Note.isInMarmotGroup(): Boolean = roomGatherers().any { it is MarmotGroupChatroom }

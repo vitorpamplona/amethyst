@@ -20,11 +20,13 @@
  */
 package com.vitorpamplona.amethyst.commons.prodbench
 
+import com.vitorpamplona.amethyst.commons.feeds.AdditiveFeedFilter
 import com.vitorpamplona.amethyst.commons.feeds.Card
 import com.vitorpamplona.amethyst.commons.feeds.CardFeedState
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.InMemoryGeohashIdentityStore
+import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
@@ -32,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.notifications.CardFeedContentState
 import com.vitorpamplona.amethyst.commons.notifications.MultiSetCard
+import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.CashuMintDirectoryFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
@@ -42,6 +45,8 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip03Timestamp.EmptyOtsResolverBuilder
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
+import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpResponse
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpTransport
@@ -57,8 +62,10 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.time.measureTimedValue
 
 /**
  * How long a reaction takes to go from the cache to the notifications feed, and how long the
@@ -73,16 +80,18 @@ class NotificationGroupingLatencyBenchmark {
     private val sig = "0".repeat(128)
     private val keys = KeyPair()
     private val me = keys.pubKey.toHexKey()
-    private var nextId = 1
 
     @AfterTest
     fun tearDown() = scope.cancel()
 
-    private fun newId() = "%08x".format(0x7a7a) + "%056x".format(nextId++)
+    private fun newId() = "%08x".format(0x7a7a) + "%056x".format(nextId.getAndIncrement())
 
     private fun pubkey(i: Int) = "%064x".format(i + 1_000)
 
-    private fun post(author: String) = TextNoteEvent(newId(), author, TimeUtils.now(), emptyArray(), "post", sig).also { LocalCache.justConsume(it, null, true) }
+    private fun post(
+        author: String,
+        createdAt: Long = TimeUtils.now(),
+    ) = TextNoteEvent(newId(), author, createdAt, emptyArray(), "post", sig).also { LocalCache.justConsume(it, null, true) }
 
     private fun react(
         post: TextNoteEvent,
@@ -141,7 +150,7 @@ class NotificationGroupingLatencyBenchmark {
         println("GroupingLatency $name: shown ${waits.size}/$count, wait ms min ${waits.firstOrNull()} median ${waits.getOrNull(waits.size / 2)} max ${waits.lastOrNull()}")
         println("GroupingLatency $name: likes per card once all are shown: $cardsWhenShown; one card after ${grouped ?: "never (5 s)"} ms")
 
-        feed.invalidateDataAndSendToTop(true)
+        feed.rebuildAndSendToTop()
         val refreshed = timeUntil(5_000) { cardsOf(feed, post).size == 1 }
         println("GroupingLatency $name: one card ${refreshed ?: "never (5 s)"} ms after a manual refresh: ${cardsOf(feed, post).map { it.likeEvents.size }}")
     }
@@ -162,7 +171,7 @@ class NotificationGroupingLatencyBenchmark {
         react(post, 2, second)
         val both = timeUntil(5_000) { likesShown(feed, post) == 2 }
         println("GroupingLatency same second, two bundles: second like shown after ${both ?: "never (5 s)"} ms")
-        feed.invalidateDataAndSendToTop(true)
+        feed.rebuildAndSendToTop()
         val refreshed = timeUntil(5_000) { likesShown(feed, post) == 2 }
         println("GroupingLatency same second, two bundles: shown ${refreshed ?: "never (5 s)"} ms after a manual refresh")
     }
@@ -174,12 +183,12 @@ class NotificationGroupingLatencyBenchmark {
         react(post, 1, TimeUtils.now() - 5)
         timeUntil(5_000) { likesShown(feed, post) == 1 }
         delay(2_500)
-        feed.invalidateDataAndSendToTop(true)
+        feed.rebuildAndSendToTop()
         delay(200)
         react(post, 2)
         timeUntil(5_000) { likesShown(feed, post) == 2 }
         println("GroupingLatency refresh twice: likes per card before the second refresh ${cardsOf(feed, post).map { it.likeEvents.size }}")
-        feed.invalidateDataAndSendToTop(true)
+        feed.rebuildAndSendToTop()
         val grouped = timeUntil(5_000) { cardsOf(feed, post).size == 1 }
         println("GroupingLatency refresh twice: one card ${grouped ?: "never (5 s)"} ms after the second refresh")
     }
@@ -216,6 +225,90 @@ class NotificationGroupingLatencyBenchmark {
             traffic.cancel()
             lease.release()
         }
+
+    /** The merge a press runs on an account with 38k notifications in memory, stage by stage. */
+    @Test
+    fun mergingABigAccount() =
+        runBlocking {
+            val account = account()
+            // Everyone: these strangers must not be filtered out.
+            account.settings.changeDefaultNotificationFollowList(TopFilter.Global)
+            // First, so its candidates hold the notes: the cache holds them weakly.
+            val lease = AccountFeeds.lease(account, emptyFlow())
+            val feed = lease.states.notifications
+            timeUntil(10_000) { feed.feedContent.value !is CardFeedState.Loading }
+            val now = TimeUtils.now()
+            val posts = (0 until 500).map { post(me, now - 100L * 86_400) }
+            // 90 days, newest first, as the relays page them in.
+            val at = { i: Int -> now - 90L * 86_400 * i / 30_000 }
+            repeat(30_000) { react(posts[it * 7 % 500], it % 3_000, at(it)) }
+            repeat(3_000) {
+                val post = posts[it * 11 % 500]
+                LocalCache.justConsume(RepostEvent(newId(), pubkey(it % 3_000), at(it * 10), arrayOf(arrayOf("e", post.id), arrayOf("p", me)), "", sig), null, true)
+            }
+            repeat(5_000) {
+                val post = posts[it * 13 % 500]
+                val text = "a reply with some text, #nostr and https://example.com/$it.jpg for nostr:${keys.pubKey.toNpub()}"
+                LocalCache.justConsume(TextNoteEvent(newId(), pubkey(it % 3_000), at(it * 6), arrayOf(arrayOf("e", post.id, "", "root"), arrayOf("p", me)), text, sig), null, true)
+            }
+            timeUntil(20_000) { feed.feedContent.value is CardFeedState.Loaded }
+            delay(3_000)
+
+            fun stage(
+                name: String,
+                run: () -> Int,
+            ) {
+                val times = (0 until 40).map { measureTimedValue { run() }.duration.inWholeMicroseconds / 1_000.0 }
+                println("GroupingLatency big $name: first %.1f ms, median of last 20 %.1f ms, %d out".format(times[0], times.takeLast(20).sorted()[10], run()))
+            }
+            val filter = feed.localFilter
+            val notes = filter.feed()
+            stage("filter.feed()") { filter.feed().size }
+            // What Curated and the follow lists check on top of Everyone.
+            stage("tagsAnEventByUser") { notes.count { NotificationFeedFilter.tagsAnEventByUser(it, me) } }
+            stage("filter.sort") { filter.let { it as AdditiveFeedFilter<Note> }.sort(notes.toSet()).size }
+            stage("notes.toSet()") { notes.toSet().size }
+            stage("buildAllCards") { feed.buildAllCards(notes).size }
+
+            val presses =
+                (0 until 20).map {
+                    val before = feed.scrollToTop.value
+                    feed.sentToTop()
+                    val start = System.nanoTime()
+                    feed.rebuildAndSendToTop()
+                    while (feed.scrollToTop.value == before) delay(1)
+                    (System.nanoTime() - start) / 1_000_000
+                }
+            println("GroupingLatency big press to merged, 20 back to back: $presses ms")
+            lease.release()
+        }
+
+    /** A press on an account with one popular post: each of its likes, boosts and zaps points at it. */
+    @Test
+    fun mergingAViralPost() =
+        runBlocking {
+            val account = account()
+            account.settings.changeDefaultNotificationFollowList(TopFilter.Global)
+            val lease = AccountFeeds.lease(account, emptyFlow())
+            val feed = lease.states.notifications
+            timeUntil(10_000) { feed.feedContent.value !is CardFeedState.Loading }
+
+            val now = TimeUtils.now()
+            val post = post(me, now - 100L * 86_400)
+            var likes = 0
+            for (total in listOf(1_000, 5_000, 10_000, 20_000)) {
+                while (likes < total) react(post, likes, now - likes++)
+                delay(3_000)
+                val times = (0 until 5).map { measureTimedValue { feed.localFilter.feed() } }
+                println("GroupingLatency viral post, $total likes: filter.feed() ${times.map { it.duration.inWholeMilliseconds }} ms, ${times.last().value.size} out")
+            }
+            lease.release()
+        }
+
+    private companion object {
+        // Shared by the tests: they share LocalCache, which ignores an id it already has.
+        val nextId = AtomicInteger(1)
+    }
 
     private object NoMint : MintHttpTransport {
         override suspend fun get(url: String): MintHttpResponse = error("no mint: $url")

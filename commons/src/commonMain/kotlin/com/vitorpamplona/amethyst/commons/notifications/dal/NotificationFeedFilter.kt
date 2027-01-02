@@ -444,7 +444,7 @@ class NotificationFeedFilter(
             note: Note,
             me: HexKey,
         ): Boolean {
-            if (note.inGatherers?.any { it is MarmotGroupChatroom } == true) return true
+            if (note.roomGatherers().any { it is MarmotGroupChatroom }) return true
             val event = note.event ?: return false
             // Agent jobs and approvals reach me by naming me, which the full check then confirms.
             // Letting every one through kept other people's job results in the candidate set.
@@ -687,8 +687,8 @@ class NotificationFeedFilter(
         // MarmotGroupChatroom is not enough — it could belong to a prior account
         // or a group the user has since left. Verify the chatroom is the same
         // instance held by this account's list.
-        val marmotGatherers = it.inGatherers?.filterIsInstance<MarmotGroupChatroom>()
-        if (!marmotGatherers.isNullOrEmpty()) {
+        val marmotGatherers = it.roomGatherers().filterIsInstance<MarmotGroupChatroom>()
+        if (marmotGatherers.isNotEmpty()) {
             if (!showMessages) return false
             val inCurrentAccount =
                 marmotGatherers.any { room ->

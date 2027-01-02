@@ -152,7 +152,7 @@ class LazyFeedContentStateTest {
         val state = CardFeedContentState(filter, scope, lazy = true)
 
         state.updateFeedWith(setOf(b))
-        state.invalidateDataAndSendToTop(false)
+        state.rebuildAndSendToTop()
         Thread.sleep(1_500) // the card bundlers wait 1 s
 
         assertIs<CardFeedState.Loading>(state.feedContent.value)
@@ -160,6 +160,20 @@ class LazyFeedContentStateTest {
 
         state.activate()
         waitUntil("the card build") { state.visibleNotes().size == 1 }
+    }
+
+    /** A press inside the 1 s pause after another rebuild used to be dropped, or wait the pause out. */
+    @Test
+    fun aRebuildTheUserAsksForDoesNotWaitOutThePauseOfAnotherOne() {
+        val filter = CountingFilter(listOf(a))
+        val state = CardFeedContentState(filter, scope)
+        state.invalidateData()
+        waitUntil("the first build") { state.visibleNotes().size == 1 }
+
+        val start = System.nanoTime()
+        state.rebuildAndSendToTop()
+        waitUntil("the rebuild") { filter.scans.get() == 2 }
+        assertTrue((System.nanoTime() - start) / 1_000_000 < 800, "the press waited for the bundler")
     }
 
     /**

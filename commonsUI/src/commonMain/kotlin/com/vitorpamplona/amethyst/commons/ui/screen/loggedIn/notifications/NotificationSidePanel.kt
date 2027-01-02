@@ -170,7 +170,7 @@ private fun panelFeed(accountViewModel: AccountViewModel): CardFeedContentState 
 fun NotificationPanelRefreshButton(accountViewModel: AccountViewModel) {
     val feed = panelFeed(accountViewModel)
     IconButton(
-        onClick = { feed.invalidateDataAndSendToTop(true) },
+        onClick = { feed.rebuildAndSendToTop() },
         modifier = Size24Modifier,
     ) {
         Icon(
@@ -214,7 +214,7 @@ private fun NotificationPanelHeader(
         // What tapping Notifications in the bottom bar does on a phone that is already
         // there: reload and regroup the cards, back at the top.
         IconButton(
-            onClick = { notifFeedContentState.invalidateDataAndSendToTop(true) },
+            onClick = { notifFeedContentState.rebuildAndSendToTop() },
             modifier = Size24Modifier,
         ) {
             Icon(

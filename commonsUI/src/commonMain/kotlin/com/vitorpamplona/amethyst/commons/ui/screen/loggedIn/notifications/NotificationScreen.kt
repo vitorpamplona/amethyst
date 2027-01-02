@@ -178,7 +178,7 @@ private fun SingleNotificationsScaffold(
         bottomBar = {
             AppBottomBar(Route.Notification(), nav, accountViewModel) { route ->
                 if (route is Route.Notification) {
-                    notifFeedContentState.invalidateDataAndSendToTop(true)
+                    notifFeedContentState.rebuildAndSendToTop()
                 } else {
                     nav.navBottomBar(route)
                 }
@@ -250,7 +250,7 @@ private fun SplitNotificationsScaffold(
                 if (route is Route.Notification) {
                     val active =
                         if (pagerState.currentPage == 0) notifFollowingState else notifEveryoneState
-                    active.invalidateDataAndSendToTop(true)
+                    active.rebuildAndSendToTop()
                 } else {
                     nav.navBottomBar(route)
                 }
