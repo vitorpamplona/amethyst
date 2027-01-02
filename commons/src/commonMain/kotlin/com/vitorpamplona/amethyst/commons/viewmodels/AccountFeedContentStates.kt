@@ -692,8 +692,9 @@ class AccountFeedContentStates(
                 // in a hashtag is almost never in the notifications: rebuild only when one is.
                 val newSpammers = last?.spammersAddedOnly(hidden)
                 if (newSpammers != null) {
-                    val candidates = notificationCandidates.snapshot()
-                    if (candidates != null && candidates.none { it.author?.pubkeyHex in newSpammers }) {
+                    // Not snapshot(): that copies the whole set, here about once a second.
+                    val candidates = notificationCandidates.newestFirst()
+                    if (candidates != null && candidates.none { it.note.author?.pubkeyHex in newSpammers }) {
                         Log.d("FeedRebuild") { "notifications/ kept: ${newSpammers.size} new spammers, none in the notifications" }
                         return@collect
                     }

@@ -172,7 +172,8 @@ class CardBuildEquivalenceTest {
         seed: Long,
         limit: Int,
     ) {
-        val notes = dataset(seed)
+        // In the order every feed hands them over, which the notes inside a card keep.
+        val notes = dataset(seed).sortedByDefaultFeedOrder()
         val state = CardFeedContentState(ListFilter(notes, limit), scope)
         val expected = reference(notes).take(limit).map(::fingerprint)
         val actual = state.buildAllCards(notes).map(::fingerprint)

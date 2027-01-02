@@ -20,8 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.model.observables
 
+import com.vitorpamplona.amethyst.commons.feeds.sortedByDefaultFeedOrder
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -78,6 +80,32 @@ class NoteSetMatchingFilterTest {
         reply.replyTo = listOf(parent)
         set.new(parent.event!!, parent)
         assertEquals(setOf(reply), set.snapshot())
+    }
+
+    /** Whatever is added, dated anew or removed between reads, the order is the one a sort gives. */
+    @Test
+    fun newestFirstIsTheSortedSetAfterAnyChanges() {
+        val random = Random(42)
+        val set = NoteSetMatchingFilter(byMe).also { it.markReady() }
+        val notes = (0 until 200).map { Note("%064x".format(it)) }
+        repeat(3_000) { step ->
+            val note = notes[random.nextInt(notes.size)]
+            if (random.nextInt(4) == 0) {
+                set.remove(note)
+            } else {
+                // Also a note already there, with a new date: a newer version of an addressable event.
+                val event = TextNoteEvent(note.idHex, me, random.nextLong(50), emptyArray(), "hi", "")
+                note.event = event
+                set.new(event, note)
+            }
+            if (step % 7 == 0) assertEquals(set.snapshot()!!.sortedByDefaultFeedOrder(), set.newestFirst()?.map { it.note })
+        }
+    }
+
+    @Test
+    fun aWeakSetHasNoOrder() {
+        // The order would hold its notes strongly.
+        assertNull(NoteSetMatchingFilter(byMe, weak = true).also { it.markReady() }.newestFirst())
     }
 
     @Test

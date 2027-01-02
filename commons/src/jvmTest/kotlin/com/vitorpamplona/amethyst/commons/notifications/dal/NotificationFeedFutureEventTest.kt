@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.OkHttpClient
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -116,5 +117,58 @@ class NotificationFeedFutureEventTest {
         val nextYear = TimeUtils.now() + 365L * 24 * 60 * 60
 
         assertFalse(filter.acceptableEvent(mentionOfMeAt(nextYear, '2'), filter.buildFilterParams(account)))
+    }
+
+    /** The walk a full list stops early must otherwise be the same feed: same notes, same order. */
+    @Test
+    fun readNewestFirstItIsTheSameFeed() {
+        val candidates = NotificationCandidates.create(account, LocalCache, scope)
+        val lazy = NotificationFeedFilter(account, TopFilter.Global, candidates)
+        candidates.newestFirst()
+
+        val now = TimeUtils.now()
+
+        // Held here: the cache holds them weakly.
+        val events =
+            (0 until 60).map { i ->
+                // Every fifth is for someone else, every seventh from the future: neither is on the feed.
+                val to = if (i % 5 == 0) someoneElse else me
+                val at = if (i % 7 == 0) now + 1_000_000 + i else now - (i * 37L % 60) * 3_600
+                TextNoteEvent("f".repeat(60) + "%04x".format(i), "c".repeat(64), at, arrayOf(arrayOf("p", to)), "hi", "0".repeat(128))
+            }
+        events.forEach { LocalCache.justConsume(it, null, true) }
+
+        // A Marmot message is on the feed through its group, not through the candidates.
+        val group = account.marmotGroupList.getOrCreateGroup("9".repeat(64))
+        val message =
+            LocalCache.getOrCreateNote("8".repeat(64)).also {
+                it.event = TextNoteEvent(it.idHex, someoneElse, now - 5_000, emptyArray(), "in the group", "")
+                it.author = LocalCache.getOrCreateUser(someoneElse)
+            }
+        group.addMessageSync(message)
+
+        val whole = lazy.feed()
+        val walked = lazy.newestFirst()!!
+        assertTrue(message in whole && whole.size > 30, "${whole.size} notes")
+        assertEquals(whole, walked.standing + walked.dated.map { it.note }.distinct())
+    }
+
+    /** Messages off on the tab: a group's messages stay out of a rebuild too, not only of live updates. */
+    @Test
+    fun withMessagesOffAGroupMessageIsNotOnTheFeed() {
+        val candidates = NotificationCandidates.create(account, LocalCache, scope)
+        val lazy = NotificationFeedFilter(account, TopFilter.Global, candidates)
+        val message =
+            LocalCache.getOrCreateNote("7".repeat(64)).also {
+                it.event = TextNoteEvent(it.idHex, someoneElse, TimeUtils.now() - 5_000, emptyArray(), "in the group", "")
+                it.author = LocalCache.getOrCreateUser(someoneElse)
+            }
+        account.marmotGroupList.getOrCreateGroup("6".repeat(64)).addMessageSync(message)
+        assertTrue(message in lazy.feed())
+
+        account.settings.toggleShowMessagesInNotifications()
+        assertFalse(lazy.acceptableEvent(message, lazy.buildFilterParams(account)))
+        assertFalse(message in lazy.feed())
+        assertFalse(lazy.newestFirst()!!.dated.any { it.note === message })
     }
 }
