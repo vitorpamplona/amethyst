@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.ui.note.types
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.layout.ContentScale
+import com.vitorpamplona.amethyst.commons.media.fileDescription
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.napplet.webxdc.WebxdcApp
 import com.vitorpamplona.amethyst.commons.richtext.BaseMediaContent
@@ -37,7 +38,6 @@ import com.vitorpamplona.amethyst.commons.ui.components.SensitivityWarning
 import com.vitorpamplona.amethyst.commons.ui.note.WebxdcCard
 import com.vitorpamplona.amethyst.commons.ui.note.platform.ZoomableContentView
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.quartz.nip31Alts.alt
 import com.vitorpamplona.quartz.nip94FileMetadata.FileMetadataEvent
 
 @Composable
@@ -159,6 +159,3 @@ fun FileMetadataAttachmentCard(
         sizeInBytes = sizeInBytes,
     )
 }
-
-/** The human-facing name of the file: NIP-94 `content` when present, else the `alt` tag. */
-private fun FileMetadataEvent.fileDescription(): String? = content.ifEmpty { null } ?: alt()

@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.media.readableFileDescription
 import com.vitorpamplona.amethyst.commons.model.MediaAspectRatioCache
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
@@ -50,7 +51,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.platform.ZoomableContentView
 import com.vitorpamplona.amethyst.commons.ui.note.types.FileMetadataAttachmentCard
 import com.vitorpamplona.amethyst.commons.ui.note.types.toMediaContent
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip36SensitiveContent.isSensitiveOrNSFW
 import com.vitorpamplona.quartz.nip94FileMetadata.FileMetadataEvent
 
@@ -147,12 +147,11 @@ private fun FileMetadataCardImage(
 
 @Composable
 fun FileMetadataCardCaption(videoEvent: FileMetadataEvent) {
-    val event = (videoEvent as? Event) ?: return
+    val title = remember(videoEvent) { videoEvent.summary() }
+    // Some clients (gifdex) put a JSON object in `content`; show its caption, never the raw JSON.
+    val content = remember(videoEvent, title) { readableFileDescription(videoEvent.content)?.takeIf { it != title } }
 
-    val title = videoEvent.summary()
-    val content = event.content
-
-    if (title != null || content.isNotBlank()) {
+    if (title != null || content != null) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
         ) {
@@ -167,7 +166,7 @@ fun FileMetadataCardCaption(videoEvent: FileMetadataEvent) {
                 Spacer(modifier = Modifier.height(2.dp))
             }
 
-            if (content.isNotBlank()) {
+            if (content != null) {
                 Text(
                     text = content,
                     style = MaterialTheme.typography.bodyMedium,
