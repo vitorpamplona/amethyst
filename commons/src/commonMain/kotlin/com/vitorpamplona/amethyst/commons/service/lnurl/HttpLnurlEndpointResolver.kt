@@ -24,9 +24,17 @@ import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlEndpointCache
 import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlEndpointInfo
 import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlEndpointResolver
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.seconds
+
+/** A resolver that can also ask the provider again, whatever is cached: it may have changed its key. */
+interface RefreshableLnurlEndpointResolver : LnurlEndpointResolver {
+    /** The provider's answer now, which replaces the cached one; null, leaving the cache, if it can't be had. */
+    suspend fun refresh(lnurlpUrl: String): LnurlEndpointInfo?
+}
 
 /**
  * The [LnurlEndpointResolver] every front end uses. `LocalCache.consume(ZapReceiptEvent)` calls it
@@ -45,13 +53,18 @@ import kotlin.coroutines.cancellation.CancellationException
  */
 class HttpLnurlEndpointResolver(
     private val transport: LnurlHttpTransport,
-) : LnurlEndpointResolver {
+) : RefreshableLnurlEndpointResolver {
     override suspend fun resolve(lnurlpUrl: String): LnurlEndpointInfo? = LnurlEndpointCache.getOrFetch(lnurlpUrl, ::fetch)
+
+    override suspend fun refresh(lnurlpUrl: String): LnurlEndpointInfo? = fetch(lnurlpUrl)?.also { LnurlEndpointCache.put(lnurlpUrl, it) }
 
     private suspend fun fetch(url: String): LnurlEndpointInfo? =
         try {
-            val response = transport.get(url)
-            if (response.status in 200..299) parse(response.body) else null
+            // Everyone asking for this URL waits on this one request, so it must end: the HTTP client
+            // limits each connect and read, not the time in its queue nor the request as a whole.
+            val response = withTimeoutOrNull(FETCH_TIMEOUT) { transport.get(url) }
+            if (response == null) Log.w(TAG) { "The LNURL endpoint $url did not answer in $FETCH_TIMEOUT" }
+            if (response != null && response.status in 200..299) parse(response.body) else null
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -62,7 +75,13 @@ class HttpLnurlEndpointResolver(
     companion object {
         private const val TAG = "HttpLnurlEndpointResolver"
 
-        /** The endpoint's `nostrPubkey` and `allowsNostr`, or null when [body] is not a JSON object. */
+        /** Room for a slow mobile connection over Tor. */
+        val FETCH_TIMEOUT = 60.seconds
+
+        /**
+         * The endpoint's `nostrPubkey` and `allowsNostr`, or null when [body] is not a JSON object or
+         * is an LNURL error (`"status": "ERROR"`, which providers also send with a 200).
+         */
         fun parse(body: String): LnurlEndpointInfo? {
             val root =
                 try {
@@ -70,6 +89,7 @@ class HttpLnurlEndpointResolver(
                 } catch (e: IllegalArgumentException) {
                     null
                 } ?: return null
+            if (root["status"]?.asText().equals("ERROR", ignoreCase = true)) return null
             return LnurlEndpointInfo(
                 nostrPubkey = root["nostrPubkey"]?.asText()?.ifBlank { null },
                 allowsNostr = root["allowsNostr"]?.asBoolean() ?: false,

@@ -27,18 +27,26 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import java.io.IOException
+import java.net.InetAddress
+import java.net.ServerSocket
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -120,6 +128,58 @@ class OkHttpLnurlTransportResolverTest {
             assertEquals(1, interceptor.calls.get(), "20 concurrent callers must share one request")
             assertNotNull(results.first(), "the shared fetch resolved")
             assertTrue(results.all { it == results.first() }, "every caller gets the same result")
+        }
+
+    @Test
+    fun `a server that stalls after its headers can be given up on`() =
+        runBlocking {
+            ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+                val serving =
+                    launch(Dispatchers.IO) {
+                        val socket = server.accept()
+                        socket.getOutputStream().apply {
+                            write("HTTP/1.1 200 OK\r\nContent-Length: 50\r\n\r\n{".encodeToByteArray())
+                            flush()
+                        }
+                        // Returns once the client hangs up.
+                        while (socket.getInputStream().read() != -1) continue
+                    }
+                val started = System.nanoTime()
+                val answer = withTimeoutOrNull(500) { OkHttpLnurlTransport { OkHttpClient() }.get("http://127.0.0.1:${server.localPort}/") }
+
+                assertNull(answer)
+                // OkHttp's own read timeout is 10 s.
+                assertTrue(System.nanoTime() - started < 5_000_000_000L, "the stalled body must not hold the caller")
+                withTimeout(5_000) { serving.join() }
+            }
+        }
+
+    @Test
+    fun `an endless answer is cut off`() =
+        runBlocking {
+            ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+                var sent = 0L
+                val serving =
+                    launch(Dispatchers.IO) {
+                        val chunk = ByteArray(64 * 1024) { ' '.code.toByte() }
+                        try {
+                            server.accept().getOutputStream().let { out ->
+                                out.write("HTTP/1.1 200 OK\r\n\r\n".encodeToByteArray())
+                                // As much as it takes to tell a cap from none, without filling the test's heap.
+                                while (sent < 64L * 1024 * 1024) {
+                                    out.write(chunk)
+                                    sent += chunk.size
+                                }
+                                out.close()
+                            }
+                        } catch (e: IOException) {
+                            // The client hung up.
+                        }
+                    }
+                assertFailsWith<IOException> { OkHttpLnurlTransport { OkHttpClient() }.get("http://127.0.0.1:${server.localPort}/") }
+                withTimeout(10_000) { serving.join() }
+                assertTrue(sent < 32L * 1024 * 1024, "read $sent bytes")
+            }
         }
 
     private companion object {

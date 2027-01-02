@@ -72,7 +72,9 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderBook
 import com.vitorpamplona.amethyst.commons.rendering.unknown.isStorableUnknownKind
 import com.vitorpamplona.amethyst.commons.rendering.unknown.unknownKindAddress
 import com.vitorpamplona.amethyst.commons.service.BundledInsert
+import com.vitorpamplona.amethyst.commons.service.lnurl.RefreshableLnurlEndpointResolver
 import com.vitorpamplona.amethyst.commons.service.nwc.NwcPaymentTracker
+import com.vitorpamplona.amethyst.commons.service.zaps.PendingZapReceipts
 import com.vitorpamplona.amethyst.commons.service.zaps.ZapReceiptCheck
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.KmpLock
@@ -448,8 +450,10 @@ import com.vitorpamplona.quartz.nip54Wiki.WikiRedirectEvent
 import com.vitorpamplona.quartz.nip56Reports.ReportEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
+import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlEndpointInfo
 import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlEndpointResolver
 import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlForm
+import com.vitorpamplona.quartz.nip57Zaps.validate.ZapReceiptValidator
 import com.vitorpamplona.quartz.nip58Badges.accepted.AcceptedBadgeSetEvent
 import com.vitorpamplona.quartz.nip58Badges.award.BadgeAwardEvent
 import com.vitorpamplona.quartz.nip58Badges.definition.BadgeDefinitionEvent
@@ -582,13 +586,12 @@ import com.vitorpamplona.quartz.routstr.node.RoutstrNodeEvent
 import com.vitorpamplona.quartz.utils.Hex
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
+import com.vitorpamplona.quartz.utils.cache.ConcurrentLruCache
 import com.vitorpamplona.quartz.utils.cache.LargeCache
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -606,6 +609,8 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.TimeSource
 import kotlinx.coroutines.channels.Channel as CoroutineChannel
+
+private const val PROVIDER_KEY_RECHECK_SECS = 10 * 60
 
 /**
  * The in-memory event store: every `Note`, `User` and `Channel` the app has consumed, plus the
@@ -3441,15 +3446,7 @@ open class EventCache :
 
         if (!(wasVerified || justVerify(event))) return false
 
-        val existingZapRequest = event.zapRequest?.id?.let { getNoteIfExists(it) }
-        if (existingZapRequest == null || existingZapRequest.event == null) {
-            // tries to add it
-            event.zapRequest?.let {
-                checkDeletionAndConsume(it, relay, false)
-            }
-        }
-
-        val zapRequest = event.zapRequest?.id?.let { getNoteIfExists(it) }
+        val zapRequest = zapRequestNoteOf(event, relay)
 
         if (zapRequest == null || zapRequest.event !is ZapRequestEvent) {
             Log.d("ZP") { "Zap Request not found. Unable to process Zap {${event.toJson()}}" }
@@ -3465,8 +3462,9 @@ open class EventCache :
         //
         // Async path: cache miss + resolver available. Load the event so feeds
         // and live channels see it, but defer the `addZap` credit until the
-        // resolver returns. On async MUST-fail we never credit; the receipt
-        // stays in cache as a visible artifact but contributes 0 to zap totals.
+        // provider answers, asking again while it doesn't ([uncreditedReceipts]).
+        // On async MUST-fail we never credit; the receipt stays in cache as a
+        // visible artifact but contributes 0 to zap totals.
         val recipientLnurl = recipientLnurl(event)
         val recipientLnurlpUrl = recipientLnurl?.let { LnurlForm.toUrl(it) }
         val cachedInfo = recipientLnurlpUrl?.let { appHost.lnurlEndpoint(it) }
@@ -3475,7 +3473,17 @@ open class EventCache :
         val repliesTo = computeReplyTo(event)
 
         if (cachedInfo != null) {
-            if (!acceptsReceipt(event, ZapReceiptCheck.judge(event, cachedInfo, recipientLnurl))) return false
+            val verdict = ZapReceiptCheck.judge(event, cachedInfo, recipientLnurl)
+            // Another key than the one on file: a forgery, or a provider that changed its key.
+            if (verdict is ZapReceiptCheck.Verdict.Forged &&
+                verdict.reason == ZapReceiptValidator.Result.Reason.MISMATCHED_NOSTR_PUBKEY &&
+                lnurlEndpointResolver is RefreshableLnurlEndpointResolver &&
+                mayRecheckKey(recipientLnurlpUrl)
+            ) {
+                rekeyedReceipts.add(recipientLnurlpUrl, event.id, RekeyedReceipt(event, relay))
+                return false
+            }
+            if (!acceptsReceipt(event, verdict)) return false
 
             note.loadEvent(event, author, repliesTo)
             repliesTo.forEach { it.addZap(zapRequest, note) }
@@ -3495,8 +3503,7 @@ open class EventCache :
             return true
         }
 
-        val resolver = lnurlEndpointResolver
-        if (resolver == null || recipientLnurlpUrl == null) {
+        if (lnurlEndpointResolver == null || recipientLnurlpUrl == null) {
             // No resolver configured, or recipient has no lud16/lud06 on file.
             // Legacy behavior: accept the receipt on signature verification alone.
             note.loadEvent(event, author, repliesTo)
@@ -3512,22 +3519,82 @@ open class EventCache :
         attachZapToLiveActivityChannel(event, note, relay)
         refreshNewNoteObservers(note)
 
-        appHost.scope.launch {
-            try {
-                val info = resolver.resolve(recipientLnurlpUrl)
-                if (info == null) {
-                    Log.w("ZP") { "could not fetch lnurlp for ${event.id}; not crediting" }
-                    return@launch
-                }
-                if (!acceptsReceipt(event, ZapReceiptCheck.judge(event, info, recipientLnurl))) return@launch
-                repliesTo.forEach { it.addZap(zapRequest, note) }
-            } catch (t: Throwable) {
-                currentCoroutineContext().ensureActive()
-                Log.w("ZP", "validation failed for ${event.id}", t)
-            }
-        }
+        // Nothing to credit on a zap to a profile.
+        if (repliesTo.isNotEmpty()) uncreditedReceipts.add(recipientLnurlpUrl, event.id, note)
 
         return true
+    }
+
+    /** Receipts in the cache whose zap isn't credited yet: their recipient's provider hasn't answered. */
+    private val uncreditedReceipts =
+        PendingZapReceipts<Note>(
+            scope = { appHost.scope },
+            resolve = { url -> lnurlEndpointResolver?.resolve(url) },
+            settle = ::creditLate,
+        )
+
+    private class RekeyedReceipt(
+        val event: ZapReceiptEvent,
+        val relay: NormalizedRelayUrl?,
+    )
+
+    /** Receipts, not in the cache, signed by another key than the one on file for their provider. */
+    private val rekeyedReceipts =
+        PendingZapReceipts<RekeyedReceipt>(
+            scope = { appHost.scope },
+            resolve = { url -> (lnurlEndpointResolver as? RefreshableLnurlEndpointResolver)?.refresh(url) },
+            settle = { url, receipts, _ ->
+                providerKeyCheckedAt.put(url, TimeUtils.now())
+                receipts.forEach { checkDeletionAndConsume(it.event, it.relay, true) }
+            },
+        )
+
+    private val providerKeyCheckedAt = ConcurrentLruCache<String, Long>(1_000)
+
+    /** At most one check per provider every few minutes, or forged receipts would have us keep asking. */
+    private fun mayRecheckKey(lnurlpUrl: String): Boolean {
+        val checkedAt = providerKeyCheckedAt.get(lnurlpUrl) ?: return true
+        return TimeUtils.now() - checkedAt > PROVIDER_KEY_RECHECK_SECS
+    }
+
+    private val _lateZapCredits = MutableSharedFlow<Set<Note>>(0, 100, BufferOverflow.DROP_OLDEST)
+
+    /**
+     * Receipts credited after they were announced as new notes. Separate from
+     * [live]'s new notes, whose readers (system notifications) already had them.
+     */
+    val lateZapCredits = _lateZapCredits.asSharedFlow()
+
+    private fun creditLate(
+        @Suppress("UNUSED_PARAMETER") lnurlpUrl: String,
+        receipts: List<Note>,
+        info: LnurlEndpointInfo,
+    ) {
+        val credited =
+            receipts.filterTo(mutableSetOf()) { note ->
+                val event = note.event as? ZapReceiptEvent ?: return@filterTo false
+                if (deletionIndex.hasBeenDeleted(event)) return@filterTo false
+                if (!acceptsReceipt(event, ZapReceiptCheck.judge(event, info, recipientLnurl(event)))) return@filterTo false
+                val zapRequest = zapRequestNoteOf(event, null) ?: return@filterTo false
+                if (zapRequest.event !is ZapRequestEvent) return@filterTo false
+                note.replyTo?.forEach { it.addZap(zapRequest, note) }
+                true
+            }
+        if (credited.isNotEmpty()) _lateZapCredits.tryEmit(credited)
+    }
+
+    /**
+     * The note of the request inside [receipt], loaded unless it was deleted or is invalid. The
+     * note is taken before it is loaded, because the cache alone would let the GC have it between.
+     */
+    private fun zapRequestNoteOf(
+        receipt: ZapReceiptEvent,
+        relay: NormalizedRelayUrl?,
+    ): Note? {
+        val request = receipt.zapRequest ?: return null
+        val note = getOrCreateNote(request.id)
+        if (note.event == null) checkDeletionAndConsume(request, relay, false)
+        return note
     }
 
     /** False for a forged receipt, logging why; a mismatched `lnurl` tag is accepted (NIP-57 SHOULD). */

@@ -198,9 +198,10 @@ class CardFeedContentState(
             val oldNotesState = _feedContent.value
             if (lastNotesCopy != null && oldNotesState is CardFeedState.Loaded) {
                 val current = notesSince(builtDownTo, notes)
-                val newCards = convertToCard(current.minus(lastNotesCopy))
+                val uncredited = HashSet<Note>()
+                val newCards = convertToCard(current.minus(lastNotesCopy), uncredited = uncredited)
                 if (newCards.isNotEmpty()) {
-                    lastNotes = current
+                    lastNotes = current.filterNotTo(HashSet(current.size)) { it in uncredited }
                     builtGeneration = gen
                     lastAccount = (localFilter as? NotificationFeedFilter)?.account
 
@@ -242,6 +243,7 @@ class CardFeedContentState(
     /** What a full build read of the feed, and the cards it made. */
     private class Built(
         val cards: ImmutableList<Card>,
+        /** The notes it read, less the receipts not credited yet: see [convertToCard]. */
         val notes: Set<Note>,
         /** See [builtDownTo]. */
         val downTo: Long?,
@@ -264,6 +266,7 @@ class CardFeedContentState(
         val dayCounter = LocalClock.epochDayCounter()
 
         val read = LinkedHashSet<Note>(source.standing)
+        val uncredited = HashSet<Note>()
         val cards = ArrayList<Card>(convertToCard(source.standing, invites))
         var datedCards = 0
         var day: Long? = null
@@ -271,7 +274,7 @@ class CardFeedContentState(
         val ofDay = ArrayList<Note>()
 
         fun convertDay() {
-            val dayCards = convertToCard(ofDay, invites)
+            val dayCards = convertToCard(ofDay, invites, uncredited)
             datedCards += dayCards.size
             cards.addAll(dayCards)
             ofDay.clear()
@@ -290,6 +293,7 @@ class CardFeedContentState(
             if (read.add(dated.note)) ofDay.add(dated.note)
         }
         convertDay()
+        read.removeAll(uncredited)
 
         return Built(cards.sortedWith(NotificationFeedOrderCard).take(limit).toImmutableList(), read, stoppedAt)
     }
@@ -325,10 +329,17 @@ class CardFeedContentState(
         return notes
     }
 
-    /** The cards [notes] make, in no particular order: every caller sorts what it keeps. */
+    /**
+     * The cards [notes] make, in no particular order: every caller sorts what it keeps.
+     *
+     * A zap receipt makes none until its post has the zap, which waits for the recipient's LNURL
+     * provider. Those go to [uncredited], and callers keep them out of [lastNotes], which says a
+     * note is done: in there, a receipt credited later would never show.
+     */
     internal fun convertToCard(
         notes: Collection<Note>,
         invites: Map<HexKey, BuzzChannelInvite> = pendingInvites,
+        uncredited: MutableSet<Note>? = null,
     ): List<Card> {
         val reactionsPerEvent = mutableMapOf<Note, MutableList<Note>>()
         notes
@@ -369,6 +380,8 @@ class CardFeedContentState(
                         zapsPerEvent
                             .getOrPut(zappedPost) { mutableListOf() }
                             .add(CombinedZap(zapRequest, zapEvent))
+                    } else {
+                        uncredited?.add(zapEvent)
                     }
                 } else {
                     val event = (zapEvent.event as ZapReceiptEvent)
@@ -669,10 +682,11 @@ class CardFeedContentState(
 
             if (actuallyNew.isEmpty()) return
 
-            val newCards = convertToCard(actuallyNew)
+            val uncredited = HashSet<Note>()
+            val newCards = convertToCard(actuallyNew, uncredited = uncredited)
 
             if (newCards.isNotEmpty()) {
-                lastNotes = lastNotesCopy + actuallyNew
+                lastNotes = lastNotesCopy + (actuallyNew - uncredited)
                 lastAccount = (localFilter as? NotificationFeedFilter)?.account
 
                 val oldCards: ImmutableList<Card> = (oldNotesState as? CardFeedState.Loaded)?.feed?.value?.list ?: persistentListOf()

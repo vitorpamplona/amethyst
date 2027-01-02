@@ -31,12 +31,17 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
+import io.ktor.client.request.prepareGet
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import io.ktor.utils.io.readBuffer
+import kotlinx.io.IOException
+import kotlinx.io.readByteArray
 
 /**
  * The plain HTTP transports on a Ktor [HttpClient], for the targets without OkHttp. Each mirrors
@@ -60,8 +65,12 @@ class KtorLnurlTransport(
     private val client: (url: String) -> HttpClient,
 ) : LnurlHttpTransport {
     override suspend fun get(url: String): LnurlHttpResponse {
-        val response = client(url).get(url)
-        return LnurlHttpResponse(response.status.value, response.status.description, response.bodyAsText())
+        // prepareGet, not get: get reads the whole body, however long, before it returns.
+        return client(url).prepareGet(url).execute { response ->
+            val body = response.bodyAsChannel().readBuffer(LnurlHttpTransport.MAX_BODY_BYTES + 1).readByteArray()
+            if (body.size > LnurlHttpTransport.MAX_BODY_BYTES) throw IOException("$url answered with more than ${LnurlHttpTransport.MAX_BODY_BYTES} bytes")
+            LnurlHttpResponse(response.status.value, response.status.description, body.decodeToString())
+        }
     }
 }
 
