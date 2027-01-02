@@ -152,4 +152,23 @@ class NotificationFeedFutureEventTest {
         assertTrue(message in whole && whole.size > 30, "${whole.size} notes")
         assertEquals(whole, walked.standing + walked.dated.map { it.note }.distinct())
     }
+
+    /** Messages off on the tab: a group's messages stay out of a rebuild too, not only of live updates. */
+    @Test
+    fun withMessagesOffAGroupMessageIsNotOnTheFeed() {
+        val candidates = NotificationCandidates.create(account, LocalCache, scope)
+        val lazy = NotificationFeedFilter(account, TopFilter.Global, candidates)
+        val message =
+            LocalCache.getOrCreateNote("7".repeat(64)).also {
+                it.event = TextNoteEvent(it.idHex, someoneElse, TimeUtils.now() - 5_000, emptyArray(), "in the group", "")
+                it.author = LocalCache.getOrCreateUser(someoneElse)
+            }
+        account.marmotGroupList.getOrCreateGroup("6".repeat(64)).addMessageSync(message)
+        assertTrue(message in lazy.feed())
+
+        account.settings.toggleShowMessagesInNotifications()
+        assertFalse(lazy.acceptableEvent(message, lazy.buildFilterParams(account)))
+        assertFalse(message in lazy.feed())
+        assertFalse(lazy.newestFirst()!!.dated.any { it.note === message })
+    }
 }

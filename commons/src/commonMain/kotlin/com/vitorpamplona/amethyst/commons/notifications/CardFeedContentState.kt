@@ -185,11 +185,15 @@ class CardFeedContentState(
 
             // Read before the filter runs: a clear after this point marks the result stale.
             val gen = generation.load()
+            val key = localFilter.feedKey()
             val notes = newestFirst()
-            builtWithKey(localFilter.feedKey())
+            // The notes of another list are no base to add to, and once this build's key is recorded
+            // [checkKeysInvalidateDataAndSendToTop] has nothing left to notice.
+            val sameFeed = lastFeedKey == key
+            builtWithKey(key)
 
             val thisAccount = (localFilter as? NotificationFeedFilter)?.account
-            val lastNotesCopy = if (thisAccount == lastAccount && builtGeneration == gen) lastNotes else null
+            val lastNotesCopy = if (sameFeed && thisAccount == lastAccount && builtGeneration == gen) lastNotes else null
 
             val oldNotesState = _feedContent.value
             if (lastNotesCopy != null && oldNotesState is CardFeedState.Loaded) {

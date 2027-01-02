@@ -272,6 +272,9 @@ class NotificationGroupingLatencyBenchmark {
                     .count()
             }
             stage("filter.feed()") { filter.feed().size }
+            // A strict list never fills the screen, so the walk checks every candidate.
+            val strict = NotificationFeedFilter(account, TopFilter.AllFollows, lease.states.notificationCandidates)
+            stage("newest first, a list that shows none") { strict.newestFirst()!!.dated.count() }
             // What Curated and the follow lists check on top of Everyone.
             stage("tagsAnEventByUser") { notes.count { NotificationFeedFilter.tagsAnEventByUser(it, me) } }
             stage("filter.sort") { filter.let { it as AdditiveFeedFilter<Note> }.sort(notes.toSet()).size }

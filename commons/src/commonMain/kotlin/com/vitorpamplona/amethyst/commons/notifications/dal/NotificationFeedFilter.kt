@@ -668,8 +668,9 @@ class NotificationFeedFilter(
         )
     }
 
-    /** Marmot group messages are notifications too, like DMs. */
+    /** Marmot group messages are notifications too, like DMs, and as [acceptableEvent] has it, off with them. */
     private fun marmotMessages(): List<Note> {
+        if (!account.settings.showMessagesInNotifications.value) return emptyList()
         val loggedInUserHex = account.userProfile().pubkeyHex
         val marmotSettings = account.marmotChatSettings.state.value
         return account.marmotGroupList.rooms.mapFlatten { _, chatroom ->

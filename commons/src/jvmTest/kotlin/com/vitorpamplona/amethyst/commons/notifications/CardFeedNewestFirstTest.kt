@@ -52,7 +52,9 @@ class CardFeedNewestFirstTest {
         val checked = AtomicInteger()
         val walks = AtomicInteger()
 
-        override fun feedKey(): Any = "cards"
+        @Volatile var key: Any = "cards"
+
+        override fun feedKey(): Any = key
 
         override fun limit() = cap
 
@@ -148,6 +150,18 @@ class CardFeedNewestFirstTest {
         state.updateFeedWith(setOf(mentions[300], fresh))
         waitUntil("the live update") { fresh.idHex in state.ids() }
         assertEquals(listOf(fresh.idHex) + mentions.take(20).map { it.idHex }, state.ids())
+    }
+
+    @Test
+    fun aRefreshAfterTheListChangedShowsOnlyTheNewList() {
+        val filter = LazyFilter(mentions, cap = 50)
+        val state = built(filter)
+
+        // Another list was picked, and a refresh gets there before the screen's checkKeys does.
+        filter.all = mentions.drop(200)
+        filter.key = "another list"
+        refresh(state, filter)
+        assertEquals(mentions.drop(200).take(50).map { it.idHex }, state.ids())
     }
 
     @Test
