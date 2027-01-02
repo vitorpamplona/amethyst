@@ -24,10 +24,16 @@ package com.vitorpamplona.amethyst.commons.service.lnurl
  * The HTTP an LNURL-pay flow needs: a GET that returns the status, the reason phrase and the body
  * as text. Each platform supplies one (OkHttp on Android and the JVM). Implementations pick the
  * per-URL client themselves (Tor, proxies), run off the main thread, and throw on a transport
- * failure; an HTTP error status is an [LnurlHttpResponse], not an exception.
+ * failure or a body over [MAX_BODY_BYTES] (any profile can name any server); an HTTP error status is
+ * an [LnurlHttpResponse], not an exception.
  */
 fun interface LnurlHttpTransport {
     suspend fun get(url: String): LnurlHttpResponse
+
+    companion object {
+        /** Room for the images some providers put in their LNURL metadata. */
+        const val MAX_BODY_BYTES = 1_048_576L
+    }
 }
 
 /** One LNURL server response. [reason] is the HTTP reason phrase, often empty over HTTP/2. */

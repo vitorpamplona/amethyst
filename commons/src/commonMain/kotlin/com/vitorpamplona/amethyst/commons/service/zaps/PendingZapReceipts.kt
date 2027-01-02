@@ -43,7 +43,8 @@ import kotlin.time.Duration.Companion.seconds
  * already in the cache. Here one coroutine per URL asks, and asks again after a growing pause
  * ([RETRY_AFTER]) until it has the answer; then it gives every waiting receipt to [settle].
  *
- * A receipt that arrives meanwhile joins the queue and has the provider asked sooner. When the
+ * A receipt that arrives meanwhile joins the queue and has the provider asked sooner, at most
+ * once every [MAX_GAP] after the first few: a popular user's dead provider would be asked all day. When the
  * pauses run out the queue lets go of its receipts (it keeps them weakly, so a dead provider pins
  * no memory), and the next receipt for that URL starts over with whatever is still in the cache.
  */
@@ -55,13 +56,19 @@ internal class PendingZapReceipts<T : Any>(
     private class Queue<T : Any> {
         /** Waiting receipts by event id; an insertion-ordered map, oldest first. */
         val waiting = LinkedHashMap<String, T>()
-        var givenUp: Map<String, WeakReference<T>> = emptyMap()
-        var running = false
         val arrivals = Channel<Unit>(Channel.CONFLATED)
     }
 
     private val lock = KmpLock()
+
+    /** The URLs being asked. */
     private val queues = HashMap<String, Queue<T>>()
+
+    /** What the URLs given up on still lacked, the longest ago first. */
+    private val givenUp = LinkedHashMap<String, Map<String, WeakReference<T>>>()
+
+    /** How many URLs this holds anything for. */
+    internal val remembered: Int get() = lock.withLock { queues.size + givenUp.size }
 
     fun add(
         lnurlpUrl: String,
@@ -70,26 +77,21 @@ internal class PendingZapReceipts<T : Any>(
     ) {
         val started =
             lock.withLock {
-                val queue = queues.getOrPut(lnurlpUrl) { Queue() }
-                val starts = !queue.running
-                if (starts) {
-                    queue.running = true
-                    queue.givenUp.forEach { (id, ref) -> ref.get()?.let { queue.waiting[id] = it } }
-                    queue.givenUp = emptyMap()
+                val running = queues[lnurlpUrl]
+                val queue = running ?: Queue<T>().also { queues[lnurlpUrl] = it }
+                if (running == null) {
+                    givenUp.remove(lnurlpUrl)?.forEach { (id, ref) -> ref.get()?.let { queue.waiting[id] = it } }
+                } else {
+                    queue.arrivals.trySend(Unit)
                 }
                 queue.waiting[eventId] = receipt
                 if (queue.waiting.size > MAX_WAITING) queue.waiting.remove(queue.waiting.keys.first())
-                if (!starts) queue.arrivals.trySend(Unit)
-                if (starts) queue else null
+                if (running == null) queue else null
             } ?: return
 
-        scope().launch {
-            try {
-                ask(lnurlpUrl, started)
-            } finally {
-                giveUp(lnurlpUrl, started)
-            }
-        }
+        // Not a finally in the coroutine: in a scope that has ended its body never runs, and the
+        // queue left behind would take every later receipt without asking anyone.
+        scope().launch { ask(lnurlpUrl, started) }.invokeOnCompletion { giveUp(lnurlpUrl, started) }
     }
 
     private suspend fun ask(
@@ -123,10 +125,11 @@ internal class PendingZapReceipts<T : Any>(
 
             val pause = RETRY_AFTER.getOrNull(step) ?: return
             Log.w(TAG) { "could not fetch $url; asking again within $pause" }
-            delay(RETRY_AFTER.first())
-            // A new receipt asks sooner and doesn't use up a retry.
-            val arrived = withTimeoutOrNull(pause - RETRY_AFTER.first()) { queue.arrivals.receive() } != null
-            if (!arrived) step++
+            val least = RETRY_AFTER[maxOf(step - 1, 0)].coerceAtMost(MAX_GAP)
+            delay(least)
+            // A new receipt asks sooner, and keeps the queue from giving up.
+            val arrived = withTimeoutOrNull(pause - least) { queue.arrivals.receive() } != null
+            step = if (arrived) minOf(step + 1, RETRY_AFTER.lastIndex) else step + 1
         }
     }
 
@@ -136,11 +139,12 @@ internal class PendingZapReceipts<T : Any>(
         queue: Queue<T>,
     ): List<T>? {
         if (queue.waiting.isEmpty()) {
-            queue.running = false
             queues.remove(url)
             return null
         }
-        return queue.waiting.values.toList().also { queue.waiting.clear() }
+        return queue.waiting.values
+            .toList()
+            .also { queue.waiting.clear() }
     }
 
     private fun giveUp(
@@ -149,10 +153,10 @@ internal class PendingZapReceipts<T : Any>(
     ) = lock.withLock {
         // Closed by [takeOrClose]: the map may already hold another queue for this URL.
         if (queues[url] !== queue) return@withLock
+        queues.remove(url)
         Log.w(TAG) { "gave up on $url for now; ${queue.waiting.size} zap receipts not credited" }
-        queue.running = false
-        queue.givenUp = queue.waiting.mapValues { WeakReference(it.value) }
-        queue.waiting.clear()
+        givenUp[url] = queue.waiting.mapValues { WeakReference(it.value) }
+        if (givenUp.size > MAX_GIVEN_UP) givenUp.remove(givenUp.keys.first())
     }
 
     companion object {
@@ -161,7 +165,13 @@ internal class PendingZapReceipts<T : Any>(
         /** A bound for a spammed recipient whose provider is down; the oldest go first. */
         const val MAX_WAITING = 2_000
 
-        /** About three quarters of an hour in all. The first is also the least time between two requests. */
+        /** URLs given up on that are remembered, so their receipts can be credited after all. */
+        const val MAX_GIVEN_UP = 500
+
+        /** About three quarters of an hour in all. */
         val RETRY_AFTER = listOf(5.seconds, 30.seconds, 2.minutes, 10.minutes, 30.minutes)
+
+        /** The longest a new receipt waits for the next request. */
+        val MAX_GAP = 2.minutes
     }
 }

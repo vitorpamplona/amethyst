@@ -50,11 +50,18 @@ class OkHttpLnurlTransport(
                         call: Call,
                         response: Response,
                     ) {
-                        val result = runCatching { response.use { LnurlHttpResponse(it.code, it.message, it.body.string()) } }
+                        val result = runCatching { response.use(::read) }
                         result.fold(continuation::resume, continuation::resumeWithException)
                     }
                 },
             )
         }
+    }
+
+    private fun read(response: Response): LnurlHttpResponse {
+        if (response.body.source().request(LnurlHttpTransport.MAX_BODY_BYTES + 1)) {
+            throw IOException("${response.request.url} answered with more than ${LnurlHttpTransport.MAX_BODY_BYTES} bytes")
+        }
+        return LnurlHttpResponse(response.code, response.message, response.body.string())
     }
 }

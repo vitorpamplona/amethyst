@@ -187,7 +187,7 @@ class CardFeedContentState(
                 val uncredited = HashSet<Note>()
                 val newCards = convertToCard(notes.minus(lastNotesCopy), uncredited = uncredited)
                 if (newCards.isNotEmpty()) {
-                    lastNotes = notes.toSet() - uncredited
+                    lastNotes = notes.filterNotTo(HashSet(notes.size)) { it in uncredited }
                     builtGeneration = gen
                     lastAccount = (localFilter as? NotificationFeedFilter)?.account
 
@@ -205,7 +205,7 @@ class CardFeedContentState(
             } else {
                 val uncredited = HashSet<Note>()
                 val cards = buildAllCards(notes, uncredited)
-                lastNotes = notes.toSet() - uncredited
+                lastNotes = notes.filterNotTo(HashSet(notes.size)) { it in uncredited }
                 builtGeneration = gen
                 lastAccount = (localFilter as? NotificationFeedFilter)?.account
 

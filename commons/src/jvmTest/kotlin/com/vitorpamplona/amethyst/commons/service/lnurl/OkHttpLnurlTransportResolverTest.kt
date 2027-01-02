@@ -37,12 +37,14 @@ import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -149,6 +151,34 @@ class OkHttpLnurlTransportResolverTest {
                 // OkHttp's own read timeout is 10 s.
                 assertTrue(System.nanoTime() - started < 5_000_000_000L, "the stalled body must not hold the caller")
                 withTimeout(5_000) { serving.join() }
+            }
+        }
+
+    @Test
+    fun `an endless answer is cut off`() =
+        runBlocking {
+            ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+                var sent = 0L
+                val serving =
+                    launch(Dispatchers.IO) {
+                        val chunk = ByteArray(64 * 1024) { ' '.code.toByte() }
+                        try {
+                            server.accept().getOutputStream().let { out ->
+                                out.write("HTTP/1.1 200 OK\r\n\r\n".encodeToByteArray())
+                                // As much as it takes to tell a cap from none, without filling the test's heap.
+                                while (sent < 64L * 1024 * 1024) {
+                                    out.write(chunk)
+                                    sent += chunk.size
+                                }
+                                out.close()
+                            }
+                        } catch (e: IOException) {
+                            // The client hung up.
+                        }
+                    }
+                assertFailsWith<IOException> { OkHttpLnurlTransport { OkHttpClient() }.get("http://127.0.0.1:${server.localPort}/") }
+                withTimeout(10_000) { serving.join() }
+                assertTrue(sent < 32L * 1024 * 1024, "read $sent bytes")
             }
         }
 
